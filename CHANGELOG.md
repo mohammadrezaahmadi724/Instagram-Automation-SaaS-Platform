@@ -14,6 +14,8 @@
 - `GET /api/auth/csrf`، `GET/DELETE /api/auth/sessions` و job روزانهٔ `session.purge` در worker برای پاک‌سازی نشست‌های قدیمی.
 - `sidebarFooter` در `AppShell`، هدر `Cache-Control: no-store` برای `/app` و `/admin`، و `BfcacheGuard` برای جلوگیری از بازگشت پنل بعد از خروج.
 - تست‌های `csrf`/`http`، `scripts/deploy-infra.test.mjs` (logrotate `copytruncate` و `chown directora`).
+- فاز 06a: ورود/ثبت‌نام ایمیل+رمز (argon2id)، `auth.methods` در SystemSetting، جداول `AuthToken`/`AuditLog`، APIهای password و verify ایمیل، پنل ادمین روش‌های ورود و `/admin/audit`.
+- `pnpm admin:set-password` و `pnpm admin:reset-auth-methods`؛ AuditLog روی عملیات حساس ادمین (فیش، پلن، کاربر، تنظیمات، اشتراک، auth.methods).
 
 ### Fixed
 

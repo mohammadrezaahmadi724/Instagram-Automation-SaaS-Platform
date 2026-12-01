@@ -15,6 +15,8 @@ export { nextSubscriptionWindow } from './subscription-window.js';
 export { amountFromPlan, normalizeReceiptFields, pendingReceiptLimitError } from './receipt.js';
 export type { ReceiptFields } from './receipt.js';
 export { settingKeyError } from './settings-allowlist.js';
+export { defaultAuthMethodsSetting, publicAuthMethodKeys } from './auth-methods-default.js';
+export type { AuthMethodsSetting } from './auth-methods-default.js';
 export { decideAdminAccess } from './admin-access.js';
 export type { JalaliStyle } from './format/date.js';
 export type { ProductQueueName } from './queues.js';

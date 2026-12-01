@@ -1,4 +1,4 @@
-const allowed = new Set(['billing.card_to_card', 'support.contact', 'site.notice']);
+const allowed = new Set(['billing.card_to_card', 'support.contact', 'site.notice', 'auth.methods']);
 
 export function settingKeyError(key: string): string | null {
   const lower = key.toLowerCase();

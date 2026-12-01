@@ -6,7 +6,8 @@ import { useState } from 'react';
 
 type UserRow = {
   id: string;
-  phoneE164: string;
+  phoneE164: string | null;
+  email?: string | null;
   displayName: string | null;
   isActive: boolean;
   workspaces: {

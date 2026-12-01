@@ -11,7 +11,7 @@ export async function GET(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const guard = await guardAdmin(request);
+  const guard = await guardAdmin(request, { csrf: true });
   if ('response' in guard) return guard.response;
   const result = await writeSettings(guard.userId, await request.json().catch(() => null));
   if (!result.ok) return jsonError(result.error, result.status);

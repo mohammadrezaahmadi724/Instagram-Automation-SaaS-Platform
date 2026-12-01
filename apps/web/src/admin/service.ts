@@ -1,6 +1,7 @@
 import { decideAdminAccess, nextSubscriptionWindow, settingKeyError } from '@directora/core';
 import { getPrisma, type PrismaClient } from '@directora/db';
 import { loadSession } from '../auth/service';
+import { writeAudit } from './audit';
 
 type Tx = Pick<PrismaClient, 'subscription'>;
 
@@ -155,6 +156,12 @@ export async function approveReceipt(id: string, reviewerId: string) {
       if (updated.count !== 1) throw new Error('not-pending');
       return { endsAt: subscription.endsAt.toISOString() };
     });
+    await writeAudit({
+      actorUserId: reviewerId,
+      action: 'receipt.approve',
+      targetType: 'payment_receipt',
+      targetId: id,
+    });
     return { ok: true as const, data: result };
   } catch (error) {
     if (error instanceof Error && error.message === 'not-pending') {
@@ -180,10 +187,17 @@ export async function rejectReceipt(id: string, reviewerId: string, reviewNote: 
   });
   if (updated.count !== 1)
     return { ok: false as const, status: 409, error: 'این فیش قبلاً بررسی شده است' };
+  await writeAudit({
+    actorUserId: reviewerId,
+    action: 'receipt.reject',
+    targetType: 'payment_receipt',
+    targetId: id,
+    meta: { reviewNote: note },
+  });
   return { ok: true as const, data: { status: 'REJECTED' } };
 }
 
-export async function grantSubscription(workspaceId: string, planId: string) {
+export async function grantSubscription(actorUserId: string, workspaceId: string, planId: string) {
   const client = db();
   if (!client) return { ok: false as const, status: 500, error: 'داده در دسترس نیست' };
   const plan = await client.plan.findUnique({ where: { id: planId } });
@@ -193,6 +207,13 @@ export async function grantSubscription(workspaceId: string, planId: string) {
   const subscription = await client.$transaction((tx) =>
     applyPlan(tx as Tx, workspaceId, plan.id, plan.durationDays, new Date()),
   );
+  await writeAudit({
+    actorUserId,
+    action: 'subscription.grant',
+    targetType: 'workspace',
+    targetId: workspaceId,
+    meta: { planId: plan.id, subscriptionId: subscription.id },
+  });
   return {
     ok: true as const,
     data: { id: subscription.id, endsAt: subscription.endsAt.toISOString() },
@@ -282,7 +303,7 @@ export async function listPlans() {
   }));
 }
 
-export async function savePlan(id: string | null, body: unknown) {
+export async function savePlan(actorUserId: string, id: string | null, body: unknown) {
   const parsed = parsePlanInput(body, id === null);
   if (!parsed.ok) return { ok: false as const, status: 400, error: parsed.error };
   const client = db();
@@ -303,10 +324,22 @@ export async function savePlan(id: string | null, body: unknown) {
         featuresJson: data.featuresJson,
       },
     });
+    await writeAudit({
+      actorUserId,
+      action: 'plan.update',
+      targetType: 'plan',
+      targetId: plan.id,
+    });
     return { ok: true as const, data: { id: plan.id } };
   }
   if (!data.code) return { ok: false as const, status: 400, error: 'کد پلن معتبر نیست' };
   const plan = await client.plan.create({ data: { ...data, code: data.code } });
+  await writeAudit({
+    actorUserId,
+    action: 'plan.create',
+    targetType: 'plan',
+    targetId: plan.id,
+  });
   return { ok: true as const, data: { id: plan.id } };
 }
 
@@ -320,6 +353,7 @@ export async function listUsers(query: string) {
             OR: [
               { displayName: { contains: query, mode: 'insensitive' as const } },
               { phoneE164: { contains: query } },
+              { email: { contains: query, mode: 'insensitive' as const } },
             ],
           },
         }
@@ -341,6 +375,7 @@ export async function listUsers(query: string) {
   return users.map((user) => ({
     id: user.id,
     phoneE164: user.phoneE164,
+    email: user.email,
     displayName: user.displayName,
     isActive: user.isActive,
     isSuperAdmin: user.isSuperAdmin,
@@ -375,6 +410,12 @@ export async function setUserActive(actorId: string, userId: string, isActive: b
       return { ok: false as const, status: 400, error: 'آخرین مدیر پلتفرم را نمی‌توان تعلیق کرد' };
   }
   await client.user.update({ where: { id: userId }, data: { isActive } });
+  await writeAudit({
+    actorUserId: actorId,
+    action: isActive ? 'user.activate' : 'user.suspend',
+    targetType: 'user',
+    targetId: userId,
+  });
   return { ok: true as const, data: { isActive } };
 }
 
@@ -398,6 +439,10 @@ export async function writeSettings(actorId: string, body: unknown) {
   }
   const client = db();
   if (!client) return { ok: false as const, status: 500, error: 'داده در دسترس نیست' };
+  const beforeRows = await client.systemSetting.findMany({
+    where: { key: { in: entries.map(([key]) => key) } },
+  });
+  const before = Object.fromEntries(beforeRows.map((row) => [row.key, row.valueJson]));
   await client.$transaction(
     entries.map(([key, valueJson]) =>
       client.systemSetting.upsert({
@@ -407,5 +452,12 @@ export async function writeSettings(actorId: string, body: unknown) {
       }),
     ),
   );
+  const after = Object.fromEntries(entries.map(([key, valueJson]) => [key, valueJson ?? {}]));
+  await writeAudit({
+    actorUserId: actorId,
+    action: 'settings.update',
+    targetType: 'system_setting',
+    meta: { before, after },
+  });
   return { ok: true as const, data: { saved: entries.length } };
 }

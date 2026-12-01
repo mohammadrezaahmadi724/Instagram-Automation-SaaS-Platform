@@ -13,7 +13,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const guard = await guardAdmin(request);
   if ('response' in guard) return guard.response;
-  const result = await savePlan(null, await request.json().catch(() => null));
+  const result = await savePlan(guard.userId, null, await request.json().catch(() => null));
   if (!result.ok) return jsonError(result.error, result.status);
   return Response.json(result.data, { status: 201 });
 }

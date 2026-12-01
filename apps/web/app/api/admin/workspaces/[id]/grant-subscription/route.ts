@@ -8,7 +8,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   const body = (await request.json().catch(() => null)) as { planId?: string } | null;
   if (!body?.planId) return jsonError('پلن لازم است', 400);
-  const result = await grantSubscription(id, body.planId);
+  const result = await grantSubscription(guard.userId, id, body.planId);
   if (!result.ok) return jsonError(result.error, result.status);
   return Response.json(result.data);
 }

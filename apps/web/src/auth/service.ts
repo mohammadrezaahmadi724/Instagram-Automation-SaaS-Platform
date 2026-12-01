@@ -5,11 +5,19 @@ import { getRedis } from './redis';
 import { hashOtp, otpBlockReason, otpHashesMatch, otpTtlMs } from './otp';
 import { roleAtLeast, type AppRole } from './roles';
 import { nonProductionRuntime, otpDiagnosticsEnabled } from './runtime-env';
+import { ensurePhoneOtpEnabled } from './auth-methods';
+import { bootstrapUserWorkspace, createSessionRow } from './session-create';
 import { rememberTestCode, smsProvider } from './sms';
 
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
-export type PublicUser = { id: string; phoneE164: string; displayName: string | null };
+export type PublicUser = {
+  id: string;
+  phoneE164: string | null;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string | null;
+};
 export type PublicWorkspace = { id: string; name: string; role: AppRole };
 
 function prisma() {
@@ -56,6 +64,8 @@ export async function requestOtp(
   rawPhone: string,
   ip: string,
 ): Promise<AuthResult<{ sent: true }>> {
+  const disabled = await ensurePhoneOtpEnabled();
+  if (disabled) return fail(403, disabled);
   const phone = normalizeIranMobile(rawPhone);
   if (!phone) return fail(400, 'شماره موبایل ایران معتبر نیست');
   const secret = pepper();
@@ -95,6 +105,8 @@ export async function verifyOtp(
   code: string,
   meta: { ip?: string; userAgent?: string },
 ): Promise<AuthResult<{ token: string; maxAge: number }>> {
+  const disabled = await ensurePhoneOtpEnabled();
+  if (disabled) return fail(403, disabled);
   const phone = normalizeIranMobile(rawPhone);
   if (!phone || !/^\d{6}$/.test(code)) return fail(400, 'شماره یا کد معتبر نیست');
   const secret = pepper();
@@ -122,48 +134,18 @@ export async function verifyOtp(
       const user = await tx.user.upsert({
         where: { phoneE164: phone },
         create: { phoneE164: phone },
-        update: {},
+        update: { lastLoginAt: new Date() },
       });
       if (!user.isActive) throw new Error('suspended');
-      const memberships = await tx.membership.count({ where: { userId: user.id } });
-      let workspaceId: string | null = null;
-      if (memberships === 0) {
-        const plan = await tx.plan.findUnique({ where: { code: 'FREE_TRIAL' } });
-        if (!plan) throw new Error('trial plan missing');
-        const workspace = await tx.workspace.create({
-          data: { name: 'فضای کاری من', slug: `ws-${randomBytes(4).toString('hex')}` },
-        });
-        await tx.membership.create({
-          data: { workspaceId: workspace.id, userId: user.id, role: 'OWNER' },
-        });
-        const startsAt = new Date();
-        const endsAt = new Date(startsAt.getTime() + plan.durationDays * 24 * 60 * 60 * 1000);
-        await tx.subscription.create({
-          data: {
-            workspaceId: workspace.id,
-            planId: plan.id,
-            status: 'TRIAL',
-            startsAt,
-            endsAt,
-          },
-        });
-        workspaceId = workspace.id;
-      } else {
-        const first = await tx.membership.findFirst({
-          where: { userId: user.id },
-          orderBy: { createdAt: 'asc' },
-        });
-        workspaceId = first?.workspaceId ?? null;
-      }
-      await tx.session.create({
-        data: {
-          userId: user.id,
-          tokenHash: hashToken(token),
-          expiresAt: new Date(Date.now() + maxAge * 1000),
-          activeWorkspaceId: workspaceId,
-          ipHash: meta.ip ? hashToken(meta.ip) : null,
-          userAgent: meta.userAgent?.slice(0, 200) ?? null,
-        },
+      const workspaceId = await bootstrapUserWorkspace(tx, user.id);
+      await createSessionRow(tx, {
+        userId: user.id,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + maxAge * 1000),
+        workspaceId,
+        authMethod: 'PHONE_OTP',
+        ipHash: meta.ip ? hashToken(meta.ip) : null,
+        userAgent: meta.userAgent ?? null,
       });
     });
   } catch (error) {
@@ -297,6 +279,8 @@ export async function currentProfile(token: string): Promise<
       user: {
         id: session.user.id,
         phoneE164: session.user.phoneE164,
+        email: session.user.email,
+        emailVerified: Boolean(session.user.emailVerifiedAt),
         displayName: session.user.displayName,
       },
       workspace: active,

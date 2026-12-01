@@ -16,7 +16,19 @@ export function normalizeIranMobile(input: string): string | null {
   return null;
 }
 
-export function formatIranMobile(phoneE164: string): string {
+export function formatIranMobile(phoneE164: string | null | undefined): string {
+  if (!phoneE164) return '';
   if (!/^\+989\d{9}$/.test(phoneE164)) return phoneE164;
   return `0${phoneE164.slice(3)}`;
+}
+
+export function userContactLabel(user: {
+  displayName: string | null;
+  phoneE164: string | null;
+  email?: string | null;
+}) {
+  if (user.displayName?.trim()) return user.displayName.trim();
+  const phone = formatIranMobile(user.phoneE164);
+  if (phone) return phone;
+  return user.email ?? 'کاربر دایرکتورا';
 }

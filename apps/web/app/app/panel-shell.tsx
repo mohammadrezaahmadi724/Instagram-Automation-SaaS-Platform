@@ -5,7 +5,7 @@ import { AppShell, Button, Dialog, DialogContent, DropdownMenu, DropdownMenuCont
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { formatIranMobile } from '../../src/auth/phone';
+import { userContactLabel } from '../../src/auth/phone';
 import type { PublicUser, PublicWorkspace } from '../../src/auth/service';
 import { BfcacheGuard } from '../../src/components/bfcache-guard';
 import { ShellUserMenu } from '../../src/components/shell-user-menu';
@@ -78,7 +78,7 @@ export function PanelShell({
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const title = titles[pathname] ?? 'داشبورد';
-  const label = user.displayName || formatIranMobile(user.phoneE164);
+  const label = userContactLabel(user);
 
   async function createWorkspace() {
     setError('');

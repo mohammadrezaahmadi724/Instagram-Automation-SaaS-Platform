@@ -5,7 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { formatIranMobile } from '../../src/auth/phone';
+import { userContactLabel } from '../../src/auth/phone';
 import { BfcacheGuard } from '../../src/components/bfcache-guard';
 import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
@@ -43,6 +43,18 @@ const nav: ShellNavItem[] = [
     icon: <span aria-hidden="true">ظ</span>,
   },
   {
+    href: '/admin/settings/auth',
+    label: 'روش‌های ورود',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">و</span>,
+  },
+  {
+    href: '/admin/audit',
+    label: 'ثبت رویدادها',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">ث</span>,
+  },
+  {
     href: '/app',
     label: 'بازگشت به پنل',
     group: 'مدیریت',
@@ -54,11 +66,11 @@ export function AdminShell({
   user,
   children,
 }: {
-  user: { displayName: string | null; phoneE164: string };
+  user: { displayName: string | null; phoneE164: string | null; email?: string | null };
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const label = user.displayName || formatIranMobile(user.phoneE164);
+  const label = userContactLabel(user);
 
   return (
     <>

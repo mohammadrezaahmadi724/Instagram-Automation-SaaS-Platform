@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   ...(isDev ? { allowedDevOrigins: ['127.0.0.1'] } : {}),
   transpilePackages: ['@directora/ui', '@directora/core', '@directora/db', '@directora/instagram'],
+  serverExternalPackages: ['@node-rs/argon2'],
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

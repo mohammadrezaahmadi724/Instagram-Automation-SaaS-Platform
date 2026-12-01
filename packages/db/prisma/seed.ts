@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultAuthMethodsSetting } from '@directora/core';
 import { getPrisma } from '../src/client.ts';
 
 try {
@@ -177,6 +178,13 @@ for (const setting of settings) {
     where: { key: setting.key },
     create: setting,
     update: {},
+  });
+}
+
+const existingAuthMethods = await prisma.systemSetting.findUnique({ where: { key: 'auth.methods' } });
+if (!existingAuthMethods) {
+  await prisma.systemSetting.create({
+    data: { key: 'auth.methods', valueJson: defaultAuthMethodsSetting() as object },
   });
 }
 

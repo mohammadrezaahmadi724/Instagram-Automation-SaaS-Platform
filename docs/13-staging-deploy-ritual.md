@@ -70,6 +70,15 @@ Build با کاربر `directora` (`staging-redeploy.sh`). اگر git شکایت
 
 bind وب: `DIRECTORA_BIND_HOST=0.0.0.0` تا پشت IP؛ پس از Caddy → `127.0.0.1` در `.env`.
 
+## اسکریپت‌های اضطراری احراز هویت (روی سرور با `.env` واقعی)
+
+```bash
+pnpm admin:set-password user@example.com 'NewSecurePassword10!'
+pnpm admin:reset-auth-methods
+```
+
+فقط از shell امن روی VPS اجرا شود؛ رمز را در history نگذارید.
+
 ## بکاپ
 
 ```bash
