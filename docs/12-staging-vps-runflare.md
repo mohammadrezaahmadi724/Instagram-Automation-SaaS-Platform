@@ -47,7 +47,8 @@ chmod +x scripts/staging-redeploy.sh
 
 ```bash
 cd /opt/directora
-git pull
+git fetch origin main
+git reset --hard origin/main   # فقط روی سرور staging؛ هرگز تغییر محلی نگه نمی‌دارد
 pnpm install
 pnpm db:migrate:deploy
 export NODE_OPTIONS=--max-old-space-size=3072

@@ -4,8 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [[ ! -f "$ROOT/.env" ]]; then
+  echo "missing $ROOT/.env — copy from .env.staging.example and fix passwords" >&2
+  exit 1
+fi
+if grep -q 'REPLACE_' "$ROOT/.env"; then
+  echo "==> .env still contains REPLACE_* placeholders. Edit /opt/directora/.env before deploy:" >&2
+  grep 'REPLACE_' "$ROOT/.env" || true
+  echo "    DATABASE_URL password must match POSTGRES_PASSWORD (set when postgres volume was first created)." >&2
+  exit 1
+fi
+
 if [[ "${GIT_PULL:-1}" != "0" ]]; then
-  echo "==> git pull"
+  echo "==> git sync (fetch + reset --hard origin/main)"
   git fetch origin main
   git reset --hard origin/main
 else
@@ -23,7 +34,10 @@ export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
 pnpm build
 
 echo "==> restart worker"
-pkill -f "@directora/worker exec tsx src/index.ts" 2>/dev/null || true
+# Match every layer of the worker process tree (pnpm wrapper, sh, tsx cli, node loader) so redeploys never leave duplicates.
+pkill -f "@directora/worker start" 2>/dev/null || true
+pkill -f "$ROOT/apps/worker/node_modules/.*src/index.ts" 2>/dev/null || true
+pkill -f "tsx/dist/preflight.cjs.*src/index.ts" 2>/dev/null || true
 sleep 1
 nohup pnpm --filter @directora/worker start >>/tmp/directora-worker.log 2>&1 &
 

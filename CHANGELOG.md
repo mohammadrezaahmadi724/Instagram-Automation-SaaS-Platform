@@ -23,6 +23,12 @@
 - سقف OTP روی staging (`APP_ENV=development`): ۱۰۰ درخواست در ساعت به‌جای ۵.
 - کوکی نشست بدون `Secure` وقتی `APP_URL` با `http://` است (ورود روی IP بدون HTTPS).
 - فرم ورود: بعد از verify، `window.location.assign` به‌جای `router.push` تا کوکی قبل از middleware اعمال شود.
+- `docs/13-staging-deploy-ritual.md`: راه‌اندازی اضطراری web و حل تعارض `git pull` روی اسکریپت redeploy.
+- OTP: بدون reverse proxy، سقف IP روی `local` اعمال نمی‌شود (رفع «سقف درخواست این شبکه» روی VPS).
+- صفحهٔ اصلی: خطای DB دیگر کل `/` را down نمی‌کند (پلن خالی نشان داده می‌شود).
+- `staging-redeploy.sh`: چک `REPLACE_*` در `.env`؛ executable در git؛ ritual برای P1000، Permission denied و `git pull`.
+- `scripts/staging-db-check.sh` برای تست رمز Postgres بدون `psql` روی VPS؛ اصلاح `pnpm db:seed` در ritual.
+- `docs/14-staging-vps-handoff.md` برای تحویل عیب‌یابی VPS به ناظر/اپراتور.
 
 ## [0.6.0-mvp] - 1405/09/06
 
