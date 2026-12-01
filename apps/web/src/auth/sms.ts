@@ -1,6 +1,13 @@
 import { appEnv, nonProductionRuntime, otpConsoleLogIncludesCode } from './runtime-env';
 import { getRedis } from './redis';
 
+export class SmsNotConfiguredError extends Error {
+  constructor() {
+    super('ارسال پیامک تنظیم نشده است');
+    this.name = 'SmsNotConfiguredError';
+  }
+}
+
 export type SmsProvider = {
   sendOtp(phoneE164: string, code: string): Promise<void>;
 };
@@ -56,16 +63,23 @@ export function consoleSmsProvider(): SmsProvider {
   };
 }
 
-export function smsProvider(): SmsProvider {
-  if (consoleSmsAllowed()) {
-    return consoleSmsProvider();
+/** DB/env provider chain first, then console (non-production), else not configured. */
+export async function resolveSmsProvider(): Promise<SmsProvider> {
+  if (consoleSmsAllowed()) return consoleSmsProvider();
+  const runtime = await import('../messaging/sms-runtime');
+  if (await runtime.hasActiveSmsProvider()) {
+    return {
+      async sendOtp(phoneE164, code) {
+        await runtime.sendOtpThroughDispatcher(phoneE164, code);
+      },
+    };
   }
   return {
     async sendOtp() {
       if (appEnv() === 'production' && process.env.SMS_PROVIDER === 'console') {
         throw new Error('SMS_PROVIDER=console is not allowed in production');
       }
-      throw new Error('sms provider is unavailable');
+      throw new SmsNotConfiguredError();
     },
   };
 }

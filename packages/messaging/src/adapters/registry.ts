@@ -1,0 +1,44 @@
+import { createGenericHttpAdapter, type GenericHttpSettings } from './generic-http';
+import { createKavenegarAdapter } from './kavenegar';
+import type { SmsAdapter, SmsAdapterId, SmsCredentials, SmsProviderRow } from '../types';
+import { SmsSendError } from '../types';
+
+const implemented: SmsAdapterId[] = ['kavenegar', 'generic_http'];
+
+export function smsAdapterImplemented(id: string): id is SmsAdapterId {
+  return implemented.includes(id as SmsAdapterId);
+}
+
+export function buildSmsAdapter(
+  row: SmsProviderRow,
+  credentials: SmsCredentials,
+  options: { isProduction: boolean; verifiedAt?: Date | string | null },
+): SmsAdapter {
+  const verified = Boolean(options.verifiedAt);
+  if (row.adapter === 'kavenegar') {
+    const apiKey = credentials.apiKey?.trim();
+    if (!apiKey) throw new SmsSendError('کلید API کاوه‌نگار تنظیم نشده است');
+    return createKavenegarAdapter({ apiKey }, verified);
+  }
+  if (row.adapter === 'generic_http') {
+    const settings = row.settingsJson as GenericHttpSettings;
+    if (!settings?.url) throw new SmsSendError('آدرس HTTP تنظیم نشده است');
+    const secretVars = Object.fromEntries(
+      Object.entries(credentials).map(([key, value]) => [`secret.${key}`, value]),
+    );
+    return createGenericHttpAdapter(settings, secretVars, {
+      isProduction: options.isProduction,
+      verified,
+    });
+  }
+  throw new SmsSendError(`سرویس‌دهنده ${row.adapter} هنوز پیاده نشده است`);
+}
+
+export const adapterCatalog: { id: SmsAdapterId; label: string; implemented: boolean }[] = [
+  { id: 'kavenegar', label: 'کاوه‌نگار', implemented: true },
+  { id: 'melipayamak', label: 'ملی‌پیامک', implemented: false },
+  { id: 'smsir', label: 'SMS.ir', implemented: false },
+  { id: 'ippanel', label: 'فراز اس‌ام‌اس (IPPanel)', implemented: false },
+  { id: 'ghasedak', label: 'قاصدک', implemented: false },
+  { id: 'generic_http', label: 'HTTP عمومی', implemented: true },
+];

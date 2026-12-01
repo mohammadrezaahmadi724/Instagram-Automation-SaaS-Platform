@@ -16,6 +16,7 @@
 - تست‌های `csrf`/`http`، `scripts/deploy-infra.test.mjs` (logrotate `copytruncate` و `chown directora`).
 - فاز 06a: ورود/ثبت‌نام ایمیل+رمز (argon2id)، `auth.methods` در SystemSetting، جداول `AuthToken`/`AuditLog`، APIهای password و verify ایمیل، پنل ادمین روش‌های ورود و `/admin/audit`.
 - `pnpm admin:set-password` و `pnpm admin:reset-auth-methods`؛ AuditLog روی عملیات حساس ادمین (فیش، پلن، کاربر، تنظیمات، اشتراک، auth.methods).
+- فاز 06b (MVP): پکیج `@directora/messaging`، جداول `SmsProviderConfig`/`SmsMessage`، adapter کاوه‌نگار و HTTP عمومی، dispatch OTP از DB با fallback و لاگ بدون کد، پنل `/admin/messaging/sms` و لاگ.
 
 ### Fixed
 

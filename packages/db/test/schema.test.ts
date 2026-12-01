@@ -8,6 +8,8 @@ describe('schema', () => {
     const migrations = readdirSync(new URL('../prisma/migrations', import.meta.url));
     expect(migrations.some((name) => name.endsWith('_init'))).toBe(true);
     expect(migrations.some((name) => name.includes('auth_methods_audit'))).toBe(true);
+    expect(migrations.some((name) => name.includes('sms_messaging'))).toBe(true);
+    expect(schema).toContain('model SmsProviderConfig');
     expect(schema).toContain('passwordHash');
     expect(schema).toContain('model AuditLog');
     expect(schema).toContain('model AuthToken');

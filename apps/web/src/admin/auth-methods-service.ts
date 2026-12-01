@@ -5,6 +5,7 @@ import {
   invalidateAuthMethodsCache,
   parseAuthMethods,
   readAuthMethods,
+  refreshSmsAuthReady,
   smsAuthReady,
 } from '../auth/auth-methods';
 import { writeAudit } from './audit';
@@ -15,19 +16,20 @@ function prisma() {
   return getPrisma(url);
 }
 
-function usableCount(methods: AuthMethodsSetting) {
+async function usableCount(methods: AuthMethodsSetting) {
   let count = 0;
-  if (methods.phoneOtp.enabled && smsAuthReady()) count += 1;
+  if (methods.phoneOtp.enabled && ((await refreshSmsAuthReady()) || smsAuthReady())) count += 1;
   if (methods.emailPassword.enabled && emailAuthReady()) count += 1;
   return count;
 }
 
 export async function adminReadAuthMethods() {
   const methods = await readAuthMethods();
+  const phoneReady = (await refreshSmsAuthReady()) || smsAuthReady();
   return {
     methods,
     readiness: {
-      phoneOtp: smsAuthReady() ? 'ready' : 'needs_sms',
+      phoneOtp: phoneReady ? 'ready' : 'needs_sms',
       emailPassword: emailAuthReady() ? 'ready' : 'needs_email',
       emailOtp: 'needs_email',
       magicLink: 'needs_email',
@@ -40,7 +42,7 @@ export async function adminUpdateAuthMethods(actorUserId: string, raw: unknown) 
   if (!db) return { ok: false as const, status: 503, error: 'ذخیره ممکن نشد' };
   const current = await readAuthMethods();
   const next = parseAuthMethods(raw);
-  if (usableCount(next) < 1) {
+  if ((await usableCount(next)) < 1) {
     return { ok: false as const, status: 400, error: 'حداقل یک روش ورود باید فعال بماند' };
   }
   await db.systemSetting.upsert({

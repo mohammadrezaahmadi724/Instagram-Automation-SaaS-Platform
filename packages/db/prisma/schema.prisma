@@ -462,3 +462,76 @@ model HelpArticle {
   @@index([isPublished, sortOrder])
   @@map("help_articles")
 }
+
+enum SmsMessageKind {
+  OTP
+  SERVICE
+  MARKETING
+  TEST
+
+  @@map("sms_message_kind")
+}
+
+enum SmsDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  UNDELIVERED
+
+  @@map("sms_delivery_status")
+}
+
+model SmsProviderConfig {
+  id                    String       @id @default(uuid(7)) @db.Uuid
+  adapter               String
+  label                 String
+  isActive              Boolean      @default(false) @map("is_active")
+  priority              Int          @default(0)
+  credentialsEnc        String       @map("credentials_enc")
+  credentialsKeyId      String       @map("credentials_key_id")
+  serviceLine           String?      @map("service_line")
+  adsLine               String?      @map("ads_line")
+  otpTemplate           String?      @map("otp_template")
+  adsAutoAppendsOptOut  Boolean      @default(true) @map("ads_auto_appends_opt_out")
+  pricePerPartRial      Int?         @map("price_per_part_rial")
+  settingsJson          Json         @default("{}") @map("settings_json")
+  verifiedAt            DateTime?    @map("verified_at") @db.Timestamptz(3)
+  lastTestAt            DateTime?    @map("last_test_at") @db.Timestamptz(3)
+  lastTestOk            Boolean?     @map("last_test_ok")
+  lastBalance           String?      @map("last_balance")
+  lastBalanceAt         DateTime?    @map("last_balance_at") @db.Timestamptz(3)
+  useAsFallback         Boolean      @default(true) @map("use_as_fallback")
+  createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages              SmsMessage[]
+
+  @@index([isActive, priority])
+  @@map("sms_provider_configs")
+}
+
+/// Delivery log — never store OTP body or code (SEC).
+model SmsMessage {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  providerId        String?           @map("provider_id") @db.Uuid
+  kind              SmsMessageKind
+  eventKey          String?           @map("event_key")
+  toE164            String            @map("to_e164")
+  status            SmsDeliveryStatus
+  parts             Int               @default(1)
+  providerMessageId String?           @map("provider_message_id")
+  errorCode         String?           @map("error_code")
+  errorMessage      String?           @map("error_message")
+  costRial          Int?              @map("cost_rial")
+  campaignId        String?           @map("campaign_id") @db.Uuid
+  dedupeKey         String?           @unique @map("dedupe_key")
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt            DateTime?         @map("sent_at") @db.Timestamptz(3)
+  deliveredAt       DateTime?         @map("delivered_at") @db.Timestamptz(3)
+  provider          SmsProviderConfig? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([toE164, createdAt])
+  @@index([status, createdAt])
+  @@map("sms_messages")
+}

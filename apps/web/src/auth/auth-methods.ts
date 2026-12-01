@@ -80,10 +80,21 @@ export function invalidateAuthMethodsCache() {
   cached = null;
 }
 
+let smsReadyCache: { at: number; value: boolean } | null = null;
+
 export function smsAuthReady() {
   if (nonProductionRuntime()) return true;
   const provider = process.env.SMS_PROVIDER?.trim();
-  return Boolean(provider && provider !== 'console');
+  if (provider && provider !== 'console') return true;
+  if (smsReadyCache && Date.now() - smsReadyCache.at < 30_000) return smsReadyCache.value;
+  return false;
+}
+
+export async function refreshSmsAuthReady() {
+  const { hasActiveSmsProvider } = await import('../messaging/sms-runtime');
+  const value = (await hasActiveSmsProvider()) || nonProductionRuntime();
+  smsReadyCache = { at: Date.now(), value };
+  return value;
 }
 
 export function emailAuthReady() {

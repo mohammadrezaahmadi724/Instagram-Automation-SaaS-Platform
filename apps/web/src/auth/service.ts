@@ -7,7 +7,7 @@ import { roleAtLeast, type AppRole } from './roles';
 import { nonProductionRuntime, otpDiagnosticsEnabled } from './runtime-env';
 import { ensurePhoneOtpEnabled } from './auth-methods';
 import { bootstrapUserWorkspace, createSessionRow } from './session-create';
-import { rememberTestCode, smsProvider } from './sms';
+import { rememberTestCode, resolveSmsProvider, SmsNotConfiguredError } from './sms';
 
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
 
@@ -91,11 +91,15 @@ export async function requestOtp(
         expiresAt: new Date(Date.now() + otpTtlMs),
       },
     });
-    await smsProvider().sendOtp(phone, code);
+    const provider = await resolveSmsProvider();
+    await provider.sendOtp(phone, code);
     await rememberTestCode(phone, code);
     return { ok: true, data: { sent: true } };
-  } catch {
+  } catch (error) {
     await client.del(gapKey).catch(() => undefined);
+    if (error instanceof SmsNotConfiguredError) {
+      return fail(503, 'ارسال پیامک تنظیم نشده است');
+    }
     return fail(503, 'ارسال کد ممکن نشد');
   }
 }
