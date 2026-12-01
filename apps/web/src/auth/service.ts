@@ -69,7 +69,8 @@ export async function requestOtp(
     if (gate !== 'OK') return fail(429, 'کمی بعد دوباره کد بخواهید');
     if (await limited(`otp:hour:phone:${phone}`, limits.perHour, 3600))
       return fail(429, 'سقف درخواست این شماره پر شده است');
-    if (ip && (await limited(`otp:hour:ip:${ip}`, limits.perHour, 3600)))
+    // Direct `next start` without reverse proxy: every client shares ip "local" — do not rate-limit that bucket.
+    if (ip && ip !== 'local' && (await limited(`otp:hour:ip:${ip}`, limits.perHour, 3600)))
       return fail(429, 'سقف درخواست این شبکه پر شده است');
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await db.otpCode.create({

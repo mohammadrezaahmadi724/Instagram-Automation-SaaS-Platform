@@ -54,14 +54,28 @@ function tier(code: string, maxFollowers: number | null, minFollowers: number) {
 export default async function HomePage() {
   await connection();
   const token = (await cookies()).get('directora_session')?.value ?? '';
-  const session = token ? await loadSession(token) : null;
+  let session: Awaited<ReturnType<typeof loadSession>> = null;
+  if (token) {
+    try {
+      session = await loadSession(token);
+    } catch (error) {
+      console.error('home: loadSession failed', error instanceof Error ? error.message : error);
+      session = null;
+    }
+  }
   const url = process.env.DATABASE_URL;
-  const plans = url
-    ? await getPrisma(url).plan.findMany({
+  let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
+  if (url) {
+    try {
+      plans = await getPrisma(url).plan.findMany({
         where: { isActive: true },
         orderBy: { priceRial: 'asc' },
-      })
-    : [];
+      });
+    } catch (error) {
+      console.error('home: plans query failed', error instanceof Error ? error.message : error);
+      plans = [];
+    }
+  }
   return (
     <MarketingShell loggedIn={Boolean(session)}>
       <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 md:grid-cols-2">

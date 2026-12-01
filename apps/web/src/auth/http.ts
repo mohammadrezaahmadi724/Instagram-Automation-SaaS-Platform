@@ -38,7 +38,8 @@ export function clientIp(request: Request) {
     if (testIp) return testIp.slice(0, 80);
   }
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || 'local';
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  return forwarded || realIp || 'local';
 }
 
 const metaSignaturePaths = new Set([
