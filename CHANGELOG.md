@@ -22,6 +22,7 @@
 - لاگ `verifyOtp` در `APP_ENV=development` برای عیب‌یابی ورود روی VPS.
 - سقف OTP روی staging (`APP_ENV=development`): ۱۰۰ درخواست در ساعت به‌جای ۵.
 - کوکی نشست بدون `Secure` وقتی `APP_URL` با `http://` است (ورود روی IP بدون HTTPS).
+- فرم ورود: بعد از verify، `window.location.assign` به‌جای `router.push` تا کوکی قبل از middleware اعمال شود.
 
 ## [0.6.0-mvp] - 1405/09/06
 

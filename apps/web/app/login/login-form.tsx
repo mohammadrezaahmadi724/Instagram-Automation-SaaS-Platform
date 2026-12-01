@@ -2,11 +2,9 @@
 
 import { toPersianDigits } from '@directora/core';
 import { FormField, Input } from '@directora/ui';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export function LoginForm({ callback }: { callback: string }) {
-  const router = useRouter();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -25,6 +23,7 @@ export function LoginForm({ callback }: { callback: string }) {
     setError('');
     const response = await fetch('/api/auth/otp/request', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ phone }),
     });
@@ -43,6 +42,7 @@ export function LoginForm({ callback }: { callback: string }) {
     setError('');
     const response = await fetch('/api/auth/otp/verify', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ phone, code }),
     });
@@ -52,8 +52,8 @@ export function LoginForm({ callback }: { callback: string }) {
       setError(body.error ?? 'ورود ممکن نشد');
       return;
     }
-    router.push(callback);
-    router.refresh();
+    // Full navigation so the new HttpOnly cookie is visible to middleware on the next request.
+    window.location.assign(callback);
   }
 
   return (
