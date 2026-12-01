@@ -1,0 +1,13 @@
+/var/log/directora/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0640 directora directora
+    sharedscripts
+    postrotate
+        systemctl reload directora-web directora-worker >/dev/null 2>&1 || true
+    endscript
+}

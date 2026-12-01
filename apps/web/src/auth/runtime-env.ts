@@ -21,6 +21,13 @@ export function sessionCookieSecure() {
   return appEnv() === 'production';
 }
 
+/** Verbose verifyOtp errors — local development only. */
 export function otpDiagnosticsEnabled() {
   return appEnv() === 'development';
+}
+
+/** Console SMS may log the OTP code (never in production). */
+export function otpConsoleLogIncludesCode() {
+  const env = appEnv();
+  return env === 'development' || env === 'staging';
 }

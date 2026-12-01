@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { appEnv, nonProductionRuntime, sessionCookieSecure } from './runtime-env';
+import {
+  appEnv,
+  nonProductionRuntime,
+  otpConsoleLogIncludesCode,
+  otpDiagnosticsEnabled,
+  sessionCookieSecure,
+} from './runtime-env';
 
 const prev = { ...process.env };
 
@@ -38,5 +44,19 @@ describe('appEnv', () => {
     process.env.APP_ENV = 'staging';
     expect(appEnv()).toBe('staging');
     expect(nonProductionRuntime()).toBe(true);
+  });
+});
+
+describe('otpConsoleLogIncludesCode', () => {
+  it('allows full code log in development and staging only', () => {
+    process.env.APP_ENV = 'development';
+    expect(otpConsoleLogIncludesCode()).toBe(true);
+    expect(otpDiagnosticsEnabled()).toBe(true);
+    process.env.APP_ENV = 'staging';
+    expect(otpConsoleLogIncludesCode()).toBe(true);
+    expect(otpDiagnosticsEnabled()).toBe(false);
+    process.env.APP_ENV = 'production';
+    expect(otpConsoleLogIncludesCode()).toBe(false);
+    expect(otpDiagnosticsEnabled()).toBe(false);
   });
 });

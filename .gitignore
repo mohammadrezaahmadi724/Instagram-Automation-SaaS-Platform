@@ -13,6 +13,8 @@ credentials*.json
 service-account*.json
 
 # Dependencies (any stack)
+.cache/
+.local/
 node_modules/
 vendor/
 .venv/

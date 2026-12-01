@@ -61,10 +61,14 @@ docker run --rm --network host -e PGPASSWORD="$POSTGRES_PASSWORD" postgres:18-al
 
 ```bash
 curl -s -o /dev/null -w "health %{http_code}\n" http://127.0.0.1:3000/api/health
-journalctl -u directora-web -n 30 --no-pager
+tail -n 40 /var/log/directora/web.log
 ```
 
-ورود: `http://91.107.177.219:3000/login` — `APP_ENV=staging`، OTP در `journalctl` (بدون log کد در production).
+ورود: `http://91.107.177.219:3000/login` — `APP_ENV=staging`، `SMS_PROVIDER=console` → خط OTP در `/var/log/directora/web.log` (با کد؛ در `APP_ENV=production` هرگز).
+
+Build با کاربر `directora` (`staging-redeploy.sh`). اگر git شکایت کرد: `git config --global --add safe.directory /opt/directora` (در `install-systemd.sh` برای user `directora` تنظیم می‌شود).
+
+bind وب: `DIRECTORA_BIND_HOST=0.0.0.0` تا پشت IP؛ پس از Caddy → `127.0.0.1` در `.env`.
 
 ## بکاپ
 

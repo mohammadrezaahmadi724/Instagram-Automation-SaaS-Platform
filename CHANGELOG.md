@@ -31,6 +31,10 @@
 - `docs/14-staging-vps-handoff.md` برای تحویل عیب‌یابی VPS به ناظر/اپراتور.
 - پرامپت ۰۵ staging: `APP_ENV=staging`، systemd، `preflight.sh`، `backup-db.sh`، `deploy/Caddyfile`، deploy پس از CI.
 
+### Fixed
+
+- پرامپت ۰۵b: `preflight-db` داخل `packages/db`، bind `DIRECTORA_BIND_HOST`، home `/var/lib/directora`، build با user `directora`، OTP log در staging، preflight job در CI.
+
 ## [0.6.0-mvp] - 1405/09/06
 
 ### Added

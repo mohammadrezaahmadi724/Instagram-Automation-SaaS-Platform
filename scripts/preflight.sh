@@ -47,5 +47,5 @@ cd "$ROOT"
 if ! docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then
   fail 'redis unreachable (docker compose up -d)'
 fi
-pnpm --filter @directora/db exec tsx "$ROOT/scripts/preflight-db.mjs"
+pnpm --filter @directora/db exec tsx ./scripts/preflight-db.mjs
 echo "preflight: ok"

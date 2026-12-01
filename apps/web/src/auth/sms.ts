@@ -1,4 +1,4 @@
-import { appEnv, nonProductionRuntime, otpDiagnosticsEnabled } from './runtime-env';
+import { appEnv, nonProductionRuntime, otpConsoleLogIncludesCode } from './runtime-env';
 import { getRedis } from './redis';
 
 export type SmsProvider = {
@@ -47,7 +47,7 @@ export function consoleSmsProvider(): SmsProvider {
         throw new Error('sms provider is unavailable');
       }
       await rememberTestCode(phoneE164, code);
-      if (otpDiagnosticsEnabled()) {
+      if (otpConsoleLogIncludesCode()) {
         console.info(`otp console delivery for ${phoneE164}: ${code}`);
       } else {
         console.info(`otp console delivery for ${phoneE164}`);

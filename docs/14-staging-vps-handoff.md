@@ -37,13 +37,7 @@ symlink: apps/web/.env → ../../../.env
 
 ## ۴. علت ریشه‌ای فعلی (P1000)
 
-**رمز واقعی Postgres volume:** `dev_only_change_me` (تأیید شده):
-
-```bash
-docker run --rm --network host -e PGPASSWORD=dev_only_change_me postgres:18-alpine \
-  psql -h 127.0.0.1 -p 55432 -U directora -d directora -c 'select 1'
-# → 1
-```
+**رمز Postgres volume:** فقط مقدار تنظیم‌شده در `.env` سرور (تست از host با `PGPASSWORD` — نه `docker compose exec`).
 
 **فایل `/opt/directora/.env` هنوز placeholder دارد:**
 
@@ -62,8 +56,8 @@ nano /opt/directora/.env
 ```
 
 ```env
-POSTGRES_PASSWORD=dev_only_change_me
-DATABASE_URL=postgresql://directora:dev_only_change_me@127.0.0.1:55432/directora
+POSTGRES_PASSWORD=<same-as-volume>
+DATABASE_URL=postgresql://directora:<same-as-volume>@127.0.0.1:55432/directora
 ```
 
 حذف همهٔ `REPLACE_*` برای `AUTH_SECRET`, `ENCRYPTION_KEY`, ...
@@ -80,8 +74,7 @@ bash scripts/staging-redeploy.sh
 یک‌خطی جایگزین (فقط اگر مطمئن از رمز):
 
 ```bash
-sed -i 's|REPLACE_SAME_PASSWORD|dev_only_change_me|g' /opt/directora/.env
-sed -i 's|postgresql://directora:REPLACE_SAME_PASSWORD|postgresql://directora:dev_only_change_me|g' /opt/directora/.env
+# ویرایش دستی .env — یکسان‌سازی POSTGRES_PASSWORD و DATABASE_URL با رمز volume
 ```
 
 ## ۵. مشکلات حل‌شده / شناخته‌شده (کد — بخشی روی GitHub نیست)
@@ -101,7 +94,7 @@ sed -i 's|postgresql://directora:REPLACE_SAME_PASSWORD|postgresql://directora:de
 ## ۶. ورود / OTP (بعد از DB)
 
 - `APP_ENV=development`, `SMS_PROVIDER=console`, `OTP_TEST_HELPER=1`
-- OTP در لاگ: `tail -f /tmp/directora-web.log` → `otp console delivery for +98...`
+- OTP در staging: `tail -f /var/log/directora/web.log` → `otp console delivery for +98...`
 - شمارهٔ فرم = همان شمارهٔ لاگ
 - Redis rate limit: `docker compose exec -T redis redis-cli FLUSHDB`
 - ادمین: بعد از ورود موفق → `pnpm admin:promote -- 09XXXXXXXXX` → `/admin`
