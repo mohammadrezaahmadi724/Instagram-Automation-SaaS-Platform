@@ -18,7 +18,16 @@ describe('otp test helper', () => {
   it('stays closed in production even when the flag is set', () => {
     setNodeEnv('production');
     process.env.OTP_TEST_HELPER = '1';
+    delete process.env.APP_ENV;
     expect(testHelperEnabled()).toBe(false);
+  });
+
+  it('opens in production when APP_ENV is development', () => {
+    setNodeEnv('production');
+    process.env.OTP_TEST_HELPER = '1';
+    process.env.APP_ENV = 'development';
+    expect(testHelperEnabled()).toBe(true);
+    delete process.env.APP_ENV;
   });
 
   it('opens only outside production with the explicit flag', () => {

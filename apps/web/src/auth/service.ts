@@ -55,8 +55,9 @@ export async function requestOtp(
   if (!secret || !db) return fail(500, 'ورود موقتاً در دسترس نیست');
   const client = await getRedis().catch(() => null);
   if (!client) return fail(503, 'ارسال کد ممکن نشد');
+  const gapKey = `otp:gap:${phone}`;
   try {
-    const gate = await client.set(`otp:gap:${phone}`, '1', 'EX', 60, 'NX');
+    const gate = await client.set(gapKey, '1', 'EX', 60, 'NX');
     if (gate !== 'OK') return fail(429, 'کمی بعد دوباره کد بخواهید');
     if (await limited(`otp:hour:phone:${phone}`, 5, 3600))
       return fail(429, 'سقف درخواست این شماره پر شده است');
@@ -74,6 +75,7 @@ export async function requestOtp(
     await rememberTestCode(phone, code);
     return { ok: true, data: { sent: true } };
   } catch {
+    await client.del(gapKey).catch(() => undefined);
     return fail(503, 'ارسال کد ممکن نشد');
   }
 }

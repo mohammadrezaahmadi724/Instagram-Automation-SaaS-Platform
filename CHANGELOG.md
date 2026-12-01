@@ -6,6 +6,18 @@
 
 قالب این فایل Keep a Changelog است.
 
+## [Unreleased]
+
+### Added
+
+- `docs/12-staging-vps-runflare.md` برای انتخاب Ubuntu 24.04 و پلن staging آلمان.
+- `scripts/staging-redeploy.sh` برای pull/build/restart روی VPS staging.
+
+### Fixed
+
+- build بدون Postgres: پنل `/admin` با `force-dynamic` و خطای اتصال DB در `adminStats` دیگر prerender را نمی‌شکند.
+- OTP staging: با `APP_ENV=development`، `SMS_PROVIDER=console` و `next start`؛ آزاد شدن قفل ۶۰ثانیه‌ای بعد از خطای ارسال SMS.
+
 ## [0.6.0-mvp] - 1405/09/06
 
 ### Added

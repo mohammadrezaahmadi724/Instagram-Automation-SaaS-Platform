@@ -68,22 +68,26 @@ async function applyPlan(
 export async function adminStats() {
   const client = db();
   if (!client) return null;
-  const [users, workspaces, accounts, paid, pending, approved] = await Promise.all([
-    client.user.count(),
-    client.workspace.count(),
-    client.instagramAccount.count({ where: { status: 'ACTIVE' } }),
-    client.subscription.count({ where: { status: 'ACTIVE' } }),
-    client.paymentReceipt.count({ where: { status: 'PENDING' } }),
-    client.paymentReceipt.aggregate({ where: { status: 'APPROVED' }, _sum: { amountRial: true } }),
-  ]);
-  return {
-    users,
-    workspaces,
-    connectedAccounts: accounts,
-    paidSubscriptions: paid,
-    pendingReceipts: pending,
-    approvedAmountRial: (approved._sum.amountRial ?? 0n).toString(),
-  };
+  try {
+    const [users, workspaces, accounts, paid, pending, approved] = await Promise.all([
+      client.user.count(),
+      client.workspace.count(),
+      client.instagramAccount.count({ where: { status: 'ACTIVE' } }),
+      client.subscription.count({ where: { status: 'ACTIVE' } }),
+      client.paymentReceipt.count({ where: { status: 'PENDING' } }),
+      client.paymentReceipt.aggregate({ where: { status: 'APPROVED' }, _sum: { amountRial: true } }),
+    ]);
+    return {
+      users,
+      workspaces,
+      connectedAccounts: accounts,
+      paidSubscriptions: paid,
+      pendingReceipts: pending,
+      approvedAmountRial: (approved._sum.amountRial ?? 0n).toString(),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function listReceipts(status: string | null, page: number) {

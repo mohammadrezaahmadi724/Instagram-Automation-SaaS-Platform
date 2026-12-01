@@ -4,8 +4,14 @@ export type SmsProvider = {
   sendOtp(phoneE164: string, code: string): Promise<void>;
 };
 
+/** Staging VPS: APP_ENV=development allows console OTP under `next start` (NODE_ENV=production). */
+export function stagingAuthBypass() {
+  return process.env.APP_ENV === 'development';
+}
+
 export function testHelperEnabled() {
-  return process.env.NODE_ENV !== 'production' && process.env.OTP_TEST_HELPER === '1';
+  if (process.env.OTP_TEST_HELPER !== '1') return false;
+  return process.env.NODE_ENV !== 'production' || stagingAuthBypass();
 }
 
 export async function rememberTestCode(phoneE164: string, code: string) {
@@ -22,10 +28,16 @@ export async function readTestCode(phoneE164: string) {
   return client.get(`otp:test:${phoneE164}`);
 }
 
+function consoleSmsAllowed() {
+  if (process.env.SMS_PROVIDER !== 'console') return false;
+  if (process.env.NODE_ENV !== 'production') return true;
+  return stagingAuthBypass();
+}
+
 export function consoleSmsProvider(): SmsProvider {
   return {
     async sendOtp(phoneE164, code) {
-      if (process.env.SMS_PROVIDER !== 'console' || process.env.NODE_ENV === 'production') {
+      if (!consoleSmsAllowed()) {
         throw new Error('sms provider is unavailable');
       }
       await rememberTestCode(phoneE164, code);
@@ -35,7 +47,7 @@ export function consoleSmsProvider(): SmsProvider {
 }
 
 export function smsProvider(): SmsProvider {
-  if (process.env.SMS_PROVIDER === 'console' && process.env.NODE_ENV !== 'production') {
+  if (consoleSmsAllowed()) {
     return consoleSmsProvider();
   }
   return {

@@ -11,3 +11,4 @@
 5. وارد `/admin/settings` شوید و شماره کارت، شبا و نام صاحب حساب واقعی را ثبت کنید.
 6. پیامک تولید (کاوه‌نگار، ملی‌پیامک یا SMS.ir) وقتی آماده شد وصل می‌شود. تا آن زمان `SMS_PROVIDER=console` فقط برای توسعه است. ADR-008 همچنان Proposed است.
 7. اپ Meta Developer را بسازید و URLهای OAuth، Webhook، Deauthorize و Data Deletion را ثبت کنید. برای کاربر واقعی، App Review هنوز لازم است و این چک‌لیست آن را انجام‌شده فرض نمی‌کند.
+8. انتخاب VPS خارج (مثلاً Runflare آلمان) و Ubuntu 24.04: [docs/12-staging-vps-runflare.md](12-staging-vps-runflare.md).
