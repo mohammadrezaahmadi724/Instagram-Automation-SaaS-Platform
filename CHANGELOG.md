@@ -12,11 +12,14 @@
 
 - `docs/12-staging-vps-runflare.md` برای انتخاب Ubuntu 24.04 و پلن staging آلمان.
 - `scripts/staging-redeploy.sh` برای pull/build/restart روی VPS staging.
+- Workflow `deploy-staging.yml` و `scripts/clear-otp-redis.sh` برای CI/CD و OTP روی staging.
 
 ### Fixed
 
 - build بدون Postgres: پنل `/admin` با `force-dynamic` و خطای اتصال DB در `adminStats` دیگر prerender را نمی‌شکند.
 - OTP staging: با `APP_ENV=development`، `SMS_PROVIDER=console` و `next start`؛ آزاد شدن قفل ۶۰ثانیه‌ای بعد از خطای ارسال SMS.
+- لاگ `verifyOtp` در `APP_ENV=development` برای عیب‌یابی ورود روی VPS.
+- سقف OTP روی staging (`APP_ENV=development`): ۱۰۰ درخواست در ساعت به‌جای ۵.
 
 ## [0.6.0-mvp] - 1405/09/06
 

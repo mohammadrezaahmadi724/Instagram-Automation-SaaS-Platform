@@ -58,7 +58,38 @@ pnpm build
 
 چک: `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/` باید `200` باشد.
 
-**CI/CD بعداً:** GitHub Actions می‌تواند روی push به `main` همین اسکریپت را با SSH به VPS اجرا کند (secrets: host، key). فعلاً دستی کافی است.
+## CI/CD خودکار (GitHub Actions)
+
+Workflow: `.github/workflows/deploy-staging.yml` — با هر **push به `main`** (یا دستی **Actions → deploy-staging → Run**).
+
+### یک‌بار روی سرور
+
+1. SSH با کلید برای GitHub (بدون passphrase):
+   - روی PC: `ssh-keygen -t ed25519 -f staging-deploy -N ""`
+   - محتوای `staging-deploy.pub` را در سرور بچسبان: `~/.ssh/authorized_keys`
+2. مسیر پروژه: `/opt/directora` و `git remote` به همان repo.
+
+### Secrets در GitHub (repo → Settings → Secrets and variables → Actions)
+
+| نام | مقدار |
+|-----|--------|
+| `STAGING_HOST` | `91.107.177.219` |
+| `STAGING_USER` | `root` |
+| `STAGING_SSH_KEY` | محتوای فایل **خصوصی** `staging-deploy` (کل PEM) |
+| `STAGING_PATH` | اختیاری؛ پیش‌فرض `/opt/directora` |
+
+بعد از تنظیم: هر `git push origin main` روی PC → چند دقیقه بعد سایت با build جدید بالا می‌آید.
+
+**توجه:** deploy موازی با CI است؛ برای تولید بهتر است بعداً deploy فقط پس از سبز شدن CI باشد.
+
+### پاک کردن سقف OTP روی سرور
+
+```bash
+chmod +x scripts/clear-otp-redis.sh
+./scripts/clear-otp-redis.sh
+```
+
+یا: `docker compose exec -T redis redis-cli FLUSHDB` (فقط staging).
 
 ## تست قبل از خرید/دیپلوی (روی PC)
 

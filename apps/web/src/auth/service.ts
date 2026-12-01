@@ -44,6 +44,13 @@ async function limited(key: string, limit: number, seconds: number) {
   return count > limit;
 }
 
+function otpRateLimits() {
+  if (process.env.APP_ENV === 'development') {
+    return { perHour: 100, gapSeconds: 15 };
+  }
+  return { perHour: 5, gapSeconds: 60 };
+}
+
 export async function requestOtp(
   rawPhone: string,
   ip: string,
@@ -55,13 +62,14 @@ export async function requestOtp(
   if (!secret || !db) return fail(500, 'ورود موقتاً در دسترس نیست');
   const client = await getRedis().catch(() => null);
   if (!client) return fail(503, 'ارسال کد ممکن نشد');
+  const limits = otpRateLimits();
   const gapKey = `otp:gap:${phone}`;
   try {
-    const gate = await client.set(gapKey, '1', 'EX', 60, 'NX');
+    const gate = await client.set(gapKey, '1', 'EX', limits.gapSeconds, 'NX');
     if (gate !== 'OK') return fail(429, 'کمی بعد دوباره کد بخواهید');
-    if (await limited(`otp:hour:phone:${phone}`, 5, 3600))
+    if (await limited(`otp:hour:phone:${phone}`, limits.perHour, 3600))
       return fail(429, 'سقف درخواست این شماره پر شده است');
-    if (ip && (await limited(`otp:hour:ip:${ip}`, 5, 3600)))
+    if (ip && (await limited(`otp:hour:ip:${ip}`, limits.perHour, 3600)))
       return fail(429, 'سقف درخواست این شبکه پر شده است');
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     await db.otpCode.create({
@@ -159,6 +167,10 @@ export async function verifyOtp(
   } catch (error) {
     if (error instanceof Error && error.message === 'suspended') {
       return fail(403, 'حساب شما تعلیق شده است');
+    }
+    if (process.env.APP_ENV === 'development') {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(`verifyOtp: ${detail}`);
     }
     return fail(500, 'ورود موقتاً در دسترس نیست');
   }

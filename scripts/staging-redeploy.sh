@@ -4,8 +4,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-echo "==> git pull"
-git pull
+if [[ "${GIT_PULL:-1}" != "0" ]]; then
+  echo "==> git pull"
+  git fetch origin main
+  git reset --hard origin/main
+else
+  echo "==> git sync skipped (GIT_PULL=0)"
+fi
 
 echo "==> pnpm install"
 pnpm install
