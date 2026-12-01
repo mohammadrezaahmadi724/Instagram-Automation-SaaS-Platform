@@ -5,6 +5,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { POST as logout } from '../app/api/auth/logout/route';
+import { csrfTokenForSession, sessionTokenHash } from '../src/auth/csrf';
 import { GET as me } from '../app/api/auth/me/route';
 import { POST as createWorkspace } from '../app/api/workspaces/route';
 import { POST as switchWorkspace } from '../app/api/workspaces/switch/route';
@@ -29,11 +30,17 @@ async function post(
   handler: (request: Request) => Promise<Response>,
   url: string,
   body: unknown,
-  extra?: { cookie?: string; ip?: string },
+  extra?: { cookie?: string; ip?: string; csrf?: boolean; origin?: boolean },
 ) {
   const headers = new Headers({ 'content-type': 'application/json', host: '127.0.0.1:3000' });
   if (extra?.cookie) headers.set('cookie', `directora_session=${extra.cookie}`);
   if (extra?.ip) headers.set('x-directora-test-ip', extra.ip);
+  if (extra?.csrf !== false) headers.set('sec-fetch-site', 'same-origin');
+  if (extra?.origin) headers.set('origin', 'http://127.0.0.1:3000');
+  if (extra?.csrf !== false && extra?.cookie) {
+    const csrf = csrfTokenForSession(extra.cookie);
+    if (csrf) headers.set('x-csrf-token', csrf);
+  }
   return handler(new Request(url, { method: 'POST', headers, body: JSON.stringify(body) }));
 }
 
@@ -130,6 +137,14 @@ test('otp login creates a trial workspace and logout revokes it', async () => {
   );
   expect(switched.status).toBe(200);
 
+  const forbiddenLogout = await post(
+    logout,
+    'http://127.0.0.1:3000/api/auth/logout',
+    {},
+    { cookie: token, csrf: false },
+  );
+  expect(forbiddenLogout.status).toBe(403);
+
   const signedOut = await post(
     logout,
     'http://127.0.0.1:3000/api/auth/logout',
@@ -137,6 +152,10 @@ test('otp login creates a trial workspace and logout revokes it', async () => {
     { cookie: token },
   );
   expect(signedOut.status).toBe(200);
+  const remaining = await database.session.count({
+    where: { tokenHash: sessionTokenHash(token) },
+  });
+  expect(remaining).toBe(0);
   const after = await me(
     new Request('http://127.0.0.1:3000/api/auth/me', {
       headers: { cookie: `directora_session=${token}` },

@@ -1,21 +1,15 @@
 'use client';
 
-import {
-  AppShell,
-  Button,
-  Dialog,
-  DialogContent,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  Input,
-  type ShellNavItem,
-} from '@directora/ui';
+import { toPersianDigits } from '@directora/core';
+import { AppShell, Button, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, type ShellNavItem } from '@directora/ui';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { formatIranMobile } from '../../src/auth/phone';
 import type { PublicUser, PublicWorkspace } from '../../src/auth/service';
+import { BfcacheGuard } from '../../src/components/bfcache-guard';
+import { ShellUserMenu } from '../../src/components/shell-user-menu';
+import { SidebarLogoutButton } from '../../src/components/shell-logout';
 
 const nav: ShellNavItem[] = [
   { href: '/app', label: 'داشبورد', group: 'کار', icon: <span aria-hidden="true">د</span> },
@@ -57,17 +51,25 @@ const titles: Record<string, string> = {
   '/app/settings': 'تنظیمات',
 };
 
+export type PanelPlanBadge = {
+  nameFa: string;
+  status: string;
+  trialDaysLeft: number | null;
+};
+
 export function PanelShell({
   user,
   workspace,
   workspaces,
   isSuperAdmin = false,
+  planBadge = null,
   children,
 }: {
   user: PublicUser;
   workspace: PublicWorkspace;
   workspaces: PublicWorkspace[];
   isSuperAdmin?: boolean;
+  planBadge?: PanelPlanBadge | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -97,6 +99,7 @@ export function PanelShell({
 
   return (
     <>
+      <BfcacheGuard />
       <AppShell
         title={workspace.name}
         nav={
@@ -114,55 +117,51 @@ export function PanelShell({
         }
         currentPath={pathname}
         breadcrumb={[{ label: 'پنل', href: '/app' }, { label: title }]}
+        sidebarFooter={<SidebarLogoutButton />}
         workspaceControl={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline">
-                {workspace.name}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {workspaces.map((item) => (
-                <DropdownMenuItem
-                  key={item.id}
-                  onSelect={() => {
-                    void fetch('/api/workspaces/switch', {
-                      method: 'POST',
-                      headers: { 'content-type': 'application/json' },
-                      body: JSON.stringify({ workspaceId: item.id }),
-                    }).then(() => router.refresh());
-                  }}
-                >
-                  {item.name}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuItem onSelect={() => setCreating(true)}>
-                ساخت فضای کاری جدید
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-        userControl={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline">
-                <bdi dir="ltr">{label}</bdi>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem
-                onSelect={() => {
-                  void fetch('/api/auth/logout', { method: 'POST' }).then(() => {
-                    router.push('/login');
-                    router.refresh();
-                  });
-                }}
+          <>
+            {planBadge ? (
+              <Link
+                href="/app/billing"
+                className="hidden items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken md:inline-flex"
               >
-                خروج
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <span>{planBadge.nameFa}</span>
+                {planBadge.status === 'TRIAL' && planBadge.trialDaysLeft !== null ? (
+                  <span className="text-muted">
+                    {toPersianDigits(String(planBadge.trialDaysLeft))} روز مانده
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="outline">
+                  {workspace.name}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {workspaces.map((item) => (
+                  <DropdownMenuItem
+                    key={item.id}
+                    onSelect={() => {
+                      void fetch('/api/workspaces/switch', {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({ workspaceId: item.id }),
+                      }).then(() => router.refresh());
+                    }}
+                  >
+                    {item.name}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuItem onSelect={() => setCreating(true)}>
+                  ساخت فضای کاری جدید
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
+        userControl={<ShellUserMenu label={label} />}
       >
         {children}
       </AppShell>

@@ -36,7 +36,7 @@ if (!runIntegration) {
       }
       queue = createSystemQueue(connection);
       events = new QueueEvents(systemQueueName, { connection: connection.duplicate() });
-      worker = createSystemWorker(connection.duplicate(), () => undefined);
+      worker = createSystemWorker(connection.duplicate(), { onPing: () => undefined });
       await worker.waitUntilReady();
     });
 

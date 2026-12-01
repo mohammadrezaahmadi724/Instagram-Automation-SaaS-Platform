@@ -25,6 +25,7 @@ export function AppShell({
   breadcrumb,
   workspaceControl,
   userControl,
+  sidebarFooter,
   children,
 }: {
   title: string;
@@ -33,6 +34,7 @@ export function AppShell({
   breadcrumb?: BreadcrumbItem[];
   workspaceControl?: ReactNode;
   userControl?: ReactNode;
+  sidebarFooter?: ReactNode;
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -76,6 +78,11 @@ export function AppShell({
               collapsed={collapsed}
               onNavigate={() => undefined}
             />
+            {sidebarFooter ? (
+              <div className="border-t border-border p-2" data-testid="sidebar-footer">
+                {sidebarFooter}
+              </div>
+            ) : null}
             <div className="mt-auto p-2">
               <Button
                 type="button"
@@ -138,6 +145,9 @@ export function AppShell({
                 collapsed={false}
                 onNavigate={() => setMobileOpen(false)}
               />
+              {sidebarFooter ? (
+                <div className="mt-4 border-t border-border pt-4">{sidebarFooter}</div>
+              ) : null}
             </SheetBody>
           </SheetContent>
         </Sheet>

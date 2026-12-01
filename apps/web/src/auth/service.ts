@@ -204,10 +204,69 @@ export async function loadSession(token: string) {
 export async function revokeSession(token: string) {
   const db = prisma();
   if (!db || !token) return;
-  await db.session.updateMany({
-    where: { tokenHash: hashToken(token), revokedAt: null },
-    data: { revokedAt: new Date() },
+  await db.session.deleteMany({
+    where: { tokenHash: hashToken(token) },
   });
+}
+
+export async function revokeAllSessionsForUser(userId: string) {
+  const db = prisma();
+  if (!db) return;
+  await db.session.deleteMany({ where: { userId } });
+}
+
+export async function listSessionsForUser(userId: string, currentToken: string) {
+  const db = prisma();
+  if (!db) return [];
+  const currentHash = hashToken(currentToken);
+  const rows = await db.session.findMany({
+    where: { userId, expiresAt: { gt: new Date() } },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      userAgent: true,
+      createdAt: true,
+      tokenHash: true,
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    userAgent: row.userAgent,
+    createdAt: row.createdAt.toISOString(),
+    isCurrent: row.tokenHash === currentHash,
+  }));
+}
+
+export async function deleteSessionForUser(
+  userId: string,
+  sessionId: string,
+  currentToken: string,
+): Promise<AuthResult<{ wasCurrent: boolean }>> {
+  const db = prisma();
+  if (!db) return fail(500, 'ورود موقتاً در دسترس نیست');
+  const row = await db.session.findFirst({
+    where: { id: sessionId, userId },
+    select: { id: true, tokenHash: true },
+  });
+  if (!row) return fail(404, 'نشست یافت نشد');
+  const wasCurrent = row.tokenHash === hashToken(currentToken);
+  await db.session.delete({ where: { id: row.id } });
+  return { ok: true, data: { wasCurrent } };
+}
+
+export async function purgeStaleSessions(): Promise<number> {
+  const db = prisma();
+  if (!db) return 0;
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const result = await db.session.deleteMany({
+    where: {
+      OR: [
+        { expiresAt: { lt: cutoff } },
+        { AND: [{ revokedAt: { not: null } }, { revokedAt: { lt: cutoff } }] },
+      ],
+    },
+  });
+  return result.count;
 }
 
 export async function currentProfile(token: string): Promise<

@@ -40,7 +40,17 @@ const nextConfig: NextConfig = {
   ...(isDev ? { allowedDevOrigins: ['127.0.0.1'] } : {}),
   transpilePackages: ['@directora/ui', '@directora/core', '@directora/db', '@directora/instagram'],
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      {
+        source: '/app/:path*',
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
+      },
+      {
+        source: '/admin/:path*',
+        headers: [{ key: 'Cache-Control', value: 'no-store, max-age=0' }],
+      },
+    ];
   },
 };
 

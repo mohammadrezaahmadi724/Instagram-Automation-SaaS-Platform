@@ -10,6 +10,18 @@
 
 ### Added
 
+- فاز 06-0: دکمهٔ «خروج از حساب» در سایدبار و منوی کاربر (پنل کاربر و مدیر)، CSRF روی `POST /api/auth/logout`، `logout-all` و مدیریت نشست‌ها در `/app/settings`.
+- `GET /api/auth/csrf`، `GET/DELETE /api/auth/sessions` و job روزانهٔ `session.purge` در worker برای پاک‌سازی نشست‌های قدیمی.
+- `sidebarFooter` در `AppShell`، هدر `Cache-Control: no-store` برای `/app` و `/admin`، و `BfcacheGuard` برای جلوگیری از بازگشت پنل بعد از خروج.
+- تست‌های `csrf`/`http`، `scripts/deploy-infra.test.mjs` (logrotate `copytruncate` و `chown directora`).
+
+### Fixed
+
+- `scripts/install-systemd.sh`: مالکیت `DIRECTORA_HOME` برای کاربر `directora` (نوشتن اپ در home).
+- `deploy/logrotate/directora`: `copytruncate` به‌جای `systemctl reload`.
+
+### Added
+
 - `docs/12-staging-vps-runflare.md` برای انتخاب Ubuntu 24.04 و پلن staging آلمان.
 - `scripts/staging-redeploy.sh` برای pull/build/restart روی VPS staging.
 - Workflow `deploy-staging.yml` و `scripts/clear-otp-redis.sh` برای CI/CD و OTP روی staging.

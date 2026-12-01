@@ -9,7 +9,7 @@
 1. Docker: `docker compose up -d` (Postgres `55432`، Redis `56379` روی loopback)
 2. `.env` تمیز: هر کلید **یک خط**، بدون `REPLACE_*`، بدون `.env~` / `.env.save`
 3. `DATABASE_URL` و `POSTGRES_PASSWORD` با رمز **volume** (نه placeholder)
-4. systemd: `sudo bash scripts/install-systemd.sh` سپس `systemctl start directora-web directora-worker`
+4. systemd: `sudo bash scripts/install-systemd.sh` (مالکیت `DIRECTORA_HOME` = `directora`، logrotate با `copytruncate`) سپس `systemctl start directora-web directora-worker`
 5. **انجام‌نشده تا ADR-016:** Caddy/HTTPS — فایل `deploy/Caddyfile` آماده است، اجرا نشود
 
 ### GitHub Actions (اختیاری)

@@ -14,14 +14,26 @@ export function createSystemQueue(connection: ConnectionOptions) {
   return new Queue(systemQueueName, { connection });
 }
 
-export function createSystemWorker(connection: ConnectionOptions, onPing: (at: string) => void) {
+export function createSystemWorker(
+  connection: ConnectionOptions,
+  handlers: {
+    onPing: (at: string) => void;
+    onSessionPurge?: () => Promise<number>;
+  },
+) {
   return new Worker(
     systemQueueName,
     async (job) => {
-      if (job.name !== 'system.ping') return { ignored: true };
-      const at = typeof job.data?.at === 'string' ? job.data.at : new Date().toISOString();
-      onPing(at);
-      return { pong: true };
+      if (job.name === 'system.ping') {
+        const at = typeof job.data?.at === 'string' ? job.data.at : new Date().toISOString();
+        handlers.onPing(at);
+        return { pong: true };
+      }
+      if (job.name === 'session.purge') {
+        const purged = handlers.onSessionPurge ? await handlers.onSessionPurge() : 0;
+        return { purged };
+      }
+      return { ignored: true };
     },
     { connection },
   );

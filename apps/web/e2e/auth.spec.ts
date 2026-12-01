@@ -52,9 +52,14 @@ test('login, settings, and logout', async ({ page }) => {
   await expect(page.getByText('نام فضای کاری ذخیره شد')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('نام فضای کاری')).toHaveValue(name);
-  await page.getByRole('button', { name: /0912/ }).click();
-  await page.getByRole('menuitem', { name: 'خروج' }).click();
+  await expect(page.getByTestId('sidebar-footer').getByRole('button', { name: 'خروج از حساب' })).toBeVisible();
+  await page.getByTestId('sidebar-footer').getByRole('button', { name: 'خروج از حساب' }).click();
   await expect(page).toHaveURL(/\/login/);
+  const cookies = await page.context().cookies();
+  expect(cookies.some((item) => item.name === 'directora_session' && item.value)).toBe(false);
   await page.goto('/app');
+  await expect(page).toHaveURL(/\/login/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/app/);
   await expect(page).toHaveURL(/\/login/);
 });

@@ -12,6 +12,7 @@ import {
 import { Queue, Worker } from 'bullmq';
 import { readWorkerEnv } from './env.js';
 import { loadRootEnv } from './load-env.js';
+import { purgeStaleSessions } from './session-cleanup.js';
 
 const log = pino({
   redact: ['*.token', '*.accessToken', '*.secret', '*.password', '*.phone', '*.phoneE164'],
@@ -40,9 +41,18 @@ try {
   process.exit(1);
 }
 
-const worker = createSystemWorker(connection.duplicate(), (at) => {
-  log.info({ at, queues: definedProductQueues() }, 'system.ping');
+const systemQueue = new Queue(systemQueueName, { connection: connection.duplicate() });
+const worker = createSystemWorker(connection.duplicate(), {
+  onPing: (at) => {
+    log.info({ at, queues: definedProductQueues() }, 'system.ping');
+  },
+  onSessionPurge: purgeStaleSessions,
 });
+await systemQueue.upsertJobScheduler(
+  'session.purge',
+  { every: 24 * 60 * 60 * 1000 },
+  { name: 'session.purge', data: {} },
+);
 
 const instagramWorker = new Worker(
   instagramWebhookQueueName,
@@ -98,6 +108,7 @@ async function shutdown(signal: string) {
     await instagramWorker.close();
     await refreshWorker.close();
     await refreshQueue.close();
+    await systemQueue.close();
     await connection.quit();
     clearTimeout(timer);
     log.info({ signal }, 'shutdown complete');

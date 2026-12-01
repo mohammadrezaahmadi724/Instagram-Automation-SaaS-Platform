@@ -10,14 +10,15 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 mkdir -p "$DIRECTORA_HOME"
-chown root:root "$DIRECTORA_HOME"
-chmod 0750 "$DIRECTORA_HOME"
 
 if ! id directora &>/dev/null; then
   useradd --system --home "$DIRECTORA_HOME" --shell /usr/sbin/nologin directora
 else
   usermod -d "$DIRECTORA_HOME" directora
 fi
+
+chown directora:directora "$DIRECTORA_HOME"
+chmod 0750 "$DIRECTORA_HOME"
 
 chown -R directora:directora "$ROOT"
 mkdir -p /var/log/directora
