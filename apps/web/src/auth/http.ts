@@ -4,13 +4,22 @@ export function jsonError(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
 
+/** Secure only on HTTPS (staging over raw IP uses http:// and must not set Secure). */
+function sessionCookieSecure() {
+  if (process.env.APP_ENV === 'development') return false;
+  const appUrl = process.env.APP_URL?.trim() ?? '';
+  if (appUrl.startsWith('http://')) return false;
+  if (appUrl.startsWith('https://')) return true;
+  return process.env.NODE_ENV === 'production';
+}
+
 export function sessionCookie(token: string, maxAge: number) {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = sessionCookieSecure() ? '; Secure' : '';
   return `directora_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
 }
 
 export function clearSessionCookie() {
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = sessionCookieSecure() ? '; Secure' : '';
   return `directora_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`;
 }
 

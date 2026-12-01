@@ -20,6 +20,7 @@
 - OTP staging: با `APP_ENV=development`، `SMS_PROVIDER=console` و `next start`؛ آزاد شدن قفل ۶۰ثانیه‌ای بعد از خطای ارسال SMS.
 - لاگ `verifyOtp` در `APP_ENV=development` برای عیب‌یابی ورود روی VPS.
 - سقف OTP روی staging (`APP_ENV=development`): ۱۰۰ درخواست در ساعت به‌جای ۵.
+- کوکی نشست بدون `Secure` وقتی `APP_URL` با `http://` است (ورود روی IP بدون HTTPS).
 
 ## [0.6.0-mvp] - 1405/09/06
 
