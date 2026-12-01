@@ -29,6 +29,7 @@
 - `staging-redeploy.sh`: چک `REPLACE_*` در `.env`؛ executable در git؛ ritual برای P1000، Permission denied و `git pull`.
 - `scripts/staging-db-check.sh` برای تست رمز Postgres بدون `psql` روی VPS؛ اصلاح `pnpm db:seed` در ritual.
 - `docs/14-staging-vps-handoff.md` برای تحویل عیب‌یابی VPS به ناظر/اپراتور.
+- پرامپت ۰۵ staging: `APP_ENV=staging`، systemd، `preflight.sh`، `backup-db.sh`، `deploy/Caddyfile`، deploy پس از CI.
 
 ## [0.6.0-mvp] - 1405/09/06
 

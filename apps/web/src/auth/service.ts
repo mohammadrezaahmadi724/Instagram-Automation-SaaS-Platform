@@ -4,6 +4,7 @@ import { normalizeIranMobile } from './phone';
 import { getRedis } from './redis';
 import { hashOtp, otpBlockReason, otpHashesMatch, otpTtlMs } from './otp';
 import { roleAtLeast, type AppRole } from './roles';
+import { nonProductionRuntime, otpDiagnosticsEnabled } from './runtime-env';
 import { rememberTestCode, smsProvider } from './sms';
 
 export type AuthResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string };
@@ -45,7 +46,7 @@ async function limited(key: string, limit: number, seconds: number) {
 }
 
 function otpRateLimits() {
-  if (process.env.APP_ENV === 'development') {
+  if (nonProductionRuntime()) {
     return { perHour: 100, gapSeconds: 15 };
   }
   return { perHour: 5, gapSeconds: 60 };
@@ -169,7 +170,7 @@ export async function verifyOtp(
     if (error instanceof Error && error.message === 'suspended') {
       return fail(403, 'حساب شما تعلیق شده است');
     }
-    if (process.env.APP_ENV === 'development') {
+    if (otpDiagnosticsEnabled()) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error(`verifyOtp: ${detail}`);
     }

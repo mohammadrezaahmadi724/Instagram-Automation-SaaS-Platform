@@ -1,4 +1,6 @@
-# Handoff: VPS staging Directora — وضعیت و عیب‌یابی
+# Handoff: VPS staging Directora — آرشیو اولیه
+
+> **مسیر عملیاتی فعلی:** [docs/13-staging-deploy-ritual.md](13-staging-deploy-ritual.md). این سند فقط تاریخچهٔ عیب‌یابی اولیه (P1000، nohup) است.
 
 برای ناظر / Grok / اپراتور با دسترسی SSH. زبان گزارش فارسی؛ شناسه‌ها انگلیسی.
 

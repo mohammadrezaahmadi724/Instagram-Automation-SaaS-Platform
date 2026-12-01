@@ -19,6 +19,7 @@ candidates+=(
   directora
 )
 
+# Use host network + PGPASSWORD — not `docker compose exec` (pg_hba trust inside container).
 test_pw() {
   local pw="$1"
   docker run --rm --network host -e PGPASSWORD="$pw" postgres:18-alpine \

@@ -1,0 +1,19 @@
+[Unit]
+Description=Directora Web (Next.js)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=directora
+Group=directora
+WorkingDirectory=/opt/directora/apps/web
+EnvironmentFile=/opt/directora/.env
+ExecStart=/usr/bin/pnpm exec next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/directora/web.log
+StandardError=append:/var/log/directora/web.log
+
+[Install]
+WantedBy=multi-user.target

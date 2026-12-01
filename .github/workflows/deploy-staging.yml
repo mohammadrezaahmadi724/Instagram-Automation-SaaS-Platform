@@ -1,20 +1,25 @@
 name: deploy-staging
 
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: deploy-staging-${{ github.ref }}
+  group: deploy-staging
   cancel-in-progress: true
 
 jobs:
   deploy:
-  # Runs after push to main. Set repo secrets: STAGING_HOST, STAGING_USER, STAGING_SSH_KEY.
-  # Optional STAGING_PATH (default /opt/directora).
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' }}
+    if: >-
+      ${{
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_branch == 'main')
+      }}
     steps:
       - name: deploy over ssh
         uses: appleboy/ssh-action@70a7654a62fe741ed77ad9af6e965faf67fb2e13 # v1.2.3
@@ -28,6 +33,18 @@ jobs:
             ROOT=/opt/directora
             cd "$ROOT"
             git fetch origin main
-            git reset --hard origin/main
-            chmod +x scripts/staging-redeploy.sh
-            GIT_PULL=0 ./scripts/staging-redeploy.sh
+            git merge --ff-only origin/main
+            chmod +x scripts/preflight.sh scripts/staging-redeploy.sh scripts/backup-db.sh
+            bash scripts/preflight.sh
+            GIT_PULL=0 bash scripts/staging-redeploy.sh
+      - name: health check
+        uses: appleboy/ssh-action@70a7654a62fe741ed77ad9af6e965faf67fb2e13 # v1.2.3
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/health)"
+            test "$code" = "200"

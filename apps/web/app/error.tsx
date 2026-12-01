@@ -7,9 +7,11 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-7xl flex-col items-center justify-center gap-4 px-4 text-center">
-      <h1 className="text-3xl font-extrabold text-foreground">نمایش صفحه ممکن نشد</h1>
-      <p className="text-subtle">یک خطای غیرمنتظره رخ داد.</p>
+    <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 bg-background px-4 py-12 text-center text-foreground">
+      <h1 className="text-3xl font-extrabold">نمایش صفحه ممکن نشد</h1>
+      <p className="text-sm leading-7 text-subtle">
+        خطای غیرمنتظره رخ داد. اگر تکرار شد با پشتیبانی تماس بگیرید.
+      </p>
       <button
         type="button"
         onClick={() => reset()}

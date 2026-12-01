@@ -1,0 +1,7 @@
+# Not active until ADR-016 (domain) is Accepted and DIRECTORA_DOMAIN is set on the host.
+# Install Caddy on VPS, copy this file, export DIRECTORA_DOMAIN, then: caddy run --config deploy/Caddyfile
+
+{$DIRECTORA_DOMAIN} {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

@@ -4,21 +4,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-if [[ ! -f "$ROOT/.env" ]]; then
-  echo "missing $ROOT/.env — copy from .env.staging.example and fix passwords" >&2
-  exit 1
-fi
-if grep -q 'REPLACE_' "$ROOT/.env"; then
-  echo "==> .env still contains REPLACE_* placeholders. Edit /opt/directora/.env before deploy:" >&2
-  grep 'REPLACE_' "$ROOT/.env" || true
-  echo "    DATABASE_URL password must match POSTGRES_PASSWORD (set when postgres volume was first created)." >&2
-  exit 1
-fi
+bash "$ROOT/scripts/preflight.sh"
 
 if [[ "${GIT_PULL:-1}" != "0" ]]; then
-  echo "==> git sync (fetch + reset --hard origin/main)"
+  sync_mode="${GIT_SYNC_MODE:-ff-only}"
+  echo "==> git sync ($sync_mode)"
   git fetch origin main
-  git reset --hard origin/main
+  if [[ "$sync_mode" == "reset" ]]; then
+    echo "WARNING: git reset --hard — only use with owner approval (GIT_SYNC_MODE=reset)" >&2
+    git reset --hard origin/main
+  else
+    git merge --ff-only origin/main
+  fi
 else
   echo "==> git sync skipped (GIT_PULL=0)"
 fi
@@ -33,27 +30,18 @@ echo "==> build"
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
 pnpm build
 
-echo "==> restart worker"
-# Match every layer of the worker process tree (pnpm wrapper, sh, tsx cli, node loader) so redeploys never leave duplicates.
-pkill -f "@directora/worker start" 2>/dev/null || true
-pkill -f "$ROOT/apps/worker/node_modules/.*src/index.ts" 2>/dev/null || true
-pkill -f "tsx/dist/preflight.cjs.*src/index.ts" 2>/dev/null || true
-sleep 1
-nohup pnpm --filter @directora/worker start >>/tmp/directora-worker.log 2>&1 &
+ln -sf "$ROOT/.env" "$ROOT/apps/web/.env"
 
-echo "==> restart web (loads $ROOT/.env via next.config)"
-pkill -f "next start" 2>/dev/null || true
-sleep 1
-if [[ ! -f "$ROOT/.env" ]]; then
-  echo "missing $ROOT/.env" >&2
+if systemctl list-unit-files directora-web.service --no-legend 2>/dev/null | grep -q directora-web; then
+  echo "==> restart via systemd"
+  systemctl restart directora-web directora-worker
+  systemctl is-active directora-web directora-worker
+else
+  echo "==> systemd units missing — install: sudo bash scripts/install-systemd.sh" >&2
   exit 1
 fi
-ln -sf "$ROOT/.env" "$ROOT/apps/web/.env"
-cd "$ROOT/apps/web"
-# shellcheck source=/dev/null
-set -a && source "$ROOT/.env" && set +a
-nohup pnpm exec next start -H 0.0.0.0 -p 3000 >>/tmp/directora-web.log 2>&1 &
 
 echo "==> done"
-echo "    site: http://$(curl -s -4 ifconfig.me 2>/dev/null || echo 'YOUR_IP'):3000"
-echo "    logs: tail -f /tmp/directora-web.log /tmp/directora-worker.log"
+APP_URL_HINT="$(grep -E '^APP_URL=' "$ROOT/.env" | head -1 | cut -d= -f2- || echo 'http://127.0.0.1:3000')"
+echo "    site: $APP_URL_HINT"
+echo "    logs: journalctl -u directora-web -u directora-worker -n 50 --no-pager"

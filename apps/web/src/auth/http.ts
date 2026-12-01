@@ -1,17 +1,11 @@
 import { NextResponse } from 'next/server';
+import { nonProductionRuntime, sessionCookieSecure } from './runtime-env';
 
 export function jsonError(error: string, status: number) {
   return NextResponse.json({ error }, { status });
 }
 
-/** Secure only on HTTPS (staging over raw IP uses http:// and must not set Secure). */
-function sessionCookieSecure() {
-  if (process.env.APP_ENV === 'development') return false;
-  const appUrl = process.env.APP_URL?.trim() ?? '';
-  if (appUrl.startsWith('http://')) return false;
-  if (appUrl.startsWith('https://')) return true;
-  return process.env.NODE_ENV === 'production';
-}
+export { sessionCookieSecure };
 
 export function sessionCookie(token: string, maxAge: number) {
   const secure = sessionCookieSecure() ? '; Secure' : '';
@@ -33,7 +27,7 @@ export function readCookie(header: string | null, name: string) {
 }
 
 export function clientIp(request: Request) {
-  if (process.env.NODE_ENV !== 'production' && process.env.OTP_TEST_HELPER === '1') {
+  if (nonProductionRuntime() && process.env.OTP_TEST_HELPER === '1') {
     const testIp = request.headers.get('x-directora-test-ip')?.trim();
     if (testIp) return testIp.slice(0, 80);
   }

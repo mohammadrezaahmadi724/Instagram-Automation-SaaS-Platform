@@ -12,6 +12,7 @@
     "typecheck": "turbo typecheck",
     "test": "turbo test",
     "test:design": "pnpm --filter @directora/core exec vitest run --config ../../vitest.config.mjs",
+    "test:scripts": "vitest run --config vitest.config.mjs",
     "test:integration": "node scripts/test-integration.mjs",
     "test:e2e": "turbo test:e2e",
     "format": "prettier --write .",
@@ -25,10 +26,11 @@
     "db:validate": "turbo db:validate",
     "services:up": "docker compose up -d",
     "services:down": "docker compose down",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:design && pnpm test:design && pnpm test && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm check:design && pnpm test:design && pnpm test:scripts && pnpm test && pnpm build"
   },
   "devDependencies": {
     "prettier": "3.10.1",
-    "turbo": "2.11.13"
+    "turbo": "2.11.13",
+    "vitest": "5.1.1"
   }
 }

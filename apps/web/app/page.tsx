@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { loadSession } from '../src/auth/service';
 import { MarketingShell } from '../src/marketing/shell';
+import { ServiceUnavailable } from '../src/marketing/service-unavailable';
 
 export const metadata: Metadata = {
   title: 'دایرکتورا | اتوماسیون رسمی اینستاگرام',
@@ -65,6 +66,7 @@ export default async function HomePage() {
   }
   const url = process.env.DATABASE_URL;
   let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
+  let dbUnavailable = false;
   if (url) {
     try {
       plans = await getPrisma(url).plan.findMany({
@@ -73,8 +75,11 @@ export default async function HomePage() {
       });
     } catch (error) {
       console.error('home: plans query failed', error instanceof Error ? error.message : error);
+      dbUnavailable = true;
       plans = [];
     }
+  } else {
+    dbUnavailable = true;
   }
   return (
     <MarketingShell loggedIn={Boolean(session)}>
@@ -126,7 +131,9 @@ export default async function HomePage() {
       </section>
       <section id="pricing" className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8">
         <h2 className="text-3xl font-bold">تعرفه‌ها</h2>
-        {plans.length === 0 ? (
+        {dbUnavailable ? (
+          <ServiceUnavailable />
+        ) : plans.length === 0 ? (
           <p className="text-subtle">تعرفه‌ای در پایگاه داده ثبت نشده است.</p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">

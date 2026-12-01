@@ -1,0 +1,26 @@
+export type AppEnvProfile = 'development' | 'staging' | 'production';
+
+export function appEnv(): AppEnvProfile {
+  const raw = process.env.APP_ENV?.trim();
+  if (raw === 'development' || raw === 'staging' || raw === 'production') return raw;
+  if (process.env.NODE_ENV === 'production') return 'production';
+  return 'development';
+}
+
+/** development and staging: relaxed OTP, console SMS, test helper. */
+export function nonProductionRuntime() {
+  const env = appEnv();
+  return env === 'development' || env === 'staging';
+}
+
+/** Session cookie Secure follows APP_URL protocol (HTTPS → Secure). */
+export function sessionCookieSecure() {
+  const appUrl = process.env.APP_URL?.trim() ?? '';
+  if (appUrl.startsWith('https://')) return true;
+  if (appUrl.startsWith('http://')) return false;
+  return appEnv() === 'production';
+}
+
+export function otpDiagnosticsEnabled() {
+  return appEnv() === 'development';
+}
