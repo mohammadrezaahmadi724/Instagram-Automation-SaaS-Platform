@@ -27,10 +27,17 @@ pkill -f "@directora/worker exec tsx src/index.ts" 2>/dev/null || true
 sleep 1
 nohup pnpm --filter @directora/worker start >>/tmp/directora-worker.log 2>&1 &
 
-echo "==> restart web (staging: APP_ENV=development in .env)"
+echo "==> restart web (loads $ROOT/.env via next.config)"
 pkill -f "next start" 2>/dev/null || true
 sleep 1
+if [[ ! -f "$ROOT/.env" ]]; then
+  echo "missing $ROOT/.env" >&2
+  exit 1
+fi
+ln -sf "$ROOT/.env" "$ROOT/apps/web/.env"
 cd "$ROOT/apps/web"
+# shellcheck source=/dev/null
+set -a && source "$ROOT/.env" && set +a
 nohup pnpm exec next start -H 0.0.0.0 -p 3000 >>/tmp/directora-web.log 2>&1 &
 
 echo "==> done"

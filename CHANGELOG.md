@@ -13,6 +13,7 @@
 - `docs/12-staging-vps-runflare.md` برای انتخاب Ubuntu 24.04 و پلن staging آلمان.
 - `scripts/staging-redeploy.sh` برای pull/build/restart روی VPS staging.
 - Workflow `deploy-staging.yml` و `scripts/clear-otp-redis.sh` برای CI/CD و OTP روی staging.
+- `docs/13-staging-deploy-ritual.md` و `.env.staging.example` برای آیین ثابت deploy و env staging.
 
 ### Fixed
 
