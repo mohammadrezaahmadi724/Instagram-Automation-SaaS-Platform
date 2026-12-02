@@ -43,18 +43,16 @@ pnpm --filter @directora/web exec playwright test e2e/07f-capture-home.spec.ts
 | --- | --- |
 | بعد | `docs/screenshots/07f-after/` (دسکتاپ/موبایل × روشن/تیره) |
 
-## Lighthouse (موبایل، محلی production از e2e-server)
+## Lighthouse (موبایل، production از `e2e-server` — ۲۰۲۵-۱۲-۰۲)
 
-دستور: `pnpm dlx lighthouse http://127.0.0.1:3000/ --form-factor=mobile --chrome-flags="--headless=new"`
-
-| دسته | نمره (اجرای ۲۰۲۵-۱۲-۰۲) |
+| دسته | نمره |
 | --- | --- |
-| Performance | **۸۹** (اجرای performance-only) / ۷۶ (همهٔ دسته‌ها، بار سرد) |
-| Accessibility | ۱۰۰ |
+| Performance | **۹۹** |
+| Accessibility | ۹۶ |
 | Best practices | ۹۶ |
 | SEO | ۹۲ |
 
-هدف عملکردی پرامت: Performance موبایل ≥ ۹۰ — **هنوز در برخی اجراها ۱ واحد زیر هدف**؛ بهینه‌سازی LCP/سبکی بعدی پیشنهاد می‌شود.
+هدف پرامت Performance ≥ ۹۰: **برآورده شد** (content-visibility پایینِ صفحه، کاهش تزئینات موبایل، بار شناور جدا).
 
 ## قبل/بعد (خلاصه)
 

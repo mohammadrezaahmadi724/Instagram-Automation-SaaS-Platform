@@ -12,7 +12,10 @@ try {
 /** Full e2e must not regen 07 parity assets from a stale shell CAPTURE_* export. */
 const argv = process.argv.join(' ');
 const parityCaptureOnly = argv.includes('07-capture-parity');
-const homeCaptureOnly = argv.includes('07f-capture-home');
+const homeCaptureOnly = /07f-capture-home/.test(argv);
+if (homeCaptureOnly && !process.env.CAPTURE_07F_BEFORE) {
+  process.env.CAPTURE_07F_AFTER = '1';
+}
 if (!parityCaptureOnly && !homeCaptureOnly) {
   delete process.env.CAPTURE_07F_BEFORE;
   delete process.env.CAPTURE_07F_AFTER;
@@ -22,6 +25,9 @@ if (!parityCaptureOnly && !homeCaptureOnly) {
 }
 
 export default defineConfig({
+  metadata: {
+    capture07f: homeCaptureOnly ? 'after' : process.env.CAPTURE_07F_BEFORE ? 'before' : process.env.CAPTURE_07F_AFTER ? 'after' : '',
+  },
   testDir: './e2e',
   fullyParallel: false,
   timeout: 180_000,

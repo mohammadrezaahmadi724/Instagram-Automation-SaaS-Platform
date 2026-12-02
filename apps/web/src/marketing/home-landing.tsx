@@ -13,6 +13,7 @@ import type { HOME_FAQ_DEFAULTS } from './home-defaults';
 import { FEATURE_CARDS, PAIN_POINT_CARDS } from './home-defaults';
 import { ServiceUnavailable } from './service-unavailable';
 import { HomeFloatingActions } from './home-floating';
+import { HowItWorksMockup, PanelShowcase } from './home-panel-showcase';
 
 type PlanRow = {
   id: string;
@@ -39,9 +40,31 @@ function SectionBlock({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`scroll-mt-28 px-4 py-12 md:py-16 ${className ?? ''}`}>
+    <section id={id} className={`home-below-fold scroll-mt-28 px-4 py-12 md:py-16 ${className ?? ''}`}>
       <div className="mx-auto w-full max-w-6xl">{children}</div>
     </section>
+  );
+}
+
+function pricingGridClass(count: number): string {
+  if (count === 4) return 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4';
+  if (count <= 2) return 'grid gap-4 sm:grid-cols-2';
+  return 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3';
+}
+
+function PlanTierLabel({
+  code,
+  maxFollowers,
+  minFollowers,
+}: {
+  code: string;
+  maxFollowers: number | null;
+  minFollowers: number;
+}) {
+  return (
+    <span className="inline-flex w-fit rounded-lg border border-[#056FDF]/35 bg-[#056FDF]/12 px-3 py-1.5 text-sm font-bold text-[#021739] dark:border-[#09C7FF]/50 dark:bg-[#09C7FF]/15 dark:text-[#09C7FF]">
+      سطح: {tier(code, maxFollowers, minFollowers)}
+    </span>
   );
 }
 
@@ -102,14 +125,17 @@ function MockupLine({ label, text, tone }: { label: string; text: string; tone: 
 
 function MockupStats() {
   return (
-    <div className="grid grid-cols-3 gap-2 text-center text-xs">
-      {[
-        { icon: 'send' as const, value: '۴۲', label: 'پاسخ امروز' },
-        { icon: 'check' as const, value: '۹۸٪', label: 'موفق' },
-        { icon: 'chart' as const, value: '۱۲', label: 'دستور فعال' },
-      ].map((item) => (
-        <MockupStatCell key={item.label} {...item} />
-      ))}
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-semibold text-subtle">ارقام نمونه — دادهٔ واقعی پیج نیست</p>
+      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+        {[
+          { icon: 'send' as const, value: '۴۲', label: 'پاسخ امروز' },
+          { icon: 'check' as const, value: '۹۸٪', label: 'موفق' },
+          { icon: 'chart' as const, value: '۱۲', label: 'دستور فعال' },
+        ].map((item) => (
+          <MockupStatCell key={item.label} {...item} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -237,7 +263,7 @@ export function HomeLanding({
     <>
       <nav
         aria-label="بخش‌های صفحه"
-        className="sticky top-[4.5rem] z-30 border-b border-border/60 bg-background/95 backdrop-blur-md"
+        className="sticky top-[3.5rem] z-30 hidden border-b border-border/60 bg-background/95 backdrop-blur-md md:block"
       >
         <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2 text-sm">
           {navItems.map((s) => (
@@ -247,28 +273,14 @@ export function HomeLanding({
               </a>
             </li>
           ))}
-          {pricing ? (
-            <li>
-              <a href="#pricing" className="inline-flex whitespace-nowrap rounded-md px-3 py-2 hover:bg-surface-sunken">
-                تعرفه
-              </a>
-            </li>
-          ) : null}
-          {faqSection ? (
-            <li>
-              <a href="#faq" className="inline-flex whitespace-nowrap rounded-md px-3 py-2 hover:bg-surface-sunken">
-                سوالات
-              </a>
-            </li>
-          ) : null}
         </ul>
       </nav>
 
       {hero ? (
         <section id="hero" className="relative scroll-mt-28 overflow-hidden">
           <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#056FDF]/25 via-background to-background" />
-          <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#09C7FF]/20 blur-3xl" aria-hidden />
-          <div className="pointer-events-none absolute -right-16 bottom-0 h-56 w-56 rounded-full bg-[#FF8A3D]/15 blur-3xl" aria-hidden />
+          <div className="pointer-events-none absolute -left-24 top-10 hidden h-72 w-72 rounded-full bg-[#09C7FF]/15 blur-2xl md:block" aria-hidden />
+          <div className="pointer-events-none absolute -right-16 bottom-0 hidden h-56 w-56 rounded-full bg-[#FF8A3D]/10 blur-2xl md:block" aria-hidden />
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:items-center md:py-20">
             <HeroCopy hero={hero} />
             <ProductMockup />
@@ -319,7 +331,7 @@ export function HomeLanding({
                 </Link>
               ) : null}
             </div>
-            <VideoStylePanel mediaUrl={how.mediaUrl} alt={how.imageAlt ?? how.title} body={how.body} />
+            <VideoStylePanel mediaUrl={how.mediaUrl} body={how.body} />
           </div>
         </SectionBlock>
       ) : null}
@@ -327,7 +339,7 @@ export function HomeLanding({
       {why ? (
         <SectionBlock id="why_us">
           <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-            <IllustrationPanel />
+            <PanelShowcase variant="why" />
             <WhyUsCopy why={why} />
           </div>
         </SectionBlock>
@@ -432,7 +444,7 @@ export function HomeLanding({
             ) : plans.length === 0 ? (
               <p className="text-subtle">تعرفه‌ای ثبت نشده است.</p>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className={pricingGridClass(plans.length)}>
                 {plans.map((plan) => (
                   <article
                     key={plan.id}
@@ -440,7 +452,11 @@ export function HomeLanding({
                   >
                     <Icon name="plans" size={24} className="text-[#056FDF]" label="پلن" />
                     <h3 className="text-xl font-bold">{plan.nameFa}</h3>
-                    <Badge>{tier(plan.code, plan.maxFollowers, plan.minFollowers)}</Badge>
+                    <PlanTierLabel
+                      code={plan.code}
+                      maxFollowers={plan.maxFollowers}
+                      minFollowers={plan.minFollowers}
+                    />
                     <p className="text-3xl font-extrabold tabular-nums text-[#056FDF] dark:text-[#09C7FF]">
                       {formatRialAsToman(plan.priceRial)}
                     </p>
@@ -488,9 +504,7 @@ export function HomeLanding({
                 ))}
               </ul>
             </div>
-            <div className="relative flex h-48 items-center justify-center rounded-3xl border border-white/20 bg-gradient-to-br from-[#056FDF]/40 to-[#09C7FF]/20 md:h-64">
-              <Icon name="dashboard" size={24} className="size-16 text-white" label="نمای کسب‌وکار ایرانی" />
-            </div>
+            <PanelShowcase variant="iran" />
           </div>
         </SectionBlock>
       ) : null}
@@ -590,34 +604,7 @@ function ForWhomCard({ text }: { text: string }) {
   );
 }
 
-function IllustrationPanel() {
-  return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#056FDF]/20 bg-gradient-to-bl from-[#056FDF]/10 to-[#09C7FF]/5 p-6 shadow-inner">
-      <div className="grid grid-cols-2 gap-3">
-        {['dashboard', 'automations', 'chart', 'consent'].map((icon) => (
-          <div
-            key={icon}
-            className="flex flex-col items-center gap-2 rounded-2xl bg-surface/90 p-4 shadow"
-          >
-            <Icon name={icon as 'dashboard' | 'automations' | 'chart' | 'consent'} size={24} className="text-[#056FDF]" />
-            <span className="h-2 w-16 rounded-full bg-surface-sunken" aria-hidden />
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 text-center text-xs text-muted">نمای شماتیک پنل — بدون دادهٔ زنده</p>
-    </div>
-  );
-}
-
-function VideoStylePanel({
-  mediaUrl,
-  alt,
-  body,
-}: {
-  mediaUrl: string | null;
-  alt: string;
-  body: string;
-}) {
+function VideoStylePanel({ mediaUrl, body }: { mediaUrl: string | null; body: string }) {
   if (mediaUrl) {
     return (
       <Framed>
@@ -628,15 +615,8 @@ function VideoStylePanel({
   }
   return (
     <Framed>
-      <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-3xl border-2 border-[#021739]/10 bg-gradient-to-br from-[#021739] to-[#056FDF] text-white shadow-2xl">
-        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%, #09C7FF, transparent 50%)' }} />
-        <span className="mb-4 flex size-16 items-center justify-center rounded-full bg-white/20 backdrop-blur">
-          <Icon name="arrowLeft" size={24} className="rotate-180 text-white" label="پخش" />
-        </span>
-        <p className="text-lg font-bold">ویدیوی معرفی محصول</p>
-        <p className="mt-2 max-w-xs text-center text-sm text-white">{alt}</p>
-      </div>
-      {body ? <p className="text-sm text-subtle">{body}</p> : null}
+      <HowItWorksMockup />
+      {body ? <p className="mt-3 text-sm text-subtle">{body}</p> : null}
     </Framed>
   );
 }

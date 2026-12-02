@@ -12,7 +12,14 @@ const sizes = [
 
 async function setTheme(page: import('@playwright/test').Page, theme: 'light' | 'dark') {
   const label = theme === 'dark' ? 'تیره' : 'روشن';
+  const width = page.viewportSize()?.width ?? 1440;
+  if (width < 768) {
+    await page.getByRole('button', { name: /باز کردن منو|بستن منو/ }).click();
+  }
   await page.getByRole('button', { name: label }).click();
+  if (width < 768) {
+    await page.getByRole('button', { name: 'بستن', exact: true }).click();
+  }
   await page.waitForTimeout(200);
 }
 
@@ -29,7 +36,9 @@ async function capture(page: import('@playwright/test').Page, theme: 'light' | '
 }
 
 test.describe('07f home landing capture', () => {
-  test('writes home screenshots', async ({ page }) => {
+  test('writes home screenshots', async ({ page }, testInfo) => {
+    const captureMode = testInfo.config.metadata.capture07f;
+    test.skip(captureMode !== 'after' && captureMode !== 'before' && !process.env.CAPTURE_07F_AFTER && !process.env.CAPTURE_07F_BEFORE);
     for (const size of sizes) {
       await capture(page, 'light', size);
       await capture(page, 'dark', size);

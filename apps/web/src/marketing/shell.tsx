@@ -11,6 +11,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@directora/ui';
 import type { ReactNode } from 'react';
+import { mergeHomeFooter } from './home-footer-defaults';
+import { HomeMobileMenu } from './home-mobile-menu';
+import { HOME_PUBLIC_NAV_LINKS } from './home-nav-links';
 
 export function BrandMark() {
   const logo = path.join(process.cwd(), 'public', 'brand', 'directora-logo.png');
@@ -52,9 +55,9 @@ function HomePromoBar({ cms }: { cms: HomeCmsDocument | null | undefined }) {
   );
 }
 
-function RichFooter({ cms }: { cms: HomeCmsDocument | null | undefined }) {
-  const footer = cms?.footer;
-  if (!hasRichFooter(footer)) {
+function RichFooter({ cms, useDefaults }: { cms: HomeCmsDocument | null | undefined; useDefaults?: boolean }) {
+  const footer = useDefaults ? mergeHomeFooter(cms?.footer) : cms?.footer;
+  if (!useDefaults && !hasRichFooter(footer)) {
     return (
       <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 border-t border-border/60 px-4 py-8 text-sm text-subtle">
         <BrandMark />
@@ -63,13 +66,13 @@ function RichFooter({ cms }: { cms: HomeCmsDocument | null | undefined }) {
           <Link href="/terms">شرایط استفاده</Link>
           <Link href="/data-deletion">حذف داده</Link>
           <Link href="/contact">تماس</Link>
-          <Link href="/design">کاتالوگ طراحی</Link>
         </nav>
         <p>© {jalaliYear(new Date())} دایرکتورا</p>
       </footer>
     );
   }
-  const cols = footerColumnVisibility(footer);
+  const merged = useDefaults ? mergeHomeFooter(cms?.footer) : (footer ?? {});
+  const cols = footerColumnVisibility(merged);
   return (
     <footer className="border-t border-border/60 bg-[#021739] px-4 py-12 text-sm text-white/90">
       <div className="mx-auto grid w-full max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-5">
@@ -78,23 +81,33 @@ function RichFooter({ cms }: { cms: HomeCmsDocument | null | undefined }) {
           <p className="mt-4 text-white/70">© {jalaliYear(new Date())} دایرکتورا</p>
         </div>
         {cols.product ? (
-          <FooterColumn title="محصول" links={footer?.productLinks ?? []} />
+          <FooterColumn title="محصول" links={merged.productLinks ?? []} />
         ) : null}
-        {cols.guide ? <FooterColumn title="راهنما" links={footer?.guideLinks ?? []} /> : null}
-        {cols.legal ? <FooterColumn title="قوانین" links={footer?.legalLinks ?? []} /> : null}
+        {cols.guide ? <FooterColumn title="راهنما" links={merged.guideLinks ?? []} /> : null}
+        {cols.legal ? <FooterColumn title="قوانین" links={merged.legalLinks ?? []} /> : null}
         {cols.contact ? (
           <div>
             <h3 className="mb-3 font-bold text-white">تماس</h3>
-            <ul className="flex flex-col gap-2 text-white/80">
-              {footer?.contact?.phone ? <li>{footer.contact.phone}</li> : null}
-              {footer?.contact?.email ? (
+            <ul className="flex flex-col gap-2 text-white">
+              {merged.contact?.phone ? <li>{merged.contact.phone}</li> : null}
+              {merged.contact?.email ? (
                 <li>
-                  <a href={`mailto:${footer.contact.email}`} className="hover:text-[#09C7FF]">
-                    {footer.contact.email}
+                  <a href={`mailto:${merged.contact.email}`} className="text-[#09C7FF] hover:underline">
+                    {merged.contact.email}
                   </a>
                 </li>
               ) : null}
-              {footer?.contact?.address ? <li>{footer.contact.address}</li> : null}
+              {merged.contact?.address ? (
+                <li>
+                  {merged.contact.address.includes('تماس') ? (
+                    <Link href="/contact" className="text-[#09C7FF] hover:underline">
+                      {merged.contact.address}
+                    </Link>
+                  ) : (
+                    merged.contact.address
+                  )}
+                </li>
+              ) : null}
             </ul>
           </div>
         ) : null}
@@ -102,7 +115,7 @@ function RichFooter({ cms }: { cms: HomeCmsDocument | null | undefined }) {
           <div>
             <h3 className="mb-3 font-bold text-white">شبکه‌های اجتماعی</h3>
             <ul className="flex flex-col gap-2">
-              {footer?.social?.map((s) => (
+              {merged.social?.map((s) => (
                 <li key={s.network}>
                   <a href={s.href} className="text-[#09C7FF] hover:underline">
                     {s.network}
@@ -154,51 +167,55 @@ export function MarketingShell({
         پرش به محتوا
       </a>
       {onHome ? <HomePromoBar cms={homeCms ?? null} /> : null}
-      <header className="sticky top-0 z-40 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-background/90 px-4 py-4 backdrop-blur-md">
-        <Link href="/" aria-label="دایرکتورا">
-          <BrandMark />
-        </Link>
-        <nav className="flex flex-wrap items-center gap-3 text-sm">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
+          <Link href="/" aria-label="دایرکتورا" className="shrink-0">
+            <BrandMark />
+          </Link>
           {onHome ? (
-            <>
-              <Link href="/#features" className="inline-flex min-h-11 items-center">
-                امکانات
-              </Link>
-              <Link href="/#how_it_works" className="inline-flex min-h-11 items-center">
-                نحوه کار
-              </Link>
-              <Link href="/#why_us" className="inline-flex min-h-11 items-center">
-                چرا ما
-              </Link>
-            </>
-          ) : (
-            <Link href="/#features" className="inline-flex min-h-11 items-center">
-              امکانات
+            <HomeMobileMenu
+              links={HOME_PUBLIC_NAV_LINKS}
+              loginHref={loggedIn ? '/app' : '/login'}
+              loginLabel={loggedIn ? 'پنل' : 'ورود'}
+            />
+          ) : null}
+          <nav className="hidden items-center gap-3 text-sm md:flex">
+            {onHome ? (
+              HOME_PUBLIC_NAV_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center">
+                  {link.label}
+                </Link>
+              ))
+            ) : (
+              <>
+                <Link href="/#features" className="inline-flex min-h-11 items-center">
+                  امکانات
+                </Link>
+                <Link href="/#pricing" className="inline-flex min-h-11 items-center">
+                  تعرفه‌ها
+                </Link>
+                <Link href="/#faq" className="inline-flex min-h-11 items-center">
+                  سوالات متداول
+                </Link>
+              </>
+            )}
+            <Link href={loggedIn ? '/app/help' : '/login'} className="inline-flex min-h-11 items-center">
+              راهنما
             </Link>
-          )}
-          <Link href="/#pricing" className="inline-flex min-h-11 items-center">
-            تعرفه‌ها
-          </Link>
-          <Link href="/#faq" className="inline-flex min-h-11 items-center">
-            سوالات متداول
-          </Link>
-          <Link
-            href={loggedIn ? '/app/help' : '/login'}
-            className="inline-flex min-h-11 items-center"
-          >
-            راهنما
-          </Link>
-          <ThemeToggle />
-          <Link
-            href={loggedIn ? '/app' : '/login'}
-            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
-          >
-            {loggedIn ? 'ورود به پنل' : 'ورود / شروع رایگان'}
-          </Link>
-        </nav>
+            <ThemeToggle />
+            <Link
+              href={loggedIn ? '/app' : '/login'}
+              className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
+            >
+              {loggedIn ? 'ورود به پنل' : 'ورود / شروع رایگان'}
+            </Link>
+          </nav>
+        </div>
       </header>
       <main id="content">{children}</main>
-      {onHome ? <RichFooter cms={homeCms ?? null} /> : (
+      {onHome ? (
+        <RichFooter cms={homeCms ?? null} useDefaults />
+      ) : (
         <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-subtle">
           <BrandMark />
           <nav className="flex flex-wrap gap-4">
@@ -206,7 +223,6 @@ export function MarketingShell({
             <Link href="/terms">شرایط استفاده</Link>
             <Link href="/data-deletion">حذف داده</Link>
             <Link href="/contact">تماس</Link>
-            <Link href="/design">کاتالوگ طراحی</Link>
           </nav>
           <p>© {jalaliYear(new Date())} دایرکتورا</p>
         </footer>
