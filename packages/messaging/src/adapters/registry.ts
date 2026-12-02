@@ -1,10 +1,11 @@
 import { createGenericHttpAdapter, type GenericHttpSettings } from './generic-http';
 import { createIppanelAdapter, type IppanelSettings } from './ippanel';
 import { createKavenegarAdapter } from './kavenegar';
+import { createSmsIrAdapter, type SmsIrSettings } from './smsir';
 import type { SmsAdapter, SmsAdapterId, SmsCredentials, SmsProviderRow } from '../types';
 import { SmsSendError } from '../types';
 
-const implemented: SmsAdapterId[] = ['kavenegar', 'ippanel', 'generic_http'];
+const implemented: SmsAdapterId[] = ['kavenegar', 'ippanel', 'smsir', 'generic_http'];
 
 export function smsAdapterImplemented(id: string): id is SmsAdapterId {
   return implemented.includes(id as SmsAdapterId);
@@ -27,6 +28,12 @@ export function buildSmsAdapter(
     const settings = row.settingsJson as IppanelSettings;
     return createIppanelAdapter({ apiKey: token }, verified, settings ?? {});
   }
+  if (row.adapter === 'smsir') {
+    const key = credentials.apiKey?.trim();
+    if (!key) throw new SmsSendError('کلید API SMS.ir تنظیم نشده است');
+    const settings = row.settingsJson as SmsIrSettings;
+    return createSmsIrAdapter({ apiKey: key }, verified, settings ?? {});
+  }
   if (row.adapter === 'generic_http') {
     const settings = row.settingsJson as GenericHttpSettings;
     if (!settings?.url) throw new SmsSendError('آدرس HTTP تنظیم نشده است');
@@ -44,7 +51,7 @@ export function buildSmsAdapter(
 export const adapterCatalog: { id: SmsAdapterId; label: string; implemented: boolean }[] = [
   { id: 'kavenegar', label: 'کاوه‌نگار', implemented: true },
   { id: 'melipayamak', label: 'ملی‌پیامک', implemented: false },
-  { id: 'smsir', label: 'SMS.ir', implemented: false },
+  { id: 'smsir', label: 'SMS.ir', implemented: true },
   { id: 'ippanel', label: 'فراز اس‌ام‌اس (IPPanel)', implemented: true },
   { id: 'ghasedak', label: 'قاصدک', implemented: false },
   { id: 'generic_http', label: 'HTTP عمومی', implemented: true },

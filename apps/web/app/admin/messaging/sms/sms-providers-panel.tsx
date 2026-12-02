@@ -24,6 +24,9 @@ type Provider = {
 const kavenegarOtpHint =
   'دایرکتورا؛ کد ورود شما: %code%؛ اعتبار ۲ دقیقه؛ این کد را به کسی ندهید.';
 const ippanelOtpHint = 'کد پترن تأییدشده در IPPanel (فیلد code پترن از نوع عدد). متن پترن در پنل فراز تنظیم می‌شود.';
+const smsIrOtpHint =
+  'شناسه عددی قالب Verify در پنل SMS.ir (بخش ارسال سریع). پارامتر پیش‌فرض نام Code است — در قالب پنل همین نام را بگذارید.';
+const smsIrLineHint = 'برای پیامک متنی آزمایشی: شماره خط از پنل (مثلاً 30004505000017). OTP Verify به خط جدا نیاز ندارد.';
 
 export function SmsProvidersPanel({
   initial,
@@ -57,7 +60,10 @@ export function SmsProvidersPanel({
         isActive: true,
         serviceLine: serviceLine || null,
         otpTemplate: otpTemplate || null,
-        credentials: adapter === 'kavenegar' || adapter === 'ippanel' ? { apiKey } : { token: apiKey },
+        credentials:
+          adapter === 'kavenegar' || adapter === 'ippanel' || adapter === 'smsir'
+            ? { apiKey }
+            : { token: apiKey },
       }),
     });
     setPending(false);
@@ -141,13 +147,29 @@ export function SmsProvidersPanel({
               <Input {...field} type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
             )}
           </FormField>
-          <FormField id="serviceLine" label="خط خدماتی (OTP)">
+          <FormField
+            id="serviceLine"
+            label={adapter === 'smsir' ? 'شماره خط (متن / تبلیغ)' : 'خط خدماتی (OTP)'}
+            {...(adapter === 'smsir' ? { description: smsIrLineHint } : {})}
+          >
             {(field) => <Input {...field} value={serviceLine} onChange={(e) => setServiceLine(e.target.value)} />}
           </FormField>
           <FormField
             id="otpTemplate"
-            label={adapter === 'ippanel' ? 'کد پترن OTP' : 'نام الگوی OTP'}
-            description={adapter === 'ippanel' ? ippanelOtpHint : kavenegarOtpHint}
+            label={
+              adapter === 'ippanel'
+                ? 'کد پترن OTP'
+                : adapter === 'smsir'
+                  ? 'شناسه قالب Verify'
+                  : 'نام الگوی OTP'
+            }
+            description={
+              adapter === 'ippanel'
+                ? ippanelOtpHint
+                : adapter === 'smsir'
+                  ? smsIrOtpHint
+                  : kavenegarOtpHint
+            }
           >
             {(field) => <Input {...field} value={otpTemplate} onChange={(e) => setOtpTemplate(e.target.value)} />}
           </FormField>

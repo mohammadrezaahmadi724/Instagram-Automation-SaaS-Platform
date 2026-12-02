@@ -26,6 +26,7 @@
 | نیاز | وضعیت |
 | --- | --- |
 | آداپتور IPPanel Edge (`pattern` + `webservice`) | **پیاده** — `packages/messaging/src/adapters/ippanel.ts` |
+| آداپتور SMS.ir Verify + bulk | **پیاده** — `packages/messaging/src/adapters/smsir.ts`؛ `POST /v1/send/verify`، `POST /v1/send/bulk` — [sms.ir/rest-api](https://sms.ir/rest-api/) |
 | OTP با پترن؛ متغیر `code` **عدد** | **پیاده** در `sendPattern` |
 | API/پترن فقط ادمین (DB رمزشده) یا env | `SmsProviderConfig.credentialsEnc`؛ env: `SMS_PROVIDER=ippanel`, `SMS_API_KEY`, `SMS_SENDER`, `SMS_OTP_TEMPLATE` |
 | بدون لاگ secret | `sanitizeSmsErrorMessage`، لاگ فقط `maskPhoneE164` در audit تست |
@@ -51,7 +52,7 @@
 
 | لایه | فایل / دستور |
 | --- | --- |
-| Unit | `packages/messaging/test/ippanel.test.ts` |
+| Unit | `packages/messaging/test/ippanel.test.ts`، `packages/messaging/test/smsir.test.ts` |
 | Integration | `auth.integration.test.ts`, `notifications.integration.test.ts` (console SMS) |
 | E2E | `qa-routes` — مسیرهای messaging `implemented` |
 | دستی | درگاه IPPanel واقعی + پترن تأییدشده؛ Gmail App Password |

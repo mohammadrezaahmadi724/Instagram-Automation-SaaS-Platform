@@ -10,7 +10,7 @@
 
 ### Added
 
-- فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.
+- فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ آداپتور **SMS.ir** (`/v1/send/verify`، پارامتر قالب مثل `Code`)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.
 - فاز 08b: CMS `site.header` (منو + CTA)، پیش‌نویس/انتشار و پیش‌نمایش `site.home`؛ پنل `/admin/site/header`.
 - فاز 08c: صفحهٔ `/support-us` (کارت‌به‌کارت)، `PaymentReceipt.kind=SUPPORT`، تنظیم `payment.support`، ادغام در `/admin/receipts`.
 - فاز 08d: CRM ادمین (`acquisitionChannel`, `SupportContactLog`)، فیلتر/صفحه‌بندی کاربران، جزئیات کاربر، تعدیل روز اشتراک با audit، CSV با فیلترها، فیش یکجا با `kind`/تاریخ؛ مسیر production رسید حمایت؛ backfill لینک حمایت در هدر CMS.
@@ -19,7 +19,7 @@
 
 ### Changed
 
-- فونت: `JetBrains Mono` فقط در `/admin` و `/design`؛ preload تنها `Vazirmatn` (swap، unicode-range فارسی/لاتین)؛ حذف `@font-face` تکراری از `globals.css`.
+- فونت: `JetBrains Mono` فقط در `/admin` و `/design`؛ preload تنها `Vazirmatn` (swap، unicode-range فارسی/لاتین)؛ حذف `@font-face` تکراری از `globals.css`؛ مقدار `unicode-range` به‌صورت literal برای `next/font`.
 - آپلود رسید حمایت: نام فایل تصادفی، `chmod` پوشه/فایل، resolve امن مسیر؛ مستند بکاپ پوشهٔ آپلود در ritual استیجینگ.
 
 ### Fixed

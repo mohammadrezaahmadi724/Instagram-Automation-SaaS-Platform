@@ -147,6 +147,32 @@ function envProviderChain(): DispatchTarget[] {
       },
     ];
   }
+  if (provider === 'smsir' && apiKey) {
+    const adapter = buildSmsAdapter(
+      {
+        id: 'env-smsir',
+        adapter: 'smsir',
+        label: 'env:smsir',
+        isActive: true,
+        priority: 0,
+        useAsFallback: false,
+        serviceLine,
+        otpTemplate,
+        settingsJson: {},
+      },
+      { apiKey },
+      { isProduction: isProduction(), verifiedAt: new Date() },
+    );
+    return [
+      {
+        providerId: 'env-smsir',
+        adapter,
+        serviceLine,
+        otpTemplate,
+        isPrimary: true,
+      },
+    ];
+  }
   return [];
 }
 
