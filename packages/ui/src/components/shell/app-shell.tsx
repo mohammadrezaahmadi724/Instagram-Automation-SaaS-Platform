@@ -113,7 +113,7 @@ export function AppShell({
         >
           پرش به محتوا
         </a>
-        <div className="flex min-h-screen">
+        <div className="flex min-h-screen max-w-full overflow-x-hidden">
           <aside
             data-testid="app-sidebar"
             data-collapsed={collapsed ? 'true' : 'false'}
@@ -179,7 +179,7 @@ export function AppShell({
             <header
               data-testid="app-topbar"
               className={cn(
-                'flex min-h-16 min-w-0 flex-1 flex-wrap items-center gap-3 overflow-x-clip border-b px-4 md:h-16 md:flex-nowrap',
+                'flex min-h-16 min-w-0 flex-1 flex-wrap items-center gap-3 overflow-x-clip border-b px-4 lg:h-16 lg:flex-nowrap',
                 shellVariant === 'admin' ? 'border-[color:var(--ink-200)] bg-surface' : 'border-border bg-surface',
               )}
             >
@@ -209,7 +209,7 @@ export function AppShell({
             <main
               id="content"
               tabIndex={-1}
-              className="flex-1 overflow-x-clip px-4 py-6 focus-visible:outline-none"
+              className="w-full min-w-0 max-w-full flex-1 overflow-x-clip px-4 py-6 focus-visible:outline-none"
             >
               {children}
             </main>

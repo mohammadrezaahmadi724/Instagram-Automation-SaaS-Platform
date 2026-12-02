@@ -32,6 +32,7 @@ export function StatCard({
   sparkline,
   sparklineSummary,
   loading = false,
+  className,
 }: {
   label: string;
   value: ReactNode;
@@ -41,14 +42,15 @@ export function StatCard({
   sparkline?: number[] | undefined;
   sparklineSummary?: string | undefined;
   loading?: boolean;
+  className?: string;
 }) {
   const item = trend ? trendStyles[trend.direction] : null;
   const TrendIcon = item?.icon;
   return (
-    <Card data-testid="stat-card">
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-subtle">{label}</p>
+    <Card data-testid="stat-card" className={cn('min-w-0 overflow-hidden', className)}>
+      <CardContent className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <p className="min-w-0 text-sm font-medium text-subtle">{label}</p>
           {icon ? (
             <span
               className={cn(
@@ -64,10 +66,14 @@ export function StatCard({
         {loading ? (
           <Skeleton className="h-8 w-24" />
         ) : (
-          <p className="text-4xl font-extrabold tracking-tight tabular-nums text-foreground">{value}</p>
+          <p className="truncate text-3xl font-extrabold tracking-tight tabular-nums text-foreground md:text-4xl">
+            {value}
+          </p>
         )}
         {sparkline && sparkline.length > 1 ? (
-          <Sparkline values={sparkline} summary={sparklineSummary ?? label} />
+          <div className="max-w-full overflow-hidden">
+            <Sparkline values={sparkline} summary={sparklineSummary ?? label} className="max-w-full" />
+          </div>
         ) : null}
         {item && trend && TrendIcon ? (
           <p className={cn('inline-flex items-center gap-1 text-sm', item.className)}>

@@ -2,9 +2,12 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(path.join(root, 'apps/web/package.json'));
+const Redis = require('ioredis');
 
 try {
   process.loadEnvFile(path.join(root, '.env'));
@@ -16,6 +19,8 @@ try {
 }
 
 process.env.RUN_INTEGRATION = '1';
+process.env.NODE_ENV = 'test';
+process.env.APP_ENV = process.env.APP_ENV ?? 'development';
 process.env.SMS_PROVIDER = 'console';
 process.env.OTP_TEST_HELPER = '1';
 if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 16) {
@@ -27,6 +32,30 @@ process.env.INSTAGRAM_API_MODE = 'mock';
 if (!process.env.META_APP_SECRET) process.env.META_APP_SECRET = 'integration-meta-app-secret';
 if (!process.env.META_WEBHOOK_VERIFY_TOKEN) {
   process.env.META_WEBHOOK_VERIFY_TOKEN = 'integration-webhook-verify';
+}
+
+if (!process.env.REDIS_URL) {
+  console.error('test:integration: REDIS_URL is required');
+  process.exit(1);
+}
+{
+  const probe = new Redis(process.env.REDIS_URL, {
+    lazyConnect: true,
+    connectTimeout: 10_000,
+    maxRetriesPerRequest: 2,
+  });
+  try {
+    await probe.connect();
+    await probe.ping();
+  } catch (error) {
+    console.error(
+      `test:integration: Redis unavailable at ${process.env.REDIS_URL}. Start docker compose services.`,
+    );
+    console.error(error);
+    process.exit(1);
+  } finally {
+    probe.disconnect();
+  }
 }
 
 function run(args) {

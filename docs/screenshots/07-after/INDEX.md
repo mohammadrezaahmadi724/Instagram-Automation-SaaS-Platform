@@ -13,8 +13,8 @@
 | /admin | mobile | light | admin-admin-mobile-light.png |
 | /admin/users | desktop | light | admin-admin_users-desktop-light.png |
 | /admin/users | mobile | light | admin-admin_users-mobile-light.png |
-| /admin/settings/meta | desktop | light | admin-admin_settings_meta-desktop-light.png |
-| /admin/settings/meta | mobile | light | admin-admin_settings_meta-mobile-light.png |
+| /admin/integrations/meta | desktop | light | admin-admin_integrations_meta-desktop-light.png |
+| /admin/integrations/meta | mobile | light | admin-admin_integrations_meta-mobile-light.png |
 | /app | desktop | dark | user-app-desktop-dark.png |
 | /app | mobile | dark | user-app-mobile-dark.png |
 | /app/instagram | desktop | dark | user-app_instagram-desktop-dark.png |
@@ -25,5 +25,5 @@
 | /admin | mobile | dark | admin-admin-mobile-dark.png |
 | /admin/users | desktop | dark | admin-admin_users-desktop-dark.png |
 | /admin/users | mobile | dark | admin-admin_users-mobile-dark.png |
-| /admin/settings/meta | desktop | dark | admin-admin_settings_meta-desktop-dark.png |
-| /admin/settings/meta | mobile | dark | admin-admin_settings_meta-mobile-dark.png |
+| /admin/integrations/meta | desktop | dark | admin-admin_integrations_meta-desktop-dark.png |
+| /admin/integrations/meta | mobile | dark | admin-admin_integrations_meta-mobile-dark.png |

@@ -67,7 +67,7 @@
 
 ### در حال انجام
 
-- پرامت ۰۷: **07b** تکمیل (KPI، DataTable کاربران/فیش، before/after، CI cache)؛ باقی: رفع `qa-crawl` overflow `/app` @768 و پایداری `auth.integration` محلی
+- پرامت ۰۷: **07b** بسته شد (KPI/responsive، DataTable، ۲۴+۲۴ PNG، integration Redis، e2e/qa-ui سبز)؛ ادامهٔ پرامت ۰۷ در صورت نیاز parity/ویژگی‌های بعدی
 - App Review و دامنه همچنان تصمیم مالک‌اند
 
 ### باقی‌مانده

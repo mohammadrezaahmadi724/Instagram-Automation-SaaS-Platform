@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { getPrisma } from '@directora/db';
+import Redis from 'ioredis';
 import { beforeAll, expect, test } from 'vitest';
 import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
@@ -10,15 +11,42 @@ import { GET as me } from '../app/api/auth/me/route';
 import { POST as createWorkspace } from '../app/api/workspaces/route';
 import { POST as switchWorkspace } from '../app/api/workspaces/switch/route';
 import { normalizeIranMobile } from '../src/auth/phone';
+import { getRedis } from '../src/auth/redis';
 
-beforeAll(() => {
-  if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
-    throw new Error('DATABASE_URL and REDIS_URL are required');
+beforeAll(async () => {
+  if (!process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL برای integration الزامی است');
+  }
+  const redisUrl = process.env.REDIS_URL;
+  if (!redisUrl) {
+    throw new Error('REDIS_URL برای integration الزامی است');
+  }
+  const probe = new Redis(redisUrl, {
+    lazyConnect: true,
+    connectTimeout: 10_000,
+    maxRetriesPerRequest: 2,
+  });
+  try {
+    await probe.connect();
+    await probe.ping();
+  } catch (cause) {
+    throw new Error(
+      `Redis برای integration در دسترس نیست (${redisUrl}). Docker/redis را بالا بیاورید.`,
+      { cause },
+    );
+  } finally {
+    probe.disconnect();
   }
   process.env.SMS_PROVIDER = 'console';
   process.env.OTP_TEST_HELPER = '1';
   if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 16) {
     process.env.AUTH_SECRET = 'integration-auth-secret';
+  }
+  process.env.APP_ENV = 'development';
+  process.env.NODE_ENV = 'test';
+  const shared = await getRedis();
+  if (!shared) {
+    throw new Error('getRedis() پس از ping در beforeAll تهی شد');
   }
 });
 

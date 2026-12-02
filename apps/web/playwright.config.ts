@@ -1,5 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** Full e2e must not regen 07 parity assets from a stale shell CAPTURE_* export. */
+const argv = process.argv.join(' ');
+const parityCaptureOnly = argv.includes('07-capture-parity');
+if (!parityCaptureOnly) {
+  delete process.env.CAPTURE_07_BEFORE;
+  delete process.env.CAPTURE_07_AFTER;
+  delete process.env.CAPTURE_META_PATH;
+}
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,

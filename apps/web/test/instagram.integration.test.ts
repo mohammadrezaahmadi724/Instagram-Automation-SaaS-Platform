@@ -18,6 +18,7 @@ beforeAll(async () => {
   if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
     throw new Error('DATABASE_URL and REDIS_URL are required');
   }
+  process.env.NODE_ENV = 'test';
   process.env.SMS_PROVIDER = 'console';
   process.env.OTP_TEST_HELPER = '1';
   process.env.INSTAGRAM_API_MODE = 'mock';
@@ -82,6 +83,8 @@ function cookieRequest(url: string, token: string, body: unknown) {
 }
 
 test('signed webhook runs the real processor once and honors cooldown', async () => {
+  process.env.NODE_ENV = 'test';
+  process.env.INSTAGRAM_API_MODE = 'mock';
   process.env.ENCRYPTION_KEY = '11'.repeat(32);
   process.env.ENCRYPTION_KEY_ID = 'v1';
   invalidateMetaConfigCache();
@@ -211,7 +214,11 @@ test('signed webhook runs the real processor once and honors cooldown', async ()
 
 test('dev instagram routes are hidden in production', async () => {
   const previous = process.env.NODE_ENV;
+  const previousAppEnv = process.env.APP_ENV;
+  const previousOtpHelper = process.env.OTP_TEST_HELPER;
   (process.env as { NODE_ENV?: string }).NODE_ENV = 'production';
+  process.env.APP_ENV = 'production';
+  delete process.env.OTP_TEST_HELPER;
   try {
     const hidden = await connectMock(
       new Request('http://127.0.0.1:3000/api/dev/instagram/connect-mock', { method: 'POST' }),
@@ -227,5 +234,9 @@ test('dev instagram routes are hidden in production', async () => {
     expect(hiddenSimulator.status).toBe(404);
   } finally {
     (process.env as { NODE_ENV?: string }).NODE_ENV = previous;
+    if (previousAppEnv === undefined) delete process.env.APP_ENV;
+    else process.env.APP_ENV = previousAppEnv;
+    if (previousOtpHelper === undefined) delete process.env.OTP_TEST_HELPER;
+    else process.env.OTP_TEST_HELPER = previousOtpHelper;
   }
 });

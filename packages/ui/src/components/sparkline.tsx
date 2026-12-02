@@ -25,7 +25,8 @@ export function Sparkline({ values, summary, className }: SparklineProps) {
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className={className}
+      className={className ?? 'max-w-full'}
+      style={{ maxWidth: '100%', height: 'auto' }}
       role="img"
       aria-label={summary}
     >

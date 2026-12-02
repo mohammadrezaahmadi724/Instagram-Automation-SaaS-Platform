@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- بستن 07b: پاکسازی `07-before` (۲۴ PNG مرجع)، rename Meta در `07-after`، overflow افقی `/app` @768، اتصال Redis در integration، حذف `07-before-screenshots.spec.ts`، ترتیب non-concurrent vitest integration، جلوگیری از regen تصادفی `07-capture-parity` در e2e کامل.
+
 ### Added
 
 - فاز 07b (تکمیل): پالت `#056FDF`/`#09C7FF`/`#021739`، KPI/sparkline، `AdminUsersDataTable` و `AdminReceiptsDataTable`، منوی کاربر (۳ آیتم + تم)، اسکرین‌شات `07-before`/`07-after`، جدول `docs/15-ui-overhaul-07.md`، cache `.next/cache` در CI e2e، `mockInstagramToolsEnabled()` برای staging e2e با `next start`.

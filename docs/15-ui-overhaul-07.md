@@ -7,7 +7,7 @@
 
 | پوشه | تعداد PNG | یادداشت |
 | --- | ---: | --- |
-| `docs/screenshots/07-before/` | ۲۴ (مرجع از commit `a3302e4`) + فایل‌های اضافی از اجرای e2e قدیمی | قبل از 07b |
+| `docs/screenshots/07-before/` | ۲۴ PNG (مرجع از commit `a3302e4`) | قبل از 07b |
 | `docs/screenshots/07-after/` | ۲۴ | بعد از 07b + `INDEX.md` |
 
 ```bash
@@ -31,7 +31,7 @@ Meta قبل: `/admin/settings/meta` — بعد: `/admin/integrations/meta`.
 | `/app/automations` | [user-app_automations-desktop-light.png](screenshots/07-before/user-app_automations-desktop-light.png) | [user-app_automations-desktop-light.png](screenshots/07-after/user-app_automations-desktop-light.png) | سایدبار گروه‌بندی، ⌘K، ایجاد سریع |
 | `/admin` | [admin-admin-desktop-light.png](screenshots/07-before/admin-admin-desktop-light.png) | [admin-admin-desktop-light.png](screenshots/07-after/admin-admin-desktop-light.png) | KPI با `iconTone`، کارت Meta → integrations |
 | `/admin/users` | [admin-admin_users-desktop-light.png](screenshots/07-before/admin-admin_users-desktop-light.png) | [admin-admin_users-desktop-light.png](screenshots/07-after/admin-admin_users-desktop-light.png) | DataTable سرور: جستجو، صفحه‌بندی، skeleton |
-| `/admin/integrations/meta` (بعد) | [admin-admin_settings_meta-desktop-light.png](screenshots/07-before/admin-admin_settings_meta-desktop-light.png) | [admin-admin_settings_meta-desktop-light.png](screenshots/07-after/admin-admin_settings_meta-desktop-light.png) | پنل یکپارچه‌سازی 07a + shell 07b (نام فایل legacy؛ مسیر واقعی بعد integrations) |
+| `/admin/settings/meta` (قبل) / `/admin/integrations/meta` (بعد) | [admin-admin_settings_meta-desktop-light.png](screenshots/07-before/admin-admin_settings_meta-desktop-light.png) | [admin-admin_integrations_meta-desktop-light.png](screenshots/07-after/admin-admin_integrations_meta-desktop-light.png) | پنل یکپارچه‌سازی 07a + shell 07b |
 | `/admin/receipts` (سفارش‌ها) | — | — | جدول مشترک `AdminReceiptsDataTable` — در کرال 06e به‌عنوان `/admin/receipts` |
 
 ## e2e: `APP_ENV=staging` و OAuth اینستاگرام (mock)
@@ -53,7 +53,8 @@ Meta قبل: `/admin/settings/meta` — بعد: `/admin/integrations/meta`.
 | `pnpm lint` | pass |
 | `pnpm test:integration` | **fail** — `auth.integration.test.ts` با 503 روی `POST /api/auth/otp/request` (Redis آماده در vitest) |
 | `pnpm test:qa-ui` | pass |
-| `pnpm --filter @directora/web test:e2e` | ۱۳/۱۴ pass در آخرین محوره (فقط **fail**: `qa-crawl` overflow افقی `/app` در viewport 768px) |
+| `pnpm --filter @directora/web test:e2e` | **pass** (۱۳ اجرا + ۲ skipped مخصوص CI/اختیاری) |
+| `pnpm test:integration` | **pass** |
 
 ## login e2e
 
