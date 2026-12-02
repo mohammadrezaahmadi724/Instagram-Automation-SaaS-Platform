@@ -11,7 +11,7 @@
 | زیرفاز | هست | نیست / ناقص | فایل‌های کلیدی |
 | --- | --- | --- | --- |
 | **08a** پیامک/ایمیل | پکیج `@directora/messaging`، درگاه DB رمزشده، پنل `/admin/messaging/sms` و `email`، تست ادمین، OTP از `dispatchOtp`، SMTP adapter | **08a این نوبت:** آداپتور **IPPanel**، env SMTP Gmail، برچسب دکمه‌های تست | `packages/messaging/*`، `apps/web/src/messaging/*`، `apps/web/app/admin/messaging/*` |
-| **08b** هدر/صفحهٔ اصلی | CMS `site.home` (`/admin/site/home`)، ۱۹ بلوک لندینگ، فوتر/پرومو/برند | منوی هدر و CTA **ثابت در کد** (`home-nav-links.ts`, `shell.tsx`)؛ بدون ترتیب/فعال از ادمین؛ **بدون پیش‌نمایش** | `home-landing.tsx`, `home-service.ts`, `marketing/shell.tsx` |
+| **08b** هدر/صفحهٔ اصلی | CMS `site.home` + **`site.header`**، پیش‌نویس/انتشار، پیش‌نمایش `/?cms_preview=1`، پنل‌های `/admin/site/home` و `/admin/site/header` | — (این نوبت) | `marketing-header.ts`, `site-cms-envelope.ts`, `shell.tsx` |
 | **08c** حمایت از سازنده | — | مسیر `/support-us`، مدل پرداخت حمایت، آپلود رسید، لیست ادمین | — |
 | **08d** کاربران/مشترکین | `/admin/users` جستجو، export CSV، یادداشت داخلی (ADR-021)، `/admin/receipts`، کیف ADR-022 | فیلتر پلن/انقضا/تعداد پیج؛ **تغییر روز اشتراک** با audit؛ کانال جذب؛ تاریخچهٔ پشتیبانی؛ فیش حمایت یکجا | `admin/users/*`, `admin/receipts/*` |
 | **08e** سئو | metadata صفحهٔ اصلی، JSON-LD FAQ در `home-json-ld.tsx` | وبلاگ CMS، `sitemap.xml`/`robots.txt`، `metadataBase` ثابت production، لندینگ هر قابلیت | `app/page.tsx` |
@@ -75,6 +75,10 @@
 - `SystemSetting` کلید `site.home` — متن ۱۲ بخش، پرومو، برند، همراه، خبر، فوتر، شناور (`packages/core` types، `apps/web/app/admin/site/home`)
 - رندر: `home-landing.tsx`, `MarketingShell`, `HOME_PUBLIC_NAV_LINKS` ثابت
 
+### تصمیم محصول (تأیید مالک)
+
+- منو و CTA هدر در کلید جدا **`site.header`** (نه داخل `site.home`، نه جدول جدید)؛ همان envelope پیش‌نویس/انتشار و پیش‌نمایش CMS.
+
 ### پیاده‌سازی ۰۸b (این نوبت)
 
 - کلید **`site.header`** در `SystemSetting` با envelope `draft` / `published`
@@ -99,10 +103,14 @@
 
 ### نیست (جدید)
 
+### تصمیم محصول (تأیید مالک)
+
+- رسید حمایت از همان **`PaymentReceipt`** با **`kind = SUPPORT`** (Prisma migration در شروع 08c اگر فیلد نبود)؛ لیست ادمین یکجا در 08d.
+
 ### مدل داده پیشنهادی
 
 - `SystemSetting` `payment.support` (شماره کارت، نام، مبالغ پیشنهادی)
-- `SupportContribution`: `id`, `workspaceId?`, `userId`, `amountRial`, `trackingCode`, `cardLast4`, `paidAt`, `receiptStorageKey`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `publicNameOptIn`, `publicName`
+- `PaymentReceipt` + `kind` (`SUBSCRIPTION` / `SUPPORT` / …) به‌جای جدول جدا
 
 ### مسیرها
 
@@ -117,7 +125,7 @@
 
 ### ریسک
 
-- هم‌پوشانی با `PaymentReceipt` — یا نوع جدید receipt یا جدول جدا
+- migration `kind` روی `PaymentReceipt` باید با receipt اشتراک موجود سازگار باشد
 
 ---
 
