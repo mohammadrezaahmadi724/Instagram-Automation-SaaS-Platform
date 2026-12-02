@@ -220,7 +220,37 @@ for (const [index, category] of help.entries()) {
   });
 }
 
+const { defaultEmailTemplates, notificationEvents } = await import('@directora/core');
+
+for (const event of notificationEvents) {
+  await prisma.notificationEventSetting.upsert({
+    where: { eventKey: event.key },
+    create: {
+      eventKey: event.key,
+      emailEnabled: event.defaultEnabled.EMAIL,
+      smsEnabled: event.defaultEnabled.SMS,
+      inappEnabled: event.defaultEnabled.INAPP,
+    },
+    update: {},
+  });
+}
+
+for (const [eventKey, tpl] of Object.entries(defaultEmailTemplates)) {
+  await prisma.emailTemplate.upsert({
+    where: { eventKey },
+    create: {
+      eventKey,
+      subject: tpl.subject,
+      preheader: tpl.preheader ?? null,
+      bodyHtml: tpl.bodyHtml,
+      bodyText: tpl.bodyText,
+      ctaLabel: tpl.ctaLabel ?? null,
+    },
+    update: {},
+  });
+}
+
 await prisma.$disconnect();
 console.log(
-  `seed: ${plans.length} plans, ${settings.length} settings, ${help.length} help categories`,
+  `seed: ${plans.length} plans, ${settings.length} settings, ${help.length} help categories, email templates`,
 );

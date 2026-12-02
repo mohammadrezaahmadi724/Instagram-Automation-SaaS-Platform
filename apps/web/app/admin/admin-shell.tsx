@@ -55,6 +55,12 @@ const nav: ShellNavItem[] = [
     icon: <span aria-hidden="true">پ</span>,
   },
   {
+    href: '/admin/messaging/email',
+    label: 'درگاه ایمیل',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">م</span>,
+  },
+  {
     href: '/admin/audit',
     label: 'ثبت رویدادها',
     group: 'مدیریت',

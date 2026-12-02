@@ -1,4 +1,4 @@
-import { decideAdminAccess, nextSubscriptionWindow, settingKeyError } from '@directora/core';
+import { decideAdminAccess, formatJalali, nextSubscriptionWindow, settingKeyError } from '@directora/core';
 import { getPrisma, type PrismaClient } from '@directora/db';
 import { loadSession } from '../auth/service';
 import { writeAudit } from './audit';
@@ -134,7 +134,7 @@ export async function approveReceipt(id: string, reviewerId: string) {
     const result = await client.$transaction(async (tx) => {
       const receipt = await tx.paymentReceipt.findUnique({
         where: { id },
-        include: { plan: true },
+        include: { plan: true, workspace: true, submittedBy: true },
       });
       if (!receipt || receipt.status !== 'PENDING') throw new Error('not-pending');
       const subscription = await applyPlan(
@@ -154,7 +154,11 @@ export async function approveReceipt(id: string, reviewerId: string) {
         },
       });
       if (updated.count !== 1) throw new Error('not-pending');
-      return { endsAt: subscription.endsAt.toISOString() };
+      return {
+        endsAt: subscription.endsAt.toISOString(),
+        receipt,
+        planName: receipt.plan.nameFa,
+      };
     });
     await writeAudit({
       actorUserId: reviewerId,
@@ -162,7 +166,28 @@ export async function approveReceipt(id: string, reviewerId: string) {
       targetType: 'payment_receipt',
       targetId: id,
     });
-    return { ok: true as const, data: result };
+    const email = result.receipt.submittedBy?.email;
+    if (email) {
+      const { emitNotification } = await import('../notifications/emit-notification');
+      const payload = {
+        eventKey: 'billing.receipt_approved',
+        toEmail: email,
+        workspaceId: result.receipt.workspaceId,
+        dedupeKey: `billing.receipt_approved:${id}`,
+        vars: {
+          workspaceName: result.receipt.workspace.name,
+          planName: result.planName,
+          endsAtFa: formatJalali(new Date(result.endsAt)),
+          referenceCode: result.receipt.referenceCode,
+        },
+      };
+      if (result.receipt.submittedByUserId) {
+        await emitNotification({ ...payload, userId: result.receipt.submittedByUserId });
+      } else {
+        await emitNotification(payload);
+      }
+    }
+    return { ok: true as const, data: { endsAt: result.endsAt } };
   } catch (error) {
     if (error instanceof Error && error.message === 'not-pending') {
       return { ok: false as const, status: 409, error: 'این فیش قبلاً بررسی شده است' };

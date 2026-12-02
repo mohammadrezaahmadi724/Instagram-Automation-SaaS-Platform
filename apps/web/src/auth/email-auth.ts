@@ -178,6 +178,14 @@ export async function signupWithEmail(input: {
     if (!issued) return fail(503, 'ثبت‌نام ممکن نشد');
     const link = `${appUrl()}/verify-email?token=${encodeURIComponent(issued.token)}`;
     await rememberEmailTestLink(email, link);
+    const { emitNotification } = await import('../notifications/emit-notification');
+    await emitNotification({
+      eventKey: 'auth.verify_email',
+      toEmail: email,
+      userId: user.id,
+      vars: { displayName: name, actionUrl: link },
+      dedupeKey: `auth.verify_email:${hashToken(issued.token)}`,
+    });
   }
   void input.marketingOptIn;
   void input.onboardingOptIn;
@@ -207,6 +215,17 @@ export async function requestPasswordReset(rawEmail: string, ip: string) {
   if (issued) {
     const link = `${appUrl()}/reset-password?token=${encodeURIComponent(issued.token)}`;
     await rememberEmailTestLink(email, link);
+    const { emitNotification } = await import('../notifications/emit-notification');
+    await emitNotification({
+      eventKey: 'auth.password_reset',
+      toEmail: email,
+      userId: user.id,
+      vars: {
+        displayName: user.displayName?.trim() || email,
+        actionUrl: link,
+      },
+      dedupeKey: `auth.password_reset:${hashToken(issued.token)}`,
+    });
   }
   return { ok: true as const, data: { sent: true as const } };
 }

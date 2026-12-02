@@ -17,6 +17,7 @@
 - فاز 06a: ورود/ثبت‌نام ایمیل+رمز (argon2id)، `auth.methods` در SystemSetting، جداول `AuthToken`/`AuditLog`، APIهای password و verify ایمیل، پنل ادمین روش‌های ورود و `/admin/audit`.
 - `pnpm admin:set-password` و `pnpm admin:reset-auth-methods`؛ AuditLog روی عملیات حساس ادمین (فیش، پلن، کاربر، تنظیمات، اشتراک، auth.methods).
 - فاز 06b (MVP): پکیج `@directora/messaging`، جداول `SmsProviderConfig`/`SmsMessage`، adapter کاوه‌نگار و HTTP عمومی، dispatch OTP از DB با fallback و لاگ بدون کد، پنل `/admin/messaging/sms` و لاگ.
+- فاز 06c (MVP): صف `email-outbound` در worker، adapterهای SMTP/console، جداول ایمیل/قالب/رویداد/اعلان درون‌برنامه، `emitNotification`، پنل `/admin/messaging/email` و لاگ؛ اتصال تأیید ایمیل، بازیابی رمز و تأیید فیش به ارسال ایمیل.
 
 ### Fixed
 

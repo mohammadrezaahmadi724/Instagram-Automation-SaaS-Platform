@@ -97,9 +97,25 @@ export async function refreshSmsAuthReady() {
   return value;
 }
 
+let emailReadyCache: { at: number; value: boolean } | null = null;
+
 export function emailAuthReady() {
   if (nonProductionRuntime() && process.env.EMAIL_TEST_HELPER === '1') return true;
-  return process.env.EMAIL_OUTBOUND_READY === '1';
+  if (process.env.EMAIL_OUTBOUND_READY === '1') return true;
+  const provider = process.env.EMAIL_PROVIDER?.trim();
+  if (nonProductionRuntime() && (!provider || provider === 'console')) return true;
+  if (emailReadyCache && Date.now() - emailReadyCache.at < 30_000) return emailReadyCache.value;
+  return false;
+}
+
+export async function refreshEmailAuthReady() {
+  const { hasActiveEmailProvider } = await import('../messaging/email-runtime');
+  const value =
+    (await hasActiveEmailProvider()) ||
+    (nonProductionRuntime() && process.env.EMAIL_TEST_HELPER === '1') ||
+    process.env.EMAIL_OUTBOUND_READY === '1';
+  emailReadyCache = { at: Date.now(), value };
+  return value;
 }
 
 export function publicAuthMethods(methods: AuthMethodsSetting) {

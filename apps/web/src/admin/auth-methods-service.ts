@@ -6,6 +6,7 @@ import {
   parseAuthMethods,
   readAuthMethods,
   refreshSmsAuthReady,
+  refreshEmailAuthReady,
   smsAuthReady,
 } from '../auth/auth-methods';
 import { writeAudit } from './audit';
@@ -19,7 +20,7 @@ function prisma() {
 async function usableCount(methods: AuthMethodsSetting) {
   let count = 0;
   if (methods.phoneOtp.enabled && ((await refreshSmsAuthReady()) || smsAuthReady())) count += 1;
-  if (methods.emailPassword.enabled && emailAuthReady()) count += 1;
+  if (methods.emailPassword.enabled && ((await refreshEmailAuthReady()) || emailAuthReady())) count += 1;
   return count;
 }
 
@@ -30,7 +31,7 @@ export async function adminReadAuthMethods() {
     methods,
     readiness: {
       phoneOtp: phoneReady ? 'ready' : 'needs_sms',
-      emailPassword: emailAuthReady() ? 'ready' : 'needs_email',
+      emailPassword: (await refreshEmailAuthReady()) || emailAuthReady() ? 'ready' : 'needs_email',
       emailOtp: 'needs_email',
       magicLink: 'needs_email',
     },

@@ -16,6 +16,7 @@
     "@directora/core": "workspace:*",
     "@directora/db": "workspace:*",
     "@directora/instagram": "workspace:*",
+    "@directora/messaging": "workspace:*",
     "bullmq": "6.7.10",
     "ioredis": "6.1.0",
     "pino": "10.4.0",

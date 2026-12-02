@@ -13,6 +13,8 @@ import { Queue, Worker } from 'bullmq';
 import { readWorkerEnv } from './env.js';
 import { loadRootEnv } from './load-env.js';
 import { purgeStaleSessions } from './session-cleanup.js';
+import { productQueueNames } from '@directora/core';
+import { processEmailOutboundJob } from './messaging/email-outbound.js';
 
 const log = pino({
   redact: ['*.token', '*.accessToken', '*.secret', '*.password', '*.phone', '*.phoneE164'],
@@ -85,6 +87,15 @@ await refreshQueue.upsertJobScheduler(
   { name: 'instagram.token-refresh', data: {} },
 );
 
+const emailWorker = new Worker(
+  productQueueNames.emailOutbound,
+  async (job) => {
+    await processEmailOutboundJob(job, connection);
+    return { ok: true };
+  },
+  { connection: connection.duplicate(), concurrency: 2 },
+);
+
 worker.on('error', (error: Error) => {
   log.error({ name: error.name }, 'worker error');
 });
@@ -107,6 +118,7 @@ async function shutdown(signal: string) {
     await worker.close();
     await instagramWorker.close();
     await refreshWorker.close();
+    await emailWorker.close();
     await refreshQueue.close();
     await systemQueue.close();
     await connection.quit();

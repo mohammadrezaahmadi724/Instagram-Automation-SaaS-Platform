@@ -15,7 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
+  "dependencies": {
+    "nodemailer": "6.10.1"
+  },
   "devDependencies": {
+    "@types/nodemailer": "6.4.17",
     "@directora/config": "workspace:*",
     "@types/node": "24.19.2",
     "eslint": "9.39.5",

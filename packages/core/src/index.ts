@@ -4,6 +4,14 @@ export { normalizeDigits, toPersianDigits } from './format/digits.js';
 export { formatRialAsToman, formatToman } from './format/money.js';
 export { decryptSecret, encryptSecret } from './crypto.js';
 export { productQueueNames } from './queues.js';
+export {
+  notificationEvents,
+  notificationEventByKey,
+  type NotificationChannel,
+  type NotificationEventDef,
+  type NotificationEventGroup,
+} from './notification-events.js';
+export { defaultEmailTemplates } from './notification-templates-default.js';
 export { cardToCardGateway, gatewayPlaceholders } from './payment-gateway.js';
 export type {
   PaymentChannel,
