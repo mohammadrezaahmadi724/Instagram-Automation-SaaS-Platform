@@ -33,9 +33,21 @@ export { defaultAuthMethodsSetting, publicAuthMethodKeys } from './auth-methods-
 export type { AuthMethodsSetting } from './auth-methods-default.js';
 export { decideAdminAccess } from './admin-access.js';
 export {
+  footerColumnVisibility,
+  hasRichFooter,
   homeSectionIds,
+  isHomeCmsLinkVisible,
+  isHomeCmsNewsVisible,
+  isPromoVisible,
   mergeHomeSections,
+  visibleHomeCmsLinks,
+  visibleHomeCmsNews,
   type HomeCmsDocument,
+  type HomeCmsFloating,
+  type HomeCmsFooter,
+  type HomeCmsLink,
+  type HomeCmsNewsItem,
+  type HomeCmsPromo,
   type HomeFaqItem,
   type HomeSectionId,
   type HomeSectionOverride,

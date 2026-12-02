@@ -1,9 +1,21 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+
+try {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+  process.loadEnvFile(path.join(root, '.env'));
+} catch {
+  // optional .env for local e2e
+}
 
 /** Full e2e must not regen 07 parity assets from a stale shell CAPTURE_* export. */
 const argv = process.argv.join(' ');
 const parityCaptureOnly = argv.includes('07-capture-parity');
-if (!parityCaptureOnly) {
+const homeCaptureOnly = argv.includes('07f-capture-home');
+if (!parityCaptureOnly && !homeCaptureOnly) {
+  delete process.env.CAPTURE_07F_BEFORE;
+  delete process.env.CAPTURE_07F_AFTER;
   delete process.env.CAPTURE_07_BEFORE;
   delete process.env.CAPTURE_07_AFTER;
   delete process.env.CAPTURE_META_PATH;

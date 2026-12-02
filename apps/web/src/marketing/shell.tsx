@@ -1,8 +1,14 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import {
+  footerColumnVisibility,
+  hasRichFooter,
+  isPromoVisible,
+  jalaliYear,
+  type HomeCmsDocument,
+} from '@directora/core';
 import Image from 'next/image';
 import Link from 'next/link';
-import { jalaliYear } from '@directora/core';
 import { ThemeToggle } from '@directora/ui';
 import type { ReactNode } from 'react';
 
@@ -24,15 +30,121 @@ export function BrandMark() {
   return <span className="text-xl font-extrabold">دایرکتورا</span>;
 }
 
+function HomePromoBar({ cms }: { cms: HomeCmsDocument | null | undefined }) {
+  const promo = cms?.promo;
+  if (!isPromoVisible(promo)) return null;
+  const inner = (
+    <span className="mx-auto flex w-full max-w-6xl items-center justify-center gap-3 px-4 py-2 text-sm font-semibold">
+      {promo.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- CMS
+        <img src={promo.imageUrl} alt="" className="size-6 object-contain" aria-hidden />
+      ) : null}
+      <span>{promo.text}</span>
+    </span>
+  );
+  return (
+    <a
+      href={promo.href || '#content'}
+      className="block bg-gradient-to-l from-[#FF8A3D] to-[#FFB347] text-[#021739]"
+    >
+      {inner}
+    </a>
+  );
+}
+
+function RichFooter({ cms }: { cms: HomeCmsDocument | null | undefined }) {
+  const footer = cms?.footer;
+  if (!hasRichFooter(footer)) {
+    return (
+      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 border-t border-border/60 px-4 py-8 text-sm text-subtle">
+        <BrandMark />
+        <nav className="flex flex-wrap gap-4">
+          <Link href="/privacy">حریم خصوصی</Link>
+          <Link href="/terms">شرایط استفاده</Link>
+          <Link href="/data-deletion">حذف داده</Link>
+          <Link href="/contact">تماس</Link>
+          <Link href="/design">کاتالوگ طراحی</Link>
+        </nav>
+        <p>© {jalaliYear(new Date())} دایرکتورا</p>
+      </footer>
+    );
+  }
+  const cols = footerColumnVisibility(footer);
+  return (
+    <footer className="border-t border-border/60 bg-[#021739] px-4 py-12 text-sm text-white/90">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 md:grid-cols-2 lg:grid-cols-5">
+        <div className="lg:col-span-1">
+          <BrandMark />
+          <p className="mt-4 text-white/70">© {jalaliYear(new Date())} دایرکتورا</p>
+        </div>
+        {cols.product ? (
+          <FooterColumn title="محصول" links={footer?.productLinks ?? []} />
+        ) : null}
+        {cols.guide ? <FooterColumn title="راهنما" links={footer?.guideLinks ?? []} /> : null}
+        {cols.legal ? <FooterColumn title="قوانین" links={footer?.legalLinks ?? []} /> : null}
+        {cols.contact ? (
+          <div>
+            <h3 className="mb-3 font-bold text-white">تماس</h3>
+            <ul className="flex flex-col gap-2 text-white/80">
+              {footer?.contact?.phone ? <li>{footer.contact.phone}</li> : null}
+              {footer?.contact?.email ? (
+                <li>
+                  <a href={`mailto:${footer.contact.email}`} className="hover:text-[#09C7FF]">
+                    {footer.contact.email}
+                  </a>
+                </li>
+              ) : null}
+              {footer?.contact?.address ? <li>{footer.contact.address}</li> : null}
+            </ul>
+          </div>
+        ) : null}
+        {cols.social ? (
+          <div>
+            <h3 className="mb-3 font-bold text-white">شبکه‌های اجتماعی</h3>
+            <ul className="flex flex-col gap-2">
+              {footer?.social?.map((s) => (
+                <li key={s.network}>
+                  <a href={s.href} className="text-[#09C7FF] hover:underline">
+                    {s.network}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
+    </footer>
+  );
+}
+
+function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+  return (
+    <div>
+      <h3 className="mb-3 font-bold text-white">{title}</h3>
+      <ul className="flex flex-col gap-2">
+        {links.map((link) => (
+          <li key={link.href}>
+            <Link href={link.href} className="text-white/80 hover:text-[#09C7FF]">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function MarketingShell({
   loggedIn,
   children,
-  sectionNav,
+  homeCms,
 }: {
   loggedIn: boolean;
   children: ReactNode;
-  sectionNav?: boolean;
+  homeCms?: HomeCmsDocument | null;
 }) {
+  const onHome = homeCms !== undefined;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -41,29 +153,28 @@ export function MarketingShell({
       >
         پرش به محتوا
       </a>
+      {onHome ? <HomePromoBar cms={homeCms ?? null} /> : null}
       <header className="sticky top-0 z-40 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-background/90 px-4 py-4 backdrop-blur-md">
         <Link href="/" aria-label="دایرکتورا">
           <BrandMark />
         </Link>
         <nav className="flex flex-wrap items-center gap-3 text-sm">
-          {sectionNav ? (
-            <>
-              <Link href="/#product_overview" className="inline-flex min-h-11 items-center">
-                محصول
-              </Link>
-              <Link href="/#how_it_works" className="inline-flex min-h-11 items-center">
-                نحوه کار
-              </Link>
-              <Link href="/#security_vault" className="inline-flex min-h-11 items-center">
-                امنیت
-              </Link>
-            </>
-          ) : (
+          {onHome ? (
             <>
               <Link href="/#features" className="inline-flex min-h-11 items-center">
                 امکانات
               </Link>
+              <Link href="/#how_it_works" className="inline-flex min-h-11 items-center">
+                نحوه کار
+              </Link>
+              <Link href="/#why_us" className="inline-flex min-h-11 items-center">
+                چرا ما
+              </Link>
             </>
+          ) : (
+            <Link href="/#features" className="inline-flex min-h-11 items-center">
+              امکانات
+            </Link>
           )}
           <Link href="/#pricing" className="inline-flex min-h-11 items-center">
             تعرفه‌ها
@@ -87,17 +198,19 @@ export function MarketingShell({
         </nav>
       </header>
       <main id="content">{children}</main>
-      <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-subtle">
-        <BrandMark />
-        <nav className="flex flex-wrap gap-4">
-          <Link href="/privacy">حریم خصوصی</Link>
-          <Link href="/terms">شرایط استفاده</Link>
-          <Link href="/data-deletion">حذف داده</Link>
-          <Link href="/contact">تماس</Link>
-          <Link href="/design">کاتالوگ طراحی</Link>
-        </nav>
-        <p>© {jalaliYear(new Date())} دایرکتورا</p>
-      </footer>
+      {onHome ? <RichFooter cms={homeCms ?? null} /> : (
+        <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-subtle">
+          <BrandMark />
+          <nav className="flex flex-wrap gap-4">
+            <Link href="/privacy">حریم خصوصی</Link>
+            <Link href="/terms">شرایط استفاده</Link>
+            <Link href="/data-deletion">حذف داده</Link>
+            <Link href="/contact">تماس</Link>
+            <Link href="/design">کاتالوگ طراحی</Link>
+          </nav>
+          <p>© {jalaliYear(new Date())} دایرکتورا</p>
+        </footer>
+      )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { loadSession } from '../src/auth/service';
 import { HOME_FAQ_DEFAULTS } from '../src/marketing/home-defaults';
 import { HomeJsonLd } from '../src/marketing/home-json-ld';
 import { HomeLanding } from '../src/marketing/home-landing';
-import { loadHomeSections } from '../src/marketing/home-service';
+import { loadHomeSections, readHomeCms } from '../src/marketing/home-service';
 import { MarketingShell } from '../src/marketing/shell';
 
 const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3000').replace(
@@ -17,7 +17,7 @@ const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http:
 export const metadata: Metadata = {
   title: 'دایرکتورا | اتوماسیون اینستاگرام با API رسمی متا',
   description:
-    'پاسخ خودکار کامنت، دایرکت و استوری برای پیج‌های حرفه‌ای — بدون رمز عبور، با webhook امضاشده و گزارش پنل.',
+    'پاسخ خودکار کامنت، دایرکت و استوری برای پیج‌های حرفه‌ای — بدون رمز عبور، با اتصال رسمی و گزارش پنل.',
   alternates: { canonical: '/' },
   openGraph: {
     title: 'دایرکتورا',
@@ -41,6 +41,7 @@ export default async function HomePage() {
   }
   const url = process.env.DATABASE_URL;
   const sections = await loadHomeSections(url);
+  const homeCms = await readHomeCms(url);
   let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
   let dbUnavailable = false;
   if (url) {
@@ -60,8 +61,14 @@ export default async function HomePage() {
   return (
     <>
       <HomeJsonLd faq={HOME_FAQ_DEFAULTS} appUrl={appUrl} />
-      <MarketingShell loggedIn={Boolean(session)} sectionNav>
-        <HomeLanding sections={sections} faq={HOME_FAQ_DEFAULTS} plans={plans} dbUnavailable={dbUnavailable} />
+      <MarketingShell loggedIn={Boolean(session)} homeCms={homeCms}>
+        <HomeLanding
+          sections={sections}
+          faq={HOME_FAQ_DEFAULTS}
+          plans={plans}
+          dbUnavailable={dbUnavailable}
+          cms={homeCms}
+        />
       </MarketingShell>
     </>
   );
