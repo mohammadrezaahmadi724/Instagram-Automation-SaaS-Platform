@@ -14,6 +14,7 @@ export async function GET(request: Request) {
       id: rule.id,
       name: rule.name,
       status: rule.status,
+      ruleKind: rule.ruleKind,
       triggerType: rule.triggerType,
       matchType: rule.matchType,
       keywords: rule.keywords,

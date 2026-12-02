@@ -15,7 +15,7 @@ import {
   type ShellNavItem,
 } from '@directora/ui';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { userContactLabel } from '../../src/auth/phone';
 import type { PublicUser, PublicWorkspace } from '../../src/auth/service';
@@ -29,23 +29,57 @@ const nav: ShellNavItem[] = [
   { href: '/app', label: 'داشبورد', group: 'کار', icon: <Icon name="dashboard" size={20} /> },
   {
     href: '/app/instagram',
-    label: 'اینستاگرام',
+    label: 'اتصال اینستاگرام',
     group: 'کار',
     icon: <Icon name="instagram" size={20} />,
   },
   {
     href: '/app/automations',
-    label: 'دستورها',
-    group: 'کار',
+    label: 'همه دستورها',
+    group: 'دستورها',
     icon: <Icon name="automations" size={20} />,
   },
-  { href: '/app/logs', label: 'گزارش', group: 'کار', icon: <Icon name="logs" size={20} /> },
+  {
+    href: '/app/automations?cat=auto',
+    label: 'پاسخ خودکار',
+    group: 'دستورها',
+    icon: <Icon name="automations" size={20} />,
+  },
+  {
+    href: '/app/automations?cat=form',
+    label: 'فرم‌ساز',
+    group: 'دستورها',
+    icon: <Icon name="file" size={20} />,
+  },
+  {
+    href: '/app/automations?cat=showcase',
+    label: 'ویترین‌ساز',
+    group: 'دستورها',
+    icon: <Icon name="marketing" size={20} />,
+  },
+  {
+    href: '/app/automations/faq',
+    label: 'سوالات متداول',
+    group: 'دستورها',
+    icon: <Icon name="help" size={20} />,
+  },
+  {
+    href: '/app/automations?cat=payment',
+    label: 'دستور پرداخت',
+    group: 'دستورها',
+    icon: <Icon name="receipts" size={20} />,
+  },
+  { href: '/app/contacts', label: 'مخاطبین', group: 'ارتباط', icon: <Icon name="users" size={20} /> },
+  { href: '/app/sms', label: 'پیامک', group: 'ارتباط', icon: <Icon name="sms" size={20} /> },
   {
     href: '/app/billing',
-    label: 'اشتراک',
-    group: 'سامانه',
+    label: 'خرید اشتراک',
+    group: 'مالی',
     icon: <Icon name="billing" size={20} />,
   },
+  { href: '/app/orders', label: 'سفارش‌ها', group: 'مالی', icon: <Icon name="receipts" size={20} /> },
+  { href: '/app/wallet', label: 'کیف پول', group: 'مالی', icon: <Icon name="billing" size={20} /> },
+  { href: '/app/logs', label: 'گزارش اجرا', group: 'مالی', icon: <Icon name="logs" size={20} /> },
   { href: '/app/help', label: 'راهنما', group: 'سامانه', icon: <Icon name="help" size={20} /> },
   {
     href: '/app/settings',
@@ -57,10 +91,16 @@ const nav: ShellNavItem[] = [
 
 const titles: Record<string, string> = {
   '/app': 'داشبورد',
-  '/app/instagram': 'اینستاگرام',
+  '/app/instagram': 'اتصال اینستاگرام',
   '/app/automations': 'دستورها',
+  '/app/automations/faq': 'سوالات متداول',
+  '/app/automations/new': 'ساخت دستور',
+  '/app/contacts': 'مخاطبین',
+  '/app/sms': 'پیامک',
+  '/app/orders': 'سفارش‌ها',
+  '/app/wallet': 'کیف پول',
   '/app/logs': 'گزارش ارسال',
-  '/app/billing': 'اشتراک',
+  '/app/billing': 'خرید اشتراک',
   '/app/help': 'راهنما',
   '/app/settings': 'تنظیمات',
 };
@@ -89,11 +129,15 @@ export function PanelShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
+  const cat = searchParams.get('cat');
+  const currentPath =
+    pathname === '/app/automations' && cat ? `/app/automations?cat=${cat}` : pathname;
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
-  const title = titles[pathname] ?? 'داشبورد';
+  const title = titles[pathname] ?? (pathname.startsWith('/app/automations/') ? 'دستورها' : 'داشبورد');
   const label = userContactLabel(user);
 
   async function createWorkspace() {
@@ -132,9 +176,19 @@ export function PanelShell({
               ]
             : nav
         }
-        currentPath={pathname}
+        currentPath={currentPath}
         breadcrumb={[{ label: 'پنل', href: '/app' }, { label: title }]}
-        sidebarFooter={<SidebarLogoutButton />}
+        sidebarFooter={
+          <div className="flex flex-col gap-2">
+            <Link
+              href="/app/billing"
+              className="rounded-md bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground hover:opacity-90"
+            >
+              تمدید یا ارتقا
+            </Link>
+            <SidebarLogoutButton />
+          </div>
+        }
         workspaceControl={
           <>
             {planBadge ? (

@@ -10,7 +10,7 @@ test.describe('shell command palette (07b)', () => {
     await expect(page.getByPlaceholder('جستجوی صفحه یا بخش…')).toBeVisible({ timeout: 15_000 });
     const search = page.getByPlaceholder('جستجوی صفحه یا بخش…');
     await search.fill('دستورها');
-    await page.locator('[cmdk-item]').filter({ hasText: 'دستورها' }).click();
+    await page.getByRole('option', { name: 'همه دستورها دستورها' }).click();
     await expect(page).toHaveURL(/\/app\/automations/);
   });
 });

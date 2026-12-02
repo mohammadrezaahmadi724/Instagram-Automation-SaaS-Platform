@@ -57,6 +57,16 @@ enum KeywordMatchType {
   @@map("keyword_match_type")
 }
 
+enum AutomationRuleKind {
+  AUTO
+  FORM
+  SHOWCASE
+  FAQ
+  PAYMENT
+
+  @@map("automation_rule_kind")
+}
+
 enum WebhookEventStatus {
   RECEIVED
   QUEUED
@@ -312,6 +322,7 @@ model AutomationRule {
   workspaceId            String                @map("workspace_id") @db.Uuid
   instagramAccountId     String                @map("instagram_account_id") @db.Uuid
   name                   String
+  ruleKind               AutomationRuleKind    @default(AUTO) @map("rule_kind")
   status                 AutomationStatus      @default(DRAFT)
   triggerType            AutomationTriggerType @map("trigger_type")
   mediaScope             MediaScope            @default(ALL) @map("media_scope")

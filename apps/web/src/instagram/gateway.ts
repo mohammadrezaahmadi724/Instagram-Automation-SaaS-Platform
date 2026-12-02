@@ -486,6 +486,7 @@ function ruleRecord(workspaceId: string, data: AutomationInput) {
     workspaceId,
     instagramAccountId: data.instagramAccountId,
     name: data.name,
+    ruleKind: data.ruleKind,
     triggerType: data.triggerType,
     mediaScope: data.mediaScope,
     mediaId: data.mediaScope === 'SPECIFIC' ? (data.mediaId ?? null) : null,

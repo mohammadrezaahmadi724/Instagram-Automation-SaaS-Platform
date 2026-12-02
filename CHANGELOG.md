@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- فاز 07c-1: ویزارد دو مرحله‌ای پاسخ خودکار با پیش‌نمایش گوشی، مودال ایجاد سریع ۵ نوع، منوی سایدبار مطابق Directam، تب `?cat=`، migration `automation_rule_kind`، `docs/16` §۸، `docs/17-07c-phases.md`، اسکرین‌شات `07c-before`/`07c-after`، e2e `07c-auto-wizard.spec.ts`.
+
 ### Fixed
 
 - بستن 07b: پاکسازی `07-before` (۲۴ PNG مرجع)، rename Meta در `07-after`، overflow افقی `/app` @768، اتصال Redis در integration، حذف `07-before-screenshots.spec.ts`، ترتیب non-concurrent vitest integration، جلوگیری از regen تصادفی `07-capture-parity` در e2e کامل.

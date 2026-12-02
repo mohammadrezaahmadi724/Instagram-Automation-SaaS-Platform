@@ -4,26 +4,41 @@ import { Button, Dialog, DialogContent, Icon } from '@directora/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 
-const automationQuickCreate = [
+const commandKinds = [
   {
-    trigger: 'POST_COMMENT',
-    label: 'پاسخ به کامنت پست یا ریلز',
-    description: 'کلیدواژه در کامنت → پاسخ عمومی یا دایرکت',
+    kind: 'auto',
+    href: '/app/automations/new?kind=auto',
+    label: 'پاسخ خودکار',
+    description: 'ویزارد دو مرحله‌ای با پیش‌نمایش گوشی',
+    enabled: true,
   },
   {
-    trigger: 'LIVE_COMMENT',
-    label: 'پاسخ به کامنت لایو',
-    description: 'فقط هنگام پخش زنده',
+    kind: 'form',
+    href: '',
+    label: 'فرم‌ساز',
+    description: 'مرحله 07c-2 — سوالات چندمرحله‌ای در دایرکت',
+    enabled: false,
   },
   {
-    trigger: 'DM',
-    label: 'پاسخ به دایرکت',
-    description: 'پیام ورودی در اینباکس',
+    kind: 'showcase',
+    href: '',
+    label: 'ویترین‌ساز',
+    description: 'مرحله 07c-2 — کارت محصول در Generic Template',
+    enabled: false,
   },
   {
-    trigger: 'STORY_REPLY',
-    label: 'پاسخ به ریپلای استوری',
-    description: 'واکنش به استوری شما',
+    kind: 'faq',
+    href: '/app/automations/faq',
+    label: 'سوالات متداول',
+    description: 'Ice Breaker رسمی (حداکثر ۴ سوال)',
+    enabled: true,
+  },
+  {
+    kind: 'payment',
+    href: '',
+    label: 'دستور پرداخت',
+    description: 'مرحله 07c-2 — کارت‌به‌کارت در دایرکت',
+    enabled: false,
   },
 ] as const;
 
@@ -31,59 +46,59 @@ export function ShellQuickCreate() {
   const [open, setOpen] = useState(false);
 
   return (
-  <>
-    <Button
-      type="button"
-      size="sm"
-      className="hidden sm:inline-flex"
-      data-testid="quick-create-trigger"
-      onClick={() => setOpen(true)}
-    >
-      <Icon name="plus" size={16} aria-hidden="true" />
-      ایجاد سریع
-    </Button>
-    <Button
-      type="button"
-      size="icon"
-      variant="outline"
-      className="sm:hidden"
-      aria-label="ایجاد سریع"
-      data-testid="quick-create-trigger-mobile"
-      onClick={() => setOpen(true)}
-    >
-      <Icon name="plus" size={18} aria-hidden="true" />
-    </Button>
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent
-        title="ایجاد سریع دستور"
-        description="یک نوع رویداد انتخاب کنید؛ جزئیات را در صفحهٔ بعد پر می‌کنید."
+    <>
+      <Button
+        type="button"
+        size="sm"
+        className="hidden sm:inline-flex"
+        data-testid="quick-create-trigger"
+        onClick={() => setOpen(true)}
       >
-        <ul className="flex flex-col gap-2">
-          {automationQuickCreate.map((item) => (
-            <li key={item.trigger}>
-              <Link
-                href={`/app/automations/new?trigger=${item.trigger}`}
-                className="flex flex-col gap-0.5 rounded-lg border border-border px-3 py-2.5 text-start hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => setOpen(false)}
-              >
-                <span className="text-sm font-medium">{item.label}</span>
-                <span className="text-xs text-muted">{item.description}</span>
-              </Link>
-            </li>
-          ))}
-          <li>
-            <Link
-              href="/app/automations/new"
-              className="flex flex-col gap-0.5 rounded-lg border border-dashed border-border px-3 py-2.5 text-start hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => setOpen(false)}
-            >
-              <span className="text-sm font-medium">دستور سفارشی…</span>
-              <span className="text-xs text-muted">همهٔ گزینه‌ها در فرم کامل</span>
-            </Link>
-          </li>
-        </ul>
-      </DialogContent>
-    </Dialog>
-  </>
+        <Icon name="plus" size={16} aria-hidden="true" />
+        ایجاد سریع
+      </Button>
+      <Button
+        type="button"
+        size="icon"
+        variant="outline"
+        className="sm:hidden"
+        aria-label="ایجاد سریع"
+        data-testid="quick-create-trigger-mobile"
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="plus" size={18} aria-hidden="true" />
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          title="چه دستوری می‌سازید؟"
+          description="پنج نوع دستور مطابق Directam؛ موارد غیرفعال در فاز بعدی تکمیل می‌شوند."
+        >
+          <ul className="flex flex-col gap-2">
+            {commandKinds.map((item) => (
+              <li key={item.kind}>
+                {item.enabled ? (
+                  <Link
+                    href={item.href}
+                    className="flex flex-col gap-0.5 rounded-lg border border-border px-3 py-2.5 text-start hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => setOpen(false)}
+                  >
+                    <span className="text-sm font-medium">{item.label}</span>
+                    <span className="text-xs text-muted">{item.description}</span>
+                  </Link>
+                ) : (
+                  <div
+                    className="flex flex-col gap-0.5 rounded-lg border border-dashed border-border bg-surface-sunken/50 px-3 py-2.5 text-start opacity-80"
+                    aria-disabled="true"
+                  >
+                    <span className="text-sm font-medium">{item.label}</span>
+                    <span className="text-xs text-muted">{item.description}</span>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

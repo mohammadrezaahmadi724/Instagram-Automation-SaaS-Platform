@@ -53,6 +53,7 @@ export function AutomationForm({
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         name,
+        ruleKind: 'AUTO',
         instagramAccountId: accountId,
         triggerType,
         mediaScope,

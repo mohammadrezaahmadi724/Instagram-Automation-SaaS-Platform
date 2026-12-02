@@ -19,6 +19,7 @@ const buttonSchema = z.discriminatedUnion('type', [
 export const automationInputSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
+    ruleKind: z.enum(['AUTO', 'FORM', 'SHOWCASE', 'FAQ', 'PAYMENT']).default('AUTO'),
     instagramAccountId: z.string().uuid(),
     triggerType: z.enum(['POST_COMMENT', 'LIVE_COMMENT', 'DM', 'STORY_REPLY']),
     mediaScope: z.enum(['ALL', 'SPECIFIC']),

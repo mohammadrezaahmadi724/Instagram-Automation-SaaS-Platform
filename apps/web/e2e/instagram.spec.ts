@@ -22,14 +22,15 @@ test('demo page, comment rule, webhook simulator and logs', async ({ page }) => 
   await page.getByRole('button', { name: 'اتصال پیج آزمایشی (فقط محیط توسعه)' }).click();
   await expect(page.getByText('@directora_demo')).toBeVisible({ timeout: 30_000 });
 
-  await page.goto('/app/automations/new');
+  await page.goto('/app/automations/new?kind=auto');
   await page.screenshot({
     path: 'test-results/screenshots/automation-new-1440-light.png',
     fullPage: true,
   });
   await page.getByLabel('نام دستور').fill('پاسخ قیمت');
-  await page.getByRole('button', { name: 'ذخیرهٔ دستور' }).click();
-  await expect(page).toHaveURL(/\/app\/automations$/);
+  await page.getByRole('button', { name: 'مرحله بعد' }).click();
+  await page.getByRole('button', { name: 'فعال‌سازی دستور' }).click();
+  await expect(page).toHaveURL(/\/app\/automations(\?cat=auto)?$/);
   await page.screenshot({
     path: 'test-results/screenshots/automations-1440-light.png',
     fullPage: true,

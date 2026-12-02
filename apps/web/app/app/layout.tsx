@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { getPrisma } from '@directora/db';
 import { trialDaysLeft } from '../../src/panel/plan-badge';
 import { listAccounts } from '../../src/instagram/queries';
@@ -32,15 +32,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
   const instagramUsername = accounts.find((a) => a.status === 'ACTIVE')?.username ?? null;
   return (
-    <PanelShell
-      user={profile.user}
-      workspace={profile.workspace}
-      workspaces={profile.workspaces}
-      isSuperAdmin={row?.isSuperAdmin === true}
-      planBadge={planBadge}
-      instagramUsername={instagramUsername}
-    >
-      {children}
-    </PanelShell>
+    <Suspense fallback={null}>
+      <PanelShell
+        user={profile.user}
+        workspace={profile.workspace}
+        workspaces={profile.workspaces}
+        isSuperAdmin={row?.isSuperAdmin === true}
+        planBadge={planBadge}
+        instagramUsername={instagramUsername}
+      >
+        {children}
+      </PanelShell>
+    </Suspense>
   );
 }
