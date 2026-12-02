@@ -1,6 +1,13 @@
+import { parseAcquisitionChannel, parseAdminUserSubscriptionFilter } from '@directora/core';
 import { guardAdmin } from '../../../../src/admin/http';
 import { listUsers, listUsersPaged } from '../../../../src/admin/service';
 import { jsonError } from '../../../../src/auth/http';
+
+function parseOptionalDate(raw: string | null) {
+  if (!raw) return undefined;
+  const date = new Date(raw);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
 
 export async function GET(request: Request) {
   const guard = await guardAdmin(request);
@@ -14,9 +21,16 @@ export async function GET(request: Request) {
     const pageSize = Number(params.get('pageSize') ?? '15');
     const sort = params.get('sort') === 'displayName' ? 'displayName' : 'createdAt';
     const direction = params.get('direction') === 'asc' ? 'asc' : 'desc';
-    const rawSub = params.get('sub');
-    const subscriptionFilter =
-      rawSub === 'ACTIVE' || rawSub === 'TRIAL' || rawSub === 'NONE' ? rawSub : 'ALL';
+    const subscriptionFilter = parseAdminUserSubscriptionFilter(params.get('sub'));
+    const planId = params.get('planId')?.trim() || undefined;
+    const acquisitionChannel = parseAcquisitionChannel(params.get('channel') ?? undefined);
+    const endsAtFrom = parseOptionalDate(params.get('endsFrom'));
+    const endsAtTo = parseOptionalDate(params.get('endsTo'));
+    const igMinRaw = params.get('igMin');
+    const igMaxRaw = params.get('igMax');
+    const igMin = igMinRaw && /^\d+$/.test(igMinRaw) ? Number(igMinRaw) : undefined;
+    const igMax = igMaxRaw && /^\d+$/.test(igMaxRaw) ? Number(igMaxRaw) : undefined;
+
     const result = await listUsersPaged({
       query,
       page,
@@ -24,6 +38,12 @@ export async function GET(request: Request) {
       sort,
       direction,
       subscriptionFilter,
+      planId,
+      endsAtFrom,
+      endsAtTo,
+      acquisitionChannel: acquisitionChannel ?? undefined,
+      igMin,
+      igMax,
     });
     if (!result) return jsonError('داده در دسترس نیست', 500);
     return Response.json(result);

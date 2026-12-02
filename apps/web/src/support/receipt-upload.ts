@@ -9,9 +9,18 @@ const ALLOWED = new Map<string, string>([
   ['image/webp', '.webp'],
 ]);
 
-function uploadRoot() {
+const PRODUCTION_UPLOAD_ROOT = '/var/lib/directora/uploads/support-receipts';
+
+function isProductionRuntime() {
+  const appEnv = process.env.APP_ENV?.trim().toLowerCase();
+  if (appEnv === 'production' || appEnv === 'staging') return true;
+  return process.env.NODE_ENV === 'production';
+}
+
+export function supportReceiptUploadRoot() {
   const configured = process.env.SUPPORT_RECEIPT_UPLOAD_DIR?.trim();
   if (configured) return path.resolve(configured);
+  if (isProductionRuntime()) return PRODUCTION_UPLOAD_ROOT;
   return path.join(process.cwd(), '.data', 'support-receipts');
 }
 
@@ -54,10 +63,10 @@ export async function saveSupportReceiptImage(
   const ext = ALLOWED.get(mime) ?? '.bin';
   if (ext === '.bin') return { ok: false, error: 'نوع فایل نامعتبر است' };
   const storageKey = `${id}${ext}`;
-  const root = uploadRoot();
-  await mkdir(root, { recursive: true });
+  const root = supportReceiptUploadRoot();
+  await mkdir(root, { recursive: true, mode: 0o700 });
   const absolutePath = path.join(/* turbopackIgnore: true */ root, storageKey);
-  await writeFile(absolutePath, buffer);
+  await writeFile(absolutePath, buffer, { mode: 0o600 });
   const digest = createHash('sha256').update(buffer).digest('hex');
   void digest;
   return { ok: true, value: { storageKey, absolutePath, mime } };
@@ -65,5 +74,10 @@ export async function saveSupportReceiptImage(
 
 export function resolveSupportReceiptImagePath(storageKey: string): string | null {
   if (!/^[a-f0-9-]+\.(jpg|png|webp)$/i.test(storageKey)) return null;
-  return path.join(/* turbopackIgnore: true */ uploadRoot(), storageKey);
+  const root = supportReceiptUploadRoot();
+  const absolutePath = path.join(/* turbopackIgnore: true */ root, storageKey);
+  const normalizedRoot = path.resolve(root);
+  const normalizedFile = path.resolve(absolutePath);
+  if (!normalizedFile.startsWith(`${normalizedRoot}${path.sep}`)) return null;
+  return normalizedFile;
 }

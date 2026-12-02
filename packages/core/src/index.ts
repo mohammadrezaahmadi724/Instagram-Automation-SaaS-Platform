@@ -23,6 +23,17 @@ export type {
 export { nextSubscriptionWindow } from './subscription-window.js';
 export { amountFromPlan, normalizeReceiptFields, pendingReceiptLimitError } from './receipt.js';
 export {
+  USER_ACQUISITION_CHANNELS,
+  SUPPORT_CONTACT_CHANNELS,
+  acquisitionChannelLabelFa,
+  parseAcquisitionChannel,
+  parseAdminUserSubscriptionFilter,
+  parseSupportContactChannel,
+  type AdminUserSubscriptionFilter,
+  type SupportContactChannel,
+  type UserAcquisitionChannel,
+} from './admin-crm.js';
+export {
   normalizeSupportAmountRial,
   normalizeSupportPaidAt,
   normalizeSupporterIdentity,

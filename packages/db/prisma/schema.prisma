@@ -144,6 +144,27 @@ enum ContactSource {
   @@map("contact_source")
 }
 
+enum UserAcquisitionChannel {
+  INSTAGRAM
+  TELEGRAM
+  OFFICE_PHONE
+  WEBSITE
+  OTHER
+
+  @@map("user_acquisition_channel")
+}
+
+enum SupportContactChannel {
+  PHONE
+  TELEGRAM
+  INSTAGRAM
+  EMAIL
+  IN_APP
+  OTHER
+
+  @@map("support_contact_channel")
+}
+
 model Workspace {
   id                String             @id @default(uuid(7)) @db.Uuid
   name              String
@@ -259,6 +280,7 @@ model User {
   onboardingDismissedAt DateTime?        @map("onboarding_dismissed_at") @db.Timestamptz(3)
   isSuperAdmin          Boolean          @default(false) @map("is_super_admin")
   adminInternalNote     String?          @map("admin_internal_note")
+  acquisitionChannel    UserAcquisitionChannel? @map("acquisition_channel")
   isActive              Boolean          @default(true) @map("is_active")
   createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -270,8 +292,24 @@ model User {
   submittedReceipts     PaymentReceipt[] @relation("ReceiptSubmitter")
   settingsTouched       SystemSetting[]
   integrationSettings   IntegrationSetting[] @relation("IntegrationSettingUpdatedBy")
+  supportContacts       SupportContactLog[] @relation("SupportContactUser")
+  supportContactsLogged SupportContactLog[] @relation("SupportContactActor")
 
   @@map("users")
+}
+
+model SupportContactLog {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  userId        String                @map("user_id") @db.Uuid
+  channel       SupportContactChannel
+  summary       String
+  actorUserId   String                @map("actor_user_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  user          User                  @relation("SupportContactUser", fields: [userId], references: [id], onDelete: Restrict)
+  actor         User                  @relation("SupportContactActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@map("support_contact_logs")
 }
 
 /// Encrypted integration credentials (Meta, etc.). Secrets never in valuePlain.

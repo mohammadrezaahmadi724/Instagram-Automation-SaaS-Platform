@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultAuthMethodsSetting } from '@directora/core';
 import { getPrisma } from '../src/client.ts';
+import { backfillSiteHeaderSupportLink } from '../src/header-support-backfill.ts';
 
 try {
   process.loadEnvFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env'));
@@ -281,6 +282,8 @@ await prisma.billingPromoCode.upsert({
   },
   update: { isActive: true, percentOff: 10 },
 });
+
+await backfillSiteHeaderSupportLink(prisma);
 
 await prisma.$disconnect();
 console.log(

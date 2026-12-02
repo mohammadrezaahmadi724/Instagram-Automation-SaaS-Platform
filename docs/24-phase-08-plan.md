@@ -138,20 +138,23 @@
 
 ---
 
-## 08d — مدیریت پیشرفتهٔ کاربران
+## 08d — مدیریت پیشرفتهٔ کاربران ✅ (۱۴۰۵/۰۹/۱۲)
 
 ### هست
 
 - `User`, `Subscription`, `WorkspaceInstagramAccount`, `PaymentReceipt`
-- `/admin/users` + `GET /api/admin/users/export`
+- `/admin/users` + `GET /api/admin/users/export` (فیلترهای فعال)
 - `admin_internal_note`, audit کیف (ADR-022)
+- فیلتر پلن، وضعیت اشتراک (فعال/منقضی/آزمایشی/بدون)، تاریخ پایان، کانال جذب، حداقل پیج؛ صفحه‌بندی و جستجو
+- `/admin/users/[id]`: پلن، تاریخچه اشتراک/فیش، پیج‌ها، کانال جذب، تماس پشتیبانی، ±روز اشتراک با تأیید و audit
+- `/admin/receipts`: فیلتر `kind` و تاریخ؛ لیست یکجا اشتراک + حمایت
+- migration: `User.acquisitionChannel`, `SupportContactLog`
+- `SUPPORT_RECEIPT_UPLOAD_DIR` (production پیش‌فرض `/var/lib/directora/uploads/support-receipts`)؛ بکاپ در `docs/13-staging-deploy-ritual.md`
+- backfill لینک حمایت در هدر CMS + هشدار در پنل اگر منتشر نشده
 
 ### نیست
 
-- فیلتر: پلن، وضعیت اشتراک، تاریخ، تعداد پیج
-- `PATCH` تغییر `endsAt` با `reason` + audit
-- CRM: کانال جذب (enum)، تاریخچه تماس (جدول `SupportContactLog`)
-- فهرست یکپارچه فیش اشتراک + حمایت
+- (موارد 08d در این فاز بسته شد)
 
 ### پیشنهاد
 

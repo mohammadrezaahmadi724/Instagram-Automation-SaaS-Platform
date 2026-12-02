@@ -64,6 +64,21 @@ curl -s -o /dev/null -w "health %{http_code}\n" http://127.0.0.1:3000/api/health
 tail -n 40 /var/log/directora/web.log
 ```
 
+### رسیدهای حمایت (`SUPPORT_RECEIPT_UPLOAD_DIR`)
+
+- **Production پیش‌فرض:** `/var/lib/directora/uploads/support-receipts` (خارج از `/opt/directora` تا با redeploy پاک نشود).
+- یک‌بار روی VPS (کاربر سرویس `directora`):
+
+```bash
+sudo mkdir -p /var/lib/directora/uploads/support-receipts
+sudo chown directora:directora /var/lib/directora/uploads
+sudo chmod 700 /var/lib/directora/uploads /var/lib/directora/uploads/support-receipts
+```
+
+- در `.env` اختیاری: `SUPPORT_RECEIPT_UPLOAD_DIR=/var/lib/directora/uploads/support-receipts`
+- **بکاپ:** این پوشه جزو بکاپ دوره‌ای سرور باشد (همراه Postgres). بازیابی بدون آن، تصاویر رسید حمایت در ادمین در دسترس نیست.
+- دسترسی: فقط API ادمین (`GET /api/admin/receipts/[id]/image`)؛ نام فایل تصادفی (UUID).
+
 ورود: `http://91.107.177.219:3000/login` — `APP_ENV=staging`، `SMS_PROVIDER=console` → خط OTP در `/var/log/directora/web.log` (با کد؛ در `APP_ENV=production` هرگز).
 
 Build با کاربر `directora` (`staging-redeploy.sh`). اگر git شکایت کرد: `git config --global --add safe.directory /opt/directora` (در `install-systemd.sh` برای user `directora` تنظیم می‌شود).

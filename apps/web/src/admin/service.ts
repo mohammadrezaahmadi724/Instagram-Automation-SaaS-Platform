@@ -3,6 +3,14 @@ import { getPrisma, type PrismaClient } from '@directora/db';
 import type { Prisma } from '@directora/db';
 import { loadSession } from '../auth/service';
 import { writeAudit } from './audit';
+import {
+  addSupportContactLog,
+  adjustUserSubscriptionDays,
+  exportAdminUsersCsv,
+  getAdminUserDetail,
+  listAdminUsersPaged,
+  setUserAcquisitionChannel,
+} from './users-directory';
 
 type Tx = Pick<PrismaClient, 'subscription'>;
 
@@ -92,18 +100,34 @@ export async function adminStats() {
   }
 }
 
-export async function listReceipts(status: string | null, page: number) {
+export async function listReceipts(input: {
+  status: string | null;
+  page: number;
+  kind?: 'SUBSCRIPTION' | 'SUPPORT' | null;
+  from?: Date | null;
+  to?: Date | null;
+}) {
   const client = db();
   if (!client) return null;
   const statusFilter: 'PENDING' | 'APPROVED' | 'REJECTED' | null =
-    status === 'PENDING' || status === 'APPROVED' || status === 'REJECTED' ? status : null;
-  const where = statusFilter ? { status: statusFilter } : {};
+    input.status === 'PENDING' || input.status === 'APPROVED' || input.status === 'REJECTED'
+      ? input.status
+      : null;
+  const where: Prisma.PaymentReceiptWhereInput = {};
+  if (statusFilter) where.status = statusFilter;
+  if (input.kind === 'SUBSCRIPTION' || input.kind === 'SUPPORT') where.kind = input.kind;
+  if (input.from || input.to) {
+    where.createdAt = {
+      ...(input.from ? { gte: input.from } : {}),
+      ...(input.to ? { lte: input.to } : {}),
+    };
+  }
   const take = 20;
   const [rows, total] = await Promise.all([
     client.paymentReceipt.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * take,
+      skip: (input.page - 1) * take,
       take,
       include: { plan: true, workspace: true },
     }),
@@ -111,7 +135,7 @@ export async function listReceipts(status: string | null, page: number) {
   ]);
   return {
     total,
-    page,
+    page: input.page,
     receipts: rows.map((row) => ({
       id: row.id,
       kind: row.kind,
@@ -391,170 +415,29 @@ export async function savePlan(actorUserId: string, id: string | null, body: unk
   return { ok: true as const, data: { id: plan.id } };
 }
 
-function userSearchWhere(query: string) {
-  if (!query) return {};
-  return {
-    OR: [
-      { displayName: { contains: query, mode: 'insensitive' as const } },
-      { phoneE164: { contains: query } },
-      { email: { contains: query, mode: 'insensitive' as const } },
-    ],
-  };
-}
-
-export type AdminUserSubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'NONE';
-
-function subscriptionFilterWhere(filter: AdminUserSubscriptionFilter | undefined): Prisma.UserWhereInput {
-  if (!filter || filter === 'ALL') return {};
-  const now = new Date();
-  const live = (status: 'ACTIVE' | 'TRIAL'): Prisma.UserWhereInput => ({
-    memberships: {
-      some: {
-        workspace: {
-          is: {
-            subscriptions: {
-              some: { status, endsAt: { gt: now } },
-            },
-          },
-        },
-      },
-    },
-  });
-  if (filter === 'ACTIVE') return live('ACTIVE');
-  if (filter === 'TRIAL') return live('TRIAL');
-  return {
-    NOT: {
-      memberships: {
-        some: {
-          workspace: {
-            is: {
-              subscriptions: {
-                some: { status: { in: ['ACTIVE', 'TRIAL'] }, endsAt: { gt: now } },
-              },
-            },
-          },
-        },
-      },
-    },
-  };
-}
-
-function usersListWhere(
-  query: string,
-  subscriptionFilter?: AdminUserSubscriptionFilter,
-): Prisma.UserWhereInput {
-  const parts: Prisma.UserWhereInput[] = [];
-  const search = userSearchWhere(query);
-  if (Object.keys(search).length > 0) parts.push(search);
-  const sub = subscriptionFilterWhere(subscriptionFilter);
-  if (Object.keys(sub).length > 0) parts.push(sub);
-  if (parts.length === 0) return {};
-  if (parts.length === 1) return parts[0] ?? {};
-  return { AND: parts };
-}
-
-type UserWithMemberships = {
-  id: string;
-  phoneE164: string | null;
-  email: string | null;
-  displayName: string | null;
-  adminInternalNote: string | null;
-  isActive: boolean;
-  isSuperAdmin: boolean;
-  memberships: {
-    workspace: {
-      id: string;
-      name: string;
-      subscriptions: {
-        status: string;
-        endsAt: Date;
-        plan: { nameFa: string };
-      }[];
-    };
-    role: string;
-  }[];
+export { type AdminUserSubscriptionFilter } from '@directora/core';
+export {
+  addSupportContactLog,
+  adjustUserSubscriptionDays,
+  exportAdminUsersCsv,
+  getAdminUserDetail,
+  setUserAcquisitionChannel,
 };
 
-function mapUserRows(users: UserWithMemberships[]) {
-  return users.map((user) => ({
-    id: user.id,
-    phoneE164: user.phoneE164,
-    email: user.email,
-    displayName: user.displayName,
-    adminInternalNote: user.adminInternalNote,
-    isActive: user.isActive,
-    isSuperAdmin: user.isSuperAdmin,
-    workspaces: user.memberships.map((item) => ({
-      id: item.workspace.id,
-      name: item.workspace.name,
-      role: item.role,
-      subscription: item.workspace.subscriptions[0]
-        ? {
-            status: item.workspace.subscriptions[0].status,
-            planName: item.workspace.subscriptions[0].plan.nameFa,
-            endsAt: item.workspace.subscriptions[0].endsAt.toISOString(),
-          }
-        : null,
-    })),
-  }));
-}
-
-export async function listUsersPaged(input: {
-  query: string;
-  page: number;
-  pageSize: number;
-  sort: 'createdAt' | 'displayName';
-  direction: 'asc' | 'desc';
-  subscriptionFilter?: AdminUserSubscriptionFilter;
-}) {
-  const client = db();
-  if (!client) return null;
-  const page = Math.max(1, input.page);
-  const pageSize = Math.min(50, Math.max(5, input.pageSize));
-  const where = usersListWhere(input.query, input.subscriptionFilter);
-  const [total, users] = await Promise.all([
-    client.user.count({ where }),
-    client.user.findMany({
-      where,
-      orderBy: { [input.sort]: input.direction },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-      include: {
-        memberships: {
-          include: {
-            workspace: {
-              include: {
-                subscriptions: { orderBy: { endsAt: 'desc' }, take: 1, include: { plan: true } },
-              },
-            },
-          },
-        },
-      },
-    }),
-  ]);
-  return { total, page, pageSize, users: mapUserRows(users) };
+export async function listUsersPaged(input: Parameters<typeof listAdminUsersPaged>[0]) {
+  return listAdminUsersPaged(input);
 }
 
 export async function listUsers(query: string) {
-  const client = db();
-  if (!client) return null;
-  const users = await client.user.findMany({
-    where: userSearchWhere(query),
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-    include: {
-      memberships: {
-        include: {
-          workspace: {
-            include: {
-              subscriptions: { orderBy: { endsAt: 'desc' }, take: 1, include: { plan: true } },
-            },
-          },
-        },
-      },
-    },
+  const result = await listAdminUsersPaged({
+    query,
+    page: 1,
+    pageSize: 50,
+    sort: 'createdAt',
+    direction: 'desc',
+    subscriptionFilter: 'ALL',
   });
-  return mapUserRows(users);
+  return result?.users ?? null;
 }
 
 export async function setUserActive(actorId: string, userId: string, isActive: boolean) {

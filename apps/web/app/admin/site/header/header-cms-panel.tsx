@@ -7,7 +7,13 @@ import { useState } from 'react';
 import { SiteCmsPreviewLink, SiteCmsPublishButton } from '../../../../src/admin/site-cms-actions';
 import { fetchCsrfToken } from '../../../../src/auth/client-auth';
 
-export function HeaderCmsPanel({ initial }: { initial: SiteHeaderContent }) {
+export function HeaderCmsPanel({
+  initial,
+  publishedHasSupportLink = true,
+}: {
+  initial: SiteHeaderContent;
+  publishedHasSupportLink?: boolean;
+}) {
   const router = useRouter();
   const [header, setHeader] = useState<SiteHeaderContent>(initial);
   const [pending, setPending] = useState(false);
@@ -49,6 +55,12 @@ export function HeaderCmsPanel({ initial }: { initial: SiteHeaderContent }) {
       <p className="text-sm text-muted">
         کلید تنظیمات: <code dir="ltr">site.header</code> — آیتم‌های غیرفعال یا خالی در سایت نمایش داده نمی‌شوند.
       </p>
+      {!publishedHasSupportLink ? (
+        <p className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-sm text-warning-foreground" role="status">
+          نسخهٔ <strong>منتشرشده</strong> هنوز لینک «حمایت» (<code dir="ltr">/support-us</code>) ندارد. پیش‌نویس را ذخیره و
+          انتشار دهید، یا seed/migration بک‌فیل را اجرا کنید.
+        </p>
+      ) : null}
 
       <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">آیتم‌های منو</h2>

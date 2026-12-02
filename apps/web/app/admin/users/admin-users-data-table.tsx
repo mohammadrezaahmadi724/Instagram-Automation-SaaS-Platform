@@ -20,7 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchCsrfToken } from '../../../src/auth/client-auth';
 
-type SubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'NONE';
+type SubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRED' | 'NONE';
 
 type UserRow = {
   id: string;
@@ -28,11 +28,13 @@ type UserRow = {
   email?: string | null;
   displayName: string | null;
   adminInternalNote: string | null;
+  acquisitionChannelLabel?: string;
+  instagramAccountCount?: number;
   isActive: boolean;
   workspaces: {
     id: string;
     name: string;
-    subscription: { status: string; planName: string } | null;
+    subscription: { status: string; planName: string; endsAt?: string } | null;
   }[];
 };
 
@@ -41,6 +43,12 @@ export function AdminUsersDataTable() {
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [subFilter, setSubFilter] = useState<SubscriptionFilter>('ALL');
+  const [channel, setChannel] = useState('');
+  const [endsFrom, setEndsFrom] = useState('');
+  const [endsTo, setEndsTo] = useState('');
+  const [igMin, setIgMin] = useState('');
+  const [planId, setPlanId] = useState('');
+  const [plans, setPlans] = useState<{ id: string; name: string }[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [rows, setRows] = useState<UserRow[]>([]);
@@ -65,6 +73,11 @@ export function AdminUsersDataTable() {
       direction: 'desc',
       sub: subFilter,
     });
+    if (channel) params.set('channel', channel);
+    if (endsFrom) params.set('endsFrom', endsFrom);
+    if (endsTo) params.set('endsTo', endsTo);
+    if (igMin) params.set('igMin', igMin);
+    if (planId) params.set('planId', planId);
     const response = await fetch(`/api/admin/users?${params.toString()}`);
     const body = (await response.json().catch(() => null)) as {
       users?: UserRow[];
@@ -78,13 +91,24 @@ export function AdminUsersDataTable() {
     setTotal(body.total ?? 0);
     setRows(body.users);
     setStatus(body.users.length === 0 ? 'empty' : 'ready');
-  }, [page, search, subFilter]);
+  }, [channel, endsFrom, endsTo, igMin, page, planId, search, subFilter]);
 
   useEffect(() => {
     queueMicrotask(() => {
       void load();
     });
   }, [load]);
+
+  useEffect(() => {
+    void fetch('/api/admin/plans')
+      .then((res) => res.json())
+      .then((body: { plans?: { id: string; name: string }[] }) => {
+        setPlans(body.plans ?? []);
+      })
+      .catch(() => {
+        setPlans([]);
+      });
+  }, []);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
 
@@ -162,6 +186,16 @@ export function AdminUsersDataTable() {
         },
       },
       {
+        id: 'acquisition',
+        header: 'جذب',
+        cell: ({ row }) => row.original.acquisitionChannelLabel ?? '—',
+      },
+      {
+        id: 'pages',
+        header: 'پیج',
+        cell: ({ row }) => toPersianDigits(String(row.original.instagramAccountCount ?? 0)),
+      },
+      {
         id: 'workspaces',
         header: 'فضاها',
         cell: ({ row }) => toPersianDigits(String(row.original.workspaces.length)),
@@ -199,6 +233,9 @@ export function AdminUsersDataTable() {
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" onClick={() => router.push(`/admin/users/${row.original.id}`)}>
+            جزئیات
+          </Button>
           {row.original.workspaces.length > 0 ? (
             <Button
               type="button"
@@ -273,8 +310,42 @@ export function AdminUsersDataTable() {
           <SelectItem value="ALL">همه</SelectItem>
           <SelectItem value="TRIAL">آزمایشی</SelectItem>
           <SelectItem value="ACTIVE">فعال</SelectItem>
+          <SelectItem value="EXPIRED">منقضی</SelectItem>
           <SelectItem value="NONE">بدون اشتراک زنده</SelectItem>
         </Select>
+        <Select
+          label="پلن"
+          value={planId || 'ALL'}
+          onValueChange={(v) => {
+            setPlanId(v === 'ALL' ? '' : v);
+            setPage(1);
+          }}
+        >
+          <SelectItem value="ALL">همه پلن‌ها</SelectItem>
+          {plans.map((plan) => (
+            <SelectItem key={plan.id} value={plan.id}>
+              {plan.name}
+            </SelectItem>
+          ))}
+        </Select>
+        <Select label="کانال جذب" value={channel || 'ALL'} onValueChange={(v) => setChannel(v === 'ALL' ? '' : v)}>
+          <SelectItem value="ALL">همه</SelectItem>
+          <SelectItem value="INSTAGRAM">اینستاگرام</SelectItem>
+          <SelectItem value="TELEGRAM">تلگرام</SelectItem>
+          <SelectItem value="OFFICE_PHONE">تلفن دفتر</SelectItem>
+          <SelectItem value="WEBSITE">سایت</SelectItem>
+          <SelectItem value="OTHER">سایر</SelectItem>
+        </Select>
+        <Input type="date" value={endsFrom} onChange={(e) => setEndsFrom(e.target.value)} aria-label="پایان از" />
+        <Input type="date" value={endsTo} onChange={(e) => setEndsTo(e.target.value)} aria-label="پایان تا" />
+        <Input
+          value={igMin}
+          onChange={(e) => setIgMin(e.target.value.replace(/\D/g, ''))}
+          aria-label="حداقل تعداد پیج"
+          placeholder="حداقل پیج"
+          dir="ltr"
+          className="w-28"
+        />
         <Button type="submit" variant="outline">
           جستجو
         </Button>
@@ -284,6 +355,12 @@ export function AdminUsersDataTable() {
           onClick={() => {
             const params = new URLSearchParams();
             if (search) params.set('q', search);
+            if (subFilter !== 'ALL') params.set('sub', subFilter);
+            if (channel) params.set('channel', channel);
+            if (endsFrom) params.set('endsFrom', endsFrom);
+            if (endsTo) params.set('endsTo', endsTo);
+            if (igMin) params.set('igMin', igMin);
+            if (planId) params.set('planId', planId);
             const url = `/api/admin/users/export?${params.toString()}`;
             const anchor = document.createElement('a');
             anchor.href = url;

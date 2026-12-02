@@ -7,7 +7,12 @@ export default async function AdminSiteHeaderPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="هدر و منوی سایت" description="کلید site.header — پیش‌نویس و انتشار جدا از site.home" />
-      <HeaderCmsPanel initial={data.draft} />
+      <HeaderCmsPanel
+        initial={data.draft}
+        publishedHasSupportLink={Boolean(
+          data.envelope.published?.navItems?.some((item) => item.href === '/support-us'),
+        )}
+      />
     </div>
   );
 }

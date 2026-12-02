@@ -12,6 +12,8 @@ import {
   FieldError,
   Input,
   Pagination,
+  Select,
+  SelectItem,
   Textarea,
   toast,
   type DataColumn,
@@ -35,9 +37,13 @@ type Receipt = {
 };
 
 type StatusFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
+type KindFilter = 'ALL' | 'SUBSCRIPTION' | 'SUPPORT';
 
 export function AdminReceiptsDataTable() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('PENDING');
+  const [kindFilter, setKindFilter] = useState<KindFilter>('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -55,6 +61,9 @@ export function AdminReceiptsDataTable() {
       page: String(page),
     });
     if (statusFilter !== 'ALL') params.set('status', statusFilter);
+    if (kindFilter !== 'ALL') params.set('kind', kindFilter);
+    if (fromDate) params.set('from', fromDate);
+    if (toDate) params.set('to', toDate);
     const response = await fetch(`/api/admin/receipts?${params.toString()}`);
     const body = (await response.json().catch(() => null)) as {
       receipts?: Receipt[];
@@ -77,7 +86,7 @@ export function AdminReceiptsDataTable() {
     setTotal(body.total ?? 0);
     setRows(filtered);
     setStatus(filtered.length === 0 ? 'empty' : 'ready');
-  }, [page, search, statusFilter]);
+  }, [fromDate, kindFilter, page, search, statusFilter, toDate]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -259,6 +268,13 @@ export function AdminReceiptsDataTable() {
             </Button>
           ))}
         </div>
+        <Select label="نوع فیش" value={kindFilter} onValueChange={(v) => { setKindFilter(v as KindFilter); setPage(1); }}>
+          <SelectItem value="ALL">همه</SelectItem>
+          <SelectItem value="SUBSCRIPTION">اشتراک</SelectItem>
+          <SelectItem value="SUPPORT">حمایت</SelectItem>
+        </Select>
+        <Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} aria-label="از تاریخ" />
+        <Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(1); }} aria-label="تا تاریخ" />
       </div>
       {status === 'empty' && rows.length === 0 && search === '' && statusFilter === 'PENDING' ? (
         <EmptyState

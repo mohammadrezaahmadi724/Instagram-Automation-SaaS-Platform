@@ -2,7 +2,8 @@ import { randomInt } from 'node:crypto';
 import { getPrisma } from '@directora/db';
 import { beforeAll, expect, test } from 'vitest';
 import { GET as listUsers } from '../app/api/admin/users/route';
-import { PATCH as patchUser } from '../app/api/admin/users/[id]/route';
+import { GET as getUser, PATCH as patchUser } from '../app/api/admin/users/[id]/route';
+import { POST as adjustSubscription } from '../app/api/admin/users/[id]/subscription-adjust/route';
 import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
@@ -82,4 +83,56 @@ test('admin can set internal note and filter trial users', async () => {
   expect(trialList.status).toBe(200);
   const body = (await trialList.json()) as { users: { id: string }[] };
   expect(body.users.some((row) => row.id === userId)).toBe(true);
+
+  const channelPatch = await patchUser(
+    new Request(`http://127.0.0.1:3000/api/admin/users/${userId}`, {
+      method: 'PATCH',
+      headers: {
+        cookie: `directora_session=${token}`,
+        host: '127.0.0.1:3000',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ acquisitionChannel: 'WEBSITE' }),
+    }),
+    { params: Promise.resolve({ id: userId }) },
+  );
+  expect(channelPatch.status).toBe(200);
+
+  const detail = await getUser(
+    new Request(`http://127.0.0.1:3000/api/admin/users/${userId}`, {
+      headers: { cookie: `directora_session=${token}`, host: '127.0.0.1:3000' },
+    }),
+    { params: Promise.resolve({ id: userId }) },
+  );
+  expect(detail.status).toBe(200);
+  const detailBody = (await detail.json()) as { user: { acquisitionChannel: string | null } };
+  expect(detailBody.user.acquisitionChannel).toBe('WEBSITE');
+
+  const membership = await db.membership.findFirstOrThrow({ where: { userId } });
+  const subBefore = await db.subscription.findFirst({
+    where: { workspaceId: membership.workspaceId },
+    orderBy: { endsAt: 'desc' },
+  });
+  if (!subBefore) throw new Error('subscription missing');
+  const endsBefore = subBefore.endsAt.getTime();
+  const adjust = await adjustSubscription(
+    new Request(`http://127.0.0.1:3000/api/admin/users/${userId}/subscription-adjust`, {
+      method: 'POST',
+      headers: {
+        cookie: `directora_session=${token}`,
+        host: '127.0.0.1:3000',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        workspaceId: membership.workspaceId,
+        daysDelta: 2,
+        reason: 'تست ادغام 08d',
+        confirmed: true,
+      }),
+    }),
+    { params: Promise.resolve({ id: userId }) },
+  );
+  expect(adjust.status).toBe(200);
+  const subAfter = await db.subscription.findUniqueOrThrow({ where: { id: subBefore.id } });
+  expect(subAfter.endsAt.getTime() - endsBefore).toBe(2 * 86_400_000);
 });
