@@ -120,6 +120,13 @@ enum PaymentReceiptStatus {
   @@map("payment_receipt_status")
 }
 
+enum PaymentReceiptKind {
+  SUBSCRIPTION
+  SUPPORT
+
+  @@map("payment_receipt_kind")
+}
+
 enum AuthTokenPurpose {
   EMAIL_VERIFY
   PASSWORD_RESET
@@ -514,31 +521,36 @@ model Subscription {
 }
 
 model PaymentReceipt {
-  id               String               @id @default(uuid(7)) @db.Uuid
-  workspaceId      String               @map("workspace_id") @db.Uuid
-  subscriptionId   String?              @map("subscription_id") @db.Uuid
-  planId           String               @map("plan_id") @db.Uuid
-  method           PaymentMethod
-  amountRial       BigInt               @map("amount_rial")
-  referenceCode    String               @map("reference_code")
-  payerCardLast4   String?              @map("payer_card_last4")
-  note             String?
-  promoCode        String?              @map("promo_code")
-  prorateCreditRial BigInt              @default(0) @map("prorate_credit_rial")
-  receiptImageUrl  String?              @map("receipt_image_url")
-  status           PaymentReceiptStatus @default(PENDING)
-  submittedByUserId String?             @map("submitted_by_user_id") @db.Uuid
-  reviewedByUserId String?              @map("reviewed_by_user_id") @db.Uuid
-  reviewNote       String?              @map("review_note")
-  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  reviewedAt       DateTime?            @map("reviewed_at") @db.Timestamptz(3)
-  workspace        Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
-  subscription     Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
-  plan             Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
-  reviewedBy       User?                @relation("ReceiptReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
-  submittedBy      User?                @relation("ReceiptSubmitter", fields: [submittedByUserId], references: [id], onDelete: Restrict)
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  kind                PaymentReceiptKind   @default(SUBSCRIPTION) @map("kind")
+  workspaceId         String?              @map("workspace_id") @db.Uuid
+  subscriptionId      String?              @map("subscription_id") @db.Uuid
+  planId              String?              @map("plan_id") @db.Uuid
+  method              PaymentMethod
+  amountRial          BigInt               @map("amount_rial")
+  referenceCode       String               @map("reference_code")
+  payerCardLast4      String?              @map("payer_card_last4")
+  note                String?
+  promoCode           String?              @map("promo_code")
+  prorateCreditRial   BigInt               @default(0) @map("prorate_credit_rial")
+  receiptImageUrl     String?              @map("receipt_image_url")
+  paidAt              DateTime?            @map("paid_at") @db.Timestamptz(3)
+  supporterDisplayName String?             @map("supporter_display_name")
+  supporterAnonymous  Boolean              @default(false) @map("supporter_anonymous")
+  status              PaymentReceiptStatus @default(PENDING)
+  submittedByUserId   String?              @map("submitted_by_user_id") @db.Uuid
+  reviewedByUserId    String?              @map("reviewed_by_user_id") @db.Uuid
+  reviewNote          String?              @map("review_note")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  reviewedAt          DateTime?            @map("reviewed_at") @db.Timestamptz(3)
+  workspace           Workspace?           @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  subscription        Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  plan                Plan?                @relation(fields: [planId], references: [id], onDelete: Restrict)
+  reviewedBy          User?                @relation("ReceiptReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  submittedBy         User?                @relation("ReceiptSubmitter", fields: [submittedByUserId], references: [id], onDelete: Restrict)
 
   @@index([workspaceId])
+  @@index([kind, status])
   @@map("payment_receipts")
 }
 

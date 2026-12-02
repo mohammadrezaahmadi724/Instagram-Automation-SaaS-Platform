@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | **08a** پیامک/ایمیل | پکیج `@directora/messaging`، درگاه DB رمزشده، پنل `/admin/messaging/sms` و `email`، تست ادمین، OTP از `dispatchOtp`، SMTP adapter | **08a این نوبت:** آداپتور **IPPanel**، env SMTP Gmail، برچسب دکمه‌های تست | `packages/messaging/*`، `apps/web/src/messaging/*`، `apps/web/app/admin/messaging/*` |
 | **08b** هدر/صفحهٔ اصلی | CMS `site.home` + **`site.header`**، پیش‌نویس/انتشار، پیش‌نمایش `/?cms_preview=1`، پنل‌های `/admin/site/home` و `/admin/site/header` | — (این نوبت) | `marketing-header.ts`, `site-cms-envelope.ts`, `shell.tsx` |
-| **08c** حمایت از سازنده | — | مسیر `/support-us`، مدل پرداخت حمایت، آپلود رسید، لیست ادمین | — |
+| **08c** حمایت از سازنده | `/support-us`، `PaymentReceipt.kind=SUPPORT`، تنظیم `payment.support`، ادغام `/admin/receipts` | — (این نوبت) | `support/*`, `app/support-us/*` |
 | **08d** کاربران/مشترکین | `/admin/users` جستجو، export CSV، یادداشت داخلی (ADR-021)، `/admin/receipts`، کیف ADR-022 | فیلتر پلن/انقضا/تعداد پیج؛ **تغییر روز اشتراک** با audit؛ کانال جذب؛ تاریخچهٔ پشتیبانی؛ فیش حمایت یکجا | `admin/users/*`, `admin/receipts/*` |
 | **08e** سئو | metadata صفحهٔ اصلی، JSON-LD FAQ در `home-json-ld.tsx` | وبلاگ CMS، `sitemap.xml`/`robots.txt`، `metadataBase` ثابت production، لندینگ هر قابلیت | `app/page.tsx` |
 | **08f** امنیت حساب | OTP پیامکی، رمز ایمیل، نشست سرور | **TOTP** اجباری ادمین؛ **Google OAuth** | `auth/*` |
@@ -86,12 +86,13 @@
 - `site.home` — پیش‌نویس/انتشار، `sectionOrder`، `imageUrl` per section، `/?cms_preview=1` برای Super Admin
 - اسکرین‌شات: `docs/screenshots/08b-after/`
 
-### پیشنهاد پیاده‌سازی
+### معماری نهایی (هم‌راستا با تصمیم)
 
-- گسترش JSON `site.home` یا جدول `SiteNavItem` — **ترجیح گسترش CMS موجود** (ADR لازم اگر schema جدا)
-- API: همان `PATCH /api/admin/site/home` با نسخه‌بندی `publishedAt` / `draft`
-- UI: تب «ناوبری» در `/admin/site/home`؛ پیش‌نمایش `?preview=draft&token=`
-- تست: integration ذخیره/بارگذاری؛ e2e لینک هدر از CMS
+- کلید جدا **`site.header`** در `SystemSetting` با envelope `draft` / `published` (مشابه `site.home`)
+- API: `GET/PATCH /api/admin/site/header` و `POST /api/admin/site/header/publish`
+- UI: پنل `/admin/site/header` (نه تب داخل home)
+- پیش‌نمایش: `/?cms_preview=1` برای Super Admin
+- تست: `site-header.integration.test.ts`، e2e `08b-capture-site-cms`
 
 ### ریسک
 
@@ -101,7 +102,15 @@
 
 ## 08c — صفحهٔ `/support-us`
 
-### نیست (جدید)
+### پیاده‌سازی ۰۸c (این نوبت)
+
+- عمومی: `/support-us` + `/support-us/thanks`؛ فقط کارت‌به‌کارت (بدون ادعای درگاه آنلاین)
+- تنظیمات: `payment.support` در `/admin/settings` (کارت، مبالغ پیشنهادی، مبلغ دلخواه)
+- `POST /api/support/contributions` (multipart، rate limit Redis، آپلود رسید محلی تا ADR-010)
+- `PaymentReceipt` با `kind=SUPPORT`؛ تأیید/رد در `/admin/receipts` کنار اشتراک
+- اسکرین‌شات: `docs/screenshots/08c-after/`
+
+### نیست (قبل از 08c)
 
 ### تصمیم محصول (تأیید مالک)
 

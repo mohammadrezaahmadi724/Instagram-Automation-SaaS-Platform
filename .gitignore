@@ -23,6 +23,9 @@ __pycache__/
 *.pyc
 .pnpm-store/
 
+# Local uploads (support receipts until ADR-010)
+.data/
+
 # Build & output
 dist/
 build/

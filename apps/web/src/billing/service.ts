@@ -77,7 +77,7 @@ export async function billingOverview(token: string) {
       })),
       receipts: receipts.map((receipt) => ({
         id: receipt.id,
-        planName: receipt.plan.nameFa,
+        planName: receipt.plan?.nameFa ?? '—',
         amountRial: receipt.amountRial.toString(),
         referenceCode: receipt.referenceCode,
         payerCardLast4: receipt.payerCardLast4,

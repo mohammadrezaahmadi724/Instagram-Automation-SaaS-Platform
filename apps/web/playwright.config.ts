@@ -14,13 +14,17 @@ const argv = process.argv.join(' ');
 const parityCaptureOnly = argv.includes('07-capture-parity');
 const homeCaptureOnly = /07f-capture-home/.test(argv);
 const siteCmsCaptureOnly = /08b-capture-site-cms/.test(argv);
+const supportCaptureOnly = /08c-capture-support/.test(argv);
 if (homeCaptureOnly && !process.env.CAPTURE_07F_BEFORE) {
   process.env.CAPTURE_07F_AFTER = '1';
 }
 if (siteCmsCaptureOnly && !process.env.CAPTURE_08B_BEFORE) {
   process.env.CAPTURE_08B_AFTER = '1';
 }
-if (!parityCaptureOnly && !homeCaptureOnly && !siteCmsCaptureOnly) {
+if (supportCaptureOnly && !process.env.CAPTURE_08C_BEFORE) {
+  process.env.CAPTURE_08C_AFTER = '1';
+}
+if (!parityCaptureOnly && !homeCaptureOnly && !siteCmsCaptureOnly && !supportCaptureOnly) {
   delete process.env.CAPTURE_07F_BEFORE;
   delete process.env.CAPTURE_07F_AFTER;
   delete process.env.CAPTURE_07_BEFORE;
@@ -32,6 +36,7 @@ export default defineConfig({
   metadata: {
     capture07f: homeCaptureOnly ? 'after' : process.env.CAPTURE_07F_BEFORE ? 'before' : process.env.CAPTURE_07F_AFTER ? 'after' : '',
     capture08b: siteCmsCaptureOnly ? 'after' : process.env.CAPTURE_08B_BEFORE ? 'before' : process.env.CAPTURE_08B_AFTER ? 'after' : '',
+    capture08c: supportCaptureOnly ? 'after' : process.env.CAPTURE_08C_BEFORE ? 'before' : process.env.CAPTURE_08C_AFTER ? 'after' : '',
   },
   testDir: './e2e',
   fullyParallel: false,

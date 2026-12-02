@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type Receipt = {
   id: string;
+  kind: 'SUBSCRIPTION' | 'SUPPORT';
   workspaceName: string;
   planName: string;
   amountRial: string;
@@ -28,6 +29,9 @@ type Receipt = {
   note: string | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   reviewNote: string | null;
+  supporterDisplayName: string | null;
+  supporterAnonymous: boolean;
+  hasReceiptImage: boolean;
 };
 
 type StatusFilter = 'PENDING' | 'APPROVED' | 'REJECTED' | 'ALL';
@@ -118,8 +122,22 @@ export function AdminReceiptsDataTable() {
 
   const columns = useMemo<DataColumn<Receipt>[]>(
     () => [
+      {
+        id: 'kind',
+        header: 'نوع',
+        cell: ({ row }) => (row.original.kind === 'SUPPORT' ? 'حمایت' : 'اشتراک'),
+      },
       { accessorKey: 'workspaceName', header: 'فضا' },
-      { accessorKey: 'planName', header: 'پلن' },
+      {
+        id: 'planOrSupporter',
+        header: 'پلن / حمایت‌کننده',
+        cell: ({ row }) =>
+          row.original.kind === 'SUPPORT'
+            ? row.original.supporterAnonymous
+              ? 'ناشناس'
+              : row.original.supporterDisplayName || '—'
+            : row.original.planName,
+      },
       {
         id: 'amount',
         header: 'مبلغ',
@@ -155,6 +173,23 @@ export function AdminReceiptsDataTable() {
                 : 'رد'}
           </Badge>
         ),
+      },
+      {
+        id: 'receiptImage',
+        header: 'رسید',
+        cell: ({ row }) =>
+          row.original.hasReceiptImage ? (
+            <a
+              className="text-link"
+              href={`/api/admin/receipts/${row.original.id}/image`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              تصویر
+            </a>
+          ) : (
+            <span className="text-muted">—</span>
+          ),
       },
       {
         id: 'actions',

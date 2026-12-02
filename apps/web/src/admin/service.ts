@@ -114,8 +114,9 @@ export async function listReceipts(status: string | null, page: number) {
     page,
     receipts: rows.map((row) => ({
       id: row.id,
-      workspaceName: row.workspace.name,
-      planName: row.plan.nameFa,
+      kind: row.kind,
+      workspaceName: row.workspace?.name ?? '—',
+      planName: row.kind === 'SUPPORT' ? 'حمایت' : (row.plan?.nameFa ?? '—'),
       planId: row.planId,
       amountRial: row.amountRial.toString(),
       referenceCode: row.referenceCode,
@@ -123,6 +124,10 @@ export async function listReceipts(status: string | null, page: number) {
       note: row.note,
       status: row.status,
       reviewNote: row.reviewNote,
+      supporterDisplayName: row.supporterDisplayName,
+      supporterAnonymous: row.supporterAnonymous,
+      paidAt: row.paidAt?.toISOString() ?? null,
+      hasReceiptImage: Boolean(row.receiptImageUrl),
       createdAt: row.createdAt.toISOString(),
     })),
   };
@@ -138,6 +143,23 @@ export async function approveReceipt(id: string, reviewerId: string) {
         include: { plan: true, workspace: true, submittedBy: true },
       });
       if (!receipt || receipt.status !== 'PENDING') throw new Error('not-pending');
+      if (receipt.kind === 'SUPPORT') {
+        const updated = await tx.paymentReceipt.updateMany({
+          where: { id, status: 'PENDING', kind: 'SUPPORT' },
+          data: {
+            status: 'APPROVED',
+            reviewedByUserId: reviewerId,
+            reviewedAt: new Date(),
+          },
+        });
+        if (updated.count !== 1) throw new Error('not-pending');
+        return {
+          endsAt: null as string | null,
+          receipt,
+          planName: 'حمایت',
+        };
+      }
+      if (!receipt.workspaceId || !receipt.planId || !receipt.plan) throw new Error('invalid-subscription');
       const subscription = await applyPlan(
         tx as Tx,
         receipt.workspaceId,
@@ -168,19 +190,19 @@ export async function approveReceipt(id: string, reviewerId: string) {
       targetId: id,
     });
     const email = result.receipt.submittedBy?.email;
-    if (email) {
+    if (email && result.receipt.kind === 'SUBSCRIPTION' && result.endsAt) {
       const { emitNotification } = await import('../notifications/emit-notification');
       const payload = {
         eventKey: 'billing.receipt_approved',
         toEmail: email,
-        workspaceId: result.receipt.workspaceId,
         dedupeKey: `billing.receipt_approved:${id}`,
         vars: {
-          workspaceName: result.receipt.workspace.name,
+          workspaceName: result.receipt.workspace?.name ?? '',
           planName: result.planName,
           endsAtFa: formatJalali(new Date(result.endsAt)),
           referenceCode: result.receipt.referenceCode,
         },
+        ...(result.receipt.workspaceId ? { workspaceId: result.receipt.workspaceId } : {}),
       };
       if (result.receipt.submittedByUserId) {
         await emitNotification({ ...payload, userId: result.receipt.submittedByUserId });
@@ -580,7 +602,7 @@ export async function readSettings() {
   const client = db();
   if (!client) return null;
   const rows = await client.systemSetting.findMany({
-    where: { key: { in: ['billing.card_to_card', 'support.contact', 'site.notice'] } },
+    where: { key: { in: ['billing.card_to_card', 'payment.support', 'support.contact', 'site.notice'] } },
   });
   return Object.fromEntries(rows.map((row) => [row.key, row.valueJson]));
 }

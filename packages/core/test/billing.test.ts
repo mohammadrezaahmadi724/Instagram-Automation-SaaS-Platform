@@ -40,6 +40,7 @@ describe('admin access and settings', () => {
 
   it('rejects unknown and secret-like setting keys', () => {
     expect(settingKeyError('billing.card_to_card')).toBeNull();
+    expect(settingKeyError('payment.support')).toBeNull();
     expect(settingKeyError('site.notice')).toBeNull();
     expect(settingKeyError('custom.flag')).toBeTruthy();
     expect(settingKeyError('api_token')).toBeTruthy();

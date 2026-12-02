@@ -78,6 +78,20 @@ const settings = [
     key: 'support.contact',
     valueJson: { telegram: '', whatsapp: '', phone: '', email: '' },
   },
+  {
+    key: 'payment.support',
+    valueJson: {
+      enabled: true,
+      cardNumber: '',
+      accountHolderName: 'نام صاحب کارت را در /admin/settings وارد کنید',
+      suggestedAmountsRial: ['500000', '1000000', '3000000'],
+      customAmountEnabled: true,
+      minAmountRial: '100000',
+      maxAmountRial: '50000000',
+      pageTitle: 'حمایت از توسعهٔ دایرکتورا',
+      pageIntro: 'پرداخت فقط کارت‌به‌کارت است؛ درگاه آنلاین در این صفحه وجود ندارد.',
+    },
+  },
 ];
 
 const help = [

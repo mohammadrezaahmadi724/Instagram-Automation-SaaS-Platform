@@ -23,6 +23,13 @@ export type {
 export { nextSubscriptionWindow } from './subscription-window.js';
 export { amountFromPlan, normalizeReceiptFields, pendingReceiptLimitError } from './receipt.js';
 export {
+  normalizeSupportAmountRial,
+  normalizeSupportPaidAt,
+  normalizeSupporterIdentity,
+  parseSupportPaymentSettings,
+  type SupportPaymentSettings,
+} from './support-payment.js';
+export {
   applyPercentDiscount,
   checkoutAmountRial,
   prorateCreditRial,

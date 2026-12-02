@@ -42,7 +42,7 @@ export async function walletOverview(workspaceId: string) {
     })),
     approvedReceipts: receipts.map((row) => ({
       id: row.id,
-      planName: row.plan.nameFa,
+      planName: row.plan?.nameFa ?? (row.kind === 'SUPPORT' ? 'حمایت' : '—'),
       amountRial: row.amountRial.toString(),
       referenceCode: row.referenceCode,
       createdAt: row.createdAt.toISOString(),

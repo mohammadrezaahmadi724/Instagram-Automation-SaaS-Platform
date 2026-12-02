@@ -1,5 +1,6 @@
 const allowed = new Set([
   'billing.card_to_card',
+  'payment.support',
   'support.contact',
   'site.notice',
   'auth.methods',

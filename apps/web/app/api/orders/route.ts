@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   return Response.json({
     orders: orders.map((row) => ({
       id: row.id,
-      planName: row.plan.nameFa,
+      planName: row.plan?.nameFa ?? (row.kind === 'SUPPORT' ? 'حمایت' : '—'),
       amountRial: row.amountRial.toString(),
       referenceCode: row.referenceCode,
       status: row.status,
