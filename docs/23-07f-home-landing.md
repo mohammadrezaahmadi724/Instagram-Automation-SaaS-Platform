@@ -55,16 +55,26 @@ pnpm --filter @directora/web exec playwright test e2e/07f-capture-home.spec.ts
 | 6 | برچسب نمونه روی آمار hero | انجام شد |
 | 7 | Lighthouse موبایل ≥۹۰ | انجام شد |
 
-## Lighthouse (موبایل، production از `e2e-server` — ۲۰۲۵-۱۲-۰۲)
+## Lighthouse (موبایل، production از `e2e-server` — ۲۰۲۵-۱۲-۰۳)
 
 | دسته | نمره |
 | --- | --- |
 | Performance | **۱۰۰** |
-| Accessibility | ۹۶ |
+| Accessibility | **۱۰۰** |
 | Best practices | ۹۶ |
 | SEO | ۹۲ |
 
-هدف پرامت Performance ≥ ۹۰: **برآورده شد** (`home-below-fold`، کاهش blur موبایل، شناور client).
+هدف پرامت Performance ≥ ۹۰: **برآورده شد**. کلاس `content-visibility` / `home-below-fold` حذف شد (علت مستطیل آبی خالی در fullPage و ریسک رندر دیرهنگام). اسکرین‌شات: `primeFullPagePaint` + assert متن در `#features`.
+
+## علت فاصلهٔ خالی / آبی بدون کارت (eaec3ea و قبل)
+
+| علت | اثر | وضعیت |
+| --- | --- | --- |
+| `content-visibility: auto` روی بخش‌های زیر fold | در fullPage Playwright پس‌زمینهٔ بخش (مثلاً `#features`) رسم می‌شود ولی **فرزندان رندر نمی‌شوند**؛ `contain-intrinsic-size: auto 32rem` فاصلهٔ عمودی بزرگ می‌گذارد | **حذف شد** |
+| عدم اسکرول قبل از screenshot | بخش‌های دور از viewport در capture قدیمی ممکن بود خالی بمانند | **primeFullPagePaint** در `07f-capture-home.spec.ts` |
+| انیمیشن ورود opacity | در marketing جستجو نشد؛ تنها `hover:opacity-90` | **غیرمرتبط** |
+
+**کاربر واقعی:** با اسکرول به `#features` شش کارت و عنوان «شش قابلیت اصلی در یک پنل» دیده می‌شود (تأیید مرورگر و assertion capture).
 
 ## قبل/بعد (خلاصه)
 

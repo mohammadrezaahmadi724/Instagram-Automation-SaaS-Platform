@@ -40,7 +40,7 @@ function SectionBlock({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`home-below-fold scroll-mt-28 px-4 py-12 md:py-16 ${className ?? ''}`}>
+    <section id={id} className={`scroll-mt-28 px-4 py-12 md:py-16 ${className ?? ''}`}>
       <div className="mx-auto w-full max-w-6xl">{children}</div>
     </section>
   );

@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- فاز 07f: حذف `content-visibility` / `home-below-fold` از لندینگ؛ اسکرول `primeFullPagePaint` و assert `#features` در capture؛ اسکرین‌شات‌های `07f-after` به‌روز.
+
 ### Added
 
 - فاز 07f: اصلاح ناوبری موبایل، فوتر پیش‌فرض غنی، mockup بخش‌ها، تعرفه و Lighthouse موبایل ≥۹۰.

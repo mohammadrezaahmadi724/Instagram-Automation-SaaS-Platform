@@ -23,12 +23,29 @@ async function setTheme(page: import('@playwright/test').Page, theme: 'light' | 
   await page.waitForTimeout(200);
 }
 
+/** اسکرول تدریجی تا رندر همهٔ بخش‌ها قبل از fullPage (جلوگیری از بلوک‌های خالی). */
+async function primeFullPagePaint(page: import('@playwright/test').Page) {
+  await page.evaluate(async () => {
+    const step = Math.max(200, Math.floor(window.innerHeight * 0.85));
+    const max = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    for (let y = 0; y <= max; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    window.scrollTo(0, 0);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
+}
+
 async function capture(page: import('@playwright/test').Page, theme: 'light' | 'dark', size: (typeof sizes)[number]) {
   await page.setViewportSize({ width: size.width, height: size.height });
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await setTheme(page, theme);
   await expect(page.locator('#hero')).toBeVisible();
+  await primeFullPagePaint(page);
+  await page.locator('#features').scrollIntoViewIfNeeded();
+  await expect(page.locator('#features')).toContainText('پاسخ خودکار هوشمند');
   await page.screenshot({
     path: path.join(outDir, `home-${size.name}-${theme}.png`),
     fullPage: true,
