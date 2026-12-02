@@ -53,6 +53,21 @@ export {
   type HomeSectionOverride,
   type HomeSectionView,
 } from './marketing-home.js';
+export {
+  resolveExtraCtas,
+  resolveHeaderNavItems,
+  resolveLoginCta,
+  type ResolvedHeaderNavLink,
+  type SiteHeaderContent,
+  type SiteHeaderExtraCta,
+  type SiteHeaderLoginCta,
+  type SiteHeaderNavItem,
+} from './marketing-header.js';
+export {
+  pickCmsForRender,
+  unwrapLegacyCmsDocument,
+  type SiteCmsEnvelope,
+} from './site-cms-envelope.js';
 export type { JalaliStyle } from './format/date.js';
 export type { ProductQueueName } from './queues.js';
 export { countSmsParts, detectSmsEncoding, validateMarketingSmsBody, type SmsPartCount } from './sms-length.js';

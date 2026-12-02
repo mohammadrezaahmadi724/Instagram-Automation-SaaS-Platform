@@ -82,6 +82,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/login',
     imageAlt: 'نمای شماتیک تبدیل کامنت به پیام خصوصی در دایرکتورا',
     mediaUrl: null,
+    imageUrl: null,
     variant: 'brand',
   },
   pain_points: {
@@ -95,6 +96,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
   how_it_works: {
@@ -108,6 +110,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/login',
     imageAlt: 'فریم نمایشی مراحل راه‌اندازی',
     mediaUrl: null,
+    imageUrl: null,
     variant: 'accent',
   },
   why_us: {
@@ -121,6 +124,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: 'نمای پنل دایرکتورا',
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
   features: {
@@ -134,6 +138,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/login',
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'brand',
   },
   consult_cta: {
@@ -147,6 +152,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/contact',
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'dark',
   },
   activation_steps: {
@@ -160,6 +166,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
   trial_card: {
@@ -173,6 +180,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/login',
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'accent',
   },
   pricing: {
@@ -186,6 +194,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
   for_whom: {
@@ -204,6 +213,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
   iran_business: {
@@ -217,6 +227,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: null,
     imageAlt: 'نقشهٔ stylized ایران',
     mediaUrl: null,
+    imageUrl: null,
     variant: 'dark',
   },
   faq: {
@@ -230,6 +241,7 @@ export const HOME_SECTION_DEFAULTS: Record<HomeSectionId, HomeSectionView> = {
     ctaHref: '/contact',
     imageAlt: null,
     mediaUrl: null,
+    imageUrl: null,
     variant: 'default',
   },
 };

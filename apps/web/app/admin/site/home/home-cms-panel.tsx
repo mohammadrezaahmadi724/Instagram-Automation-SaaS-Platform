@@ -4,6 +4,7 @@ import { homeSectionIds, type HomeCmsDocument, type HomeCmsLink, type HomeSectio
 import { Button, Input, Label, Switch, Textarea, toast } from '@directora/ui';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { SiteCmsPreviewLink, SiteCmsPublishButton } from '../../../../src/admin/site-cms-actions';
 import { fetchCsrfToken } from '../../../../src/auth/client-auth';
 
 const labels: Record<HomeSectionId, string> = {
@@ -114,7 +115,7 @@ export function HomeCmsPanel({ initial }: { initial: HomeCmsDocument | null }) {
       toast.error('ذخیره CMS ممکن نشد');
       return;
     }
-    toast.success('محتوای صفحه اصلی ذخیره شد');
+    toast.success('پیش‌نویس صفحهٔ اصلی ذخیره شد');
     router.refresh();
   }
 
@@ -125,8 +126,25 @@ export function HomeCmsPanel({ initial }: { initial: HomeCmsDocument | null }) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted">
-        بلوک‌های خالی خودکار مخفی می‌شوند. تعرفه فقط از پلن‌های فعال DB است.
+        کلید <code dir="ltr">site.home</code> — بلوک‌های خالی مخفی می‌شوند. تعرفه از پلن‌های DB است.
       </p>
+      <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface-sunken/40 p-4">
+        <Label htmlFor="section-order">ترتیب بخش‌ها (شناسه با کاما)</Label>
+        <Input
+          id="section-order"
+          dir="ltr"
+          value={(cms.sectionOrder ?? homeSectionIds).join(',')}
+          onChange={(e) =>
+            setCms({
+              ...cms,
+              sectionOrder: e.target.value
+                .split(',')
+                .map((part) => part.trim())
+                .filter((part): part is HomeSectionId => homeSectionIds.includes(part as HomeSectionId)),
+            })
+          }
+        />
+      </section>
 
       <section className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">نوار پرومو</h2>
@@ -334,6 +352,14 @@ export function HomeCmsPanel({ initial }: { initial: HomeCmsDocument | null }) {
               </div>
             ) : null}
             <div className="flex flex-col gap-1">
+              <Label htmlFor={`${id}-image`}>آدرس تصویر</Label>
+              <Input
+                id={`${id}-image`}
+                value={section?.imageUrl ?? ''}
+                onChange={(e) => patchSection(id, 'imageUrl', e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
               <Label htmlFor={`${id}-bullets`}>گلوله‌ها (هر خط یک مورد)</Label>
               <Textarea
                 id={`${id}-bullets`}
@@ -354,9 +380,21 @@ export function HomeCmsPanel({ initial }: { initial: HomeCmsDocument | null }) {
         );
       })}
 
-      <Button disabled={pending} onClick={save}>
-        {pending ? 'در حال ذخیره…' : 'ذخیره صفحه اصلی'}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={pending} onClick={save}>
+          {pending ? 'در حال ذخیره…' : 'ذخیره پیش‌نویس'}
+        </Button>
+        <SiteCmsPublishButton
+          publishUrl="/api/admin/site/home/publish"
+          pending={pending}
+          setPending={setPending}
+          onPublished={() => {
+            toast.success('صفحهٔ اصلی منتشر شد');
+            router.refresh();
+          }}
+        />
+        <SiteCmsPreviewLink />
+      </div>
     </div>
   );
 }

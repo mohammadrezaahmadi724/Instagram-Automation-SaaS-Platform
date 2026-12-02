@@ -31,6 +31,7 @@ const sectionOverrideSchema = z.object({
   ctaHref: z.string().max(200).optional(),
   imageAlt: z.string().max(120).optional(),
   mediaUrl: z.string().max(500).optional(),
+  imageUrl: z.string().max(500).optional(),
 });
 
 export const homeCmsSchema = z.object({
@@ -70,6 +71,14 @@ export const homeCmsSchema = z.object({
     })
     .optional(),
   sections: z.record(sectionIdEnum, sectionOverrideSchema).optional(),
+  sectionOrder: z.array(sectionIdEnum).max(homeSectionIds.length).optional(),
+});
+
+const homeCmsContentSchema = homeCmsSchema;
+
+export const homeCmsEnvelopeSchema = z.object({
+  draft: homeCmsContentSchema.nullable().optional(),
+  published: homeCmsContentSchema.nullable().optional(),
 });
 
 export function parseHomeCms(value: unknown): HomeCmsDocument | null {

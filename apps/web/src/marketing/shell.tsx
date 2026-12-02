@@ -5,7 +5,11 @@ import {
   hasRichFooter,
   isPromoVisible,
   jalaliYear,
+  resolveExtraCtas,
+  resolveHeaderNavItems,
+  resolveLoginCta,
   type HomeCmsDocument,
+  type SiteHeaderContent,
 } from '@directora/core';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,6 +18,7 @@ import type { ReactNode } from 'react';
 import { mergeHomeFooter } from './home-footer-defaults';
 import { HomeMobileMenu } from './home-mobile-menu';
 import { HOME_PUBLIC_NAV_LINKS } from './home-nav-links';
+import { DEFAULT_SITE_HEADER, mergeSiteHeader } from './header-defaults';
 
 export function BrandMark() {
   const logo = path.join(process.cwd(), 'public', 'brand', 'directora-logo.png');
@@ -147,16 +152,42 @@ function FooterColumn({ title, links }: { title: string; links: { label: string;
   );
 }
 
+function resolveMarketingHeader(
+  siteHeader: SiteHeaderContent | null | undefined,
+  loggedIn: boolean,
+) {
+  const header = mergeSiteHeader(siteHeader ?? DEFAULT_SITE_HEADER);
+  const desktopNav = resolveHeaderNavItems(header, { mobile: false });
+  const mobileNav = resolveHeaderNavItems(header, { mobile: true });
+  const loginDesktop = resolveLoginCta(header, loggedIn, { mobile: false });
+  const loginMobile = resolveLoginCta(header, loggedIn, { mobile: true });
+  const extraDesktop = resolveExtraCtas(header, { mobile: false });
+  const navLinks =
+    desktopNav.length > 0
+      ? desktopNav
+      : HOME_PUBLIC_NAV_LINKS.map((link) => ({ href: link.href, label: link.label }));
+  const mobileLinks =
+    mobileNav.length > 0
+      ? mobileNav
+      : HOME_PUBLIC_NAV_LINKS.map((link) => ({ href: link.href, label: link.label }));
+  return { navLinks, mobileLinks, loginDesktop, loginMobile, extraDesktop };
+}
+
 export function MarketingShell({
   loggedIn,
   children,
   homeCms,
+  siteHeader,
+  previewBanner,
 }: {
   loggedIn: boolean;
   children: ReactNode;
   homeCms?: HomeCmsDocument | null;
+  siteHeader?: SiteHeaderContent | null;
+  previewBanner?: boolean;
 }) {
   const onHome = homeCms !== undefined;
+  const header = onHome ? resolveMarketingHeader(siteHeader, loggedIn) : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -166,27 +197,32 @@ export function MarketingShell({
       >
         پرش به محتوا
       </a>
+      {previewBanner ? (
+        <div className="bg-warning/15 px-4 py-2 text-center text-sm font-semibold text-warning-foreground">
+          حالت پیش‌نمایش — پیش‌نویس CMS (فقط برای مدیر)
+        </div>
+      ) : null}
       {onHome ? <HomePromoBar cms={homeCms ?? null} /> : null}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
           <Link href="/" aria-label="دایرکتورا" className="shrink-0">
             <BrandMark />
           </Link>
-          {onHome ? (
+          {onHome && header ? (
             <HomeMobileMenu
-              links={HOME_PUBLIC_NAV_LINKS}
-              loginHref={loggedIn ? '/app' : '/login'}
-              loginLabel={loggedIn ? 'پنل' : 'ورود'}
+              links={header.mobileLinks}
+              loginHref={header.loginMobile?.href ?? (loggedIn ? '/app' : '/login')}
+              loginLabel={header.loginMobile?.label ?? (loggedIn ? 'پنل' : 'ورود')}
             />
           ) : null}
           <nav className="hidden items-center gap-3 text-sm md:flex">
-            {onHome ? (
-              HOME_PUBLIC_NAV_LINKS.map((link) => (
+            {onHome && header ? (
+              header.navLinks.map((link) => (
                 <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center">
                   {link.label}
                 </Link>
               ))
-            ) : (
+            ) : !onHome ? (
               <>
                 <Link href="/#features" className="inline-flex min-h-11 items-center">
                   امکانات
@@ -198,17 +234,43 @@ export function MarketingShell({
                   سوالات متداول
                 </Link>
               </>
-            )}
-            <Link href={loggedIn ? '/app/help' : '/login'} className="inline-flex min-h-11 items-center">
-              راهنما
-            </Link>
+            ) : null}
+            {!onHome ? (
+              <Link href={loggedIn ? '/app/help' : '/login'} className="inline-flex min-h-11 items-center">
+                راهنما
+              </Link>
+            ) : null}
             <ThemeToggle />
-            <Link
-              href={loggedIn ? '/app' : '/login'}
-              className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
-            >
-              {loggedIn ? 'ورود به پنل' : 'ورود / شروع رایگان'}
-            </Link>
+            {onHome && header
+              ? header.extraDesktop.map((cta) => (
+                  <Link
+                    key={`${cta.href}-${cta.label}`}
+                    href={cta.href}
+                    className={
+                      cta.style === 'primary'
+                        ? 'inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground'
+                        : 'inline-flex min-h-11 items-center rounded-md border border-border px-4'
+                    }
+                  >
+                    {cta.label}
+                  </Link>
+                ))
+              : null}
+            {onHome && header?.loginDesktop ? (
+              <Link
+                href={header.loginDesktop.href}
+                className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
+              >
+                {header.loginDesktop.label}
+              </Link>
+            ) : !onHome ? (
+              <Link
+                href={loggedIn ? '/app' : '/login'}
+                className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
+              >
+                {loggedIn ? 'ورود به پنل' : 'ورود / شروع رایگان'}
+              </Link>
+            ) : null}
           </nav>
         </div>
       </header>

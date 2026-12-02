@@ -65,6 +65,12 @@ const nav: ShellNavItem[] = [
     icon: <Icon name="marketing" size={20} />,
   },
   {
+    href: '/admin/site/header',
+    label: 'هدر و منو',
+    group: 'بازاریابی',
+    icon: <Icon name="bars" size={20} />,
+  },
+  {
     href: '/admin/settings/auth',
     label: 'روش‌های ورود',
     group: 'تنظیمات',

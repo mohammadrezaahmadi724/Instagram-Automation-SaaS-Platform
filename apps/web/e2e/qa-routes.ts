@@ -63,6 +63,7 @@ export const QA_ROUTES: QaRoute[] = [
   { path: '/admin/plans', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/promo-codes', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/site/home', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
+  { path: '/admin/site/header', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/receipts', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/help', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/settings', role: 'admin', status: 'implemented', group: 'پنل مدیر' },

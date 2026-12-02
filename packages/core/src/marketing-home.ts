@@ -59,6 +59,7 @@ export type HomeSectionOverride = {
   ctaHref?: string;
   imageAlt?: string;
   mediaUrl?: string;
+  imageUrl?: string;
 };
 
 export type HomeCmsDocument = {
@@ -69,6 +70,8 @@ export type HomeCmsDocument = {
   footer?: HomeCmsFooter;
   floating?: HomeCmsFloating;
   sections?: Partial<Record<HomeSectionId, HomeSectionOverride>>;
+  /** ترتیب نمایش بخش‌ها؛ شناسه‌های ناشناخته نادیده گرفته می‌شوند. */
+  sectionOrder?: HomeSectionId[];
 };
 
 export type HomeSectionView = {
@@ -82,6 +85,7 @@ export type HomeSectionView = {
   ctaHref: string | null;
   imageAlt: string | null;
   mediaUrl: string | null;
+  imageUrl: string | null;
   variant: 'default' | 'brand' | 'dark' | 'accent';
 };
 
@@ -159,6 +163,7 @@ export function mergeHomeSections(
         ctaLabel: null,
         ctaHref: null,
         mediaUrl: null,
+        imageUrl: null,
       };
     }
     return {
@@ -171,7 +176,26 @@ export function mergeHomeSections(
       ctaHref: patch?.ctaHref?.trim() || base.ctaHref,
       imageAlt: patch?.imageAlt?.trim() || base.imageAlt,
       mediaUrl: patch?.mediaUrl?.trim() || base.mediaUrl,
+      imageUrl: patch?.imageUrl?.trim() || base.imageUrl,
     };
   });
-  return merged.filter(isSectionVisible);
+  const ordered =
+    cms?.sectionOrder && cms.sectionOrder.length > 0
+      ? (() => {
+          const byId = new Map(merged.map((row) => [row.id, row]));
+          const picked: HomeSectionView[] = [];
+          for (const id of cms.sectionOrder) {
+            const row = byId.get(id);
+            if (row) {
+              picked.push(row);
+              byId.delete(id);
+            }
+          }
+          for (const row of merged) {
+            if (byId.has(row.id)) picked.push(row);
+          }
+          return picked;
+        })()
+      : merged;
+  return ordered.filter(isSectionVisible);
 }

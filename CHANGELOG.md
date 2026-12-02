@@ -11,6 +11,7 @@
 ### Added
 
 - فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.
+- فاز 08b: CMS `site.header` (منو + CTA)، پیش‌نویس/انتشار و پیش‌نمایش `site.home`؛ پنل `/admin/site/header`.
 
 ### Fixed
 

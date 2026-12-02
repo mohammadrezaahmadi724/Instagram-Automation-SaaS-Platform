@@ -6,7 +6,8 @@ import { loadSession } from '../src/auth/service';
 import { HOME_FAQ_DEFAULTS } from '../src/marketing/home-defaults';
 import { HomeJsonLd } from '../src/marketing/home-json-ld';
 import { HomeLanding } from '../src/marketing/home-landing';
-import { loadHomeSections, readHomeCms } from '../src/marketing/home-service';
+import { loadHomeCmsForRender, loadHomeSections } from '../src/marketing/home-service';
+import { loadSiteHeaderForRender } from '../src/marketing/header-service';
 import { MarketingShell } from '../src/marketing/shell';
 
 const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3000').replace(
@@ -28,7 +29,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function HomePage() {
+type HomePageProps = {
+  searchParams: Promise<{ cms_preview?: string }>;
+};
+
+export default async function HomePage({ searchParams }: HomePageProps) {
   await connection();
   const token = (await cookies()).get('directora_session')?.value ?? '';
   let session: Awaited<ReturnType<typeof loadSession>> = null;
@@ -39,9 +44,12 @@ export default async function HomePage() {
       console.error('home: loadSession failed', error instanceof Error ? error.message : error);
     }
   }
+  const sp = await searchParams;
   const url = process.env.DATABASE_URL;
-  const sections = await loadHomeSections(url);
-  const homeCms = await readHomeCms(url);
+  const previewDraft = sp.cms_preview === '1' && Boolean(session?.user.isSuperAdmin);
+  const sections = await loadHomeSections(url, { previewDraft });
+  const homeCms = await loadHomeCmsForRender(url, { previewDraft });
+  const siteHeader = await loadSiteHeaderForRender(url, { previewDraft });
   let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
   let dbUnavailable = false;
   if (url) {
@@ -61,7 +69,12 @@ export default async function HomePage() {
   return (
     <>
       <HomeJsonLd faq={HOME_FAQ_DEFAULTS} appUrl={appUrl} />
-      <MarketingShell loggedIn={Boolean(session)} homeCms={homeCms}>
+      <MarketingShell
+        loggedIn={Boolean(session)}
+        homeCms={homeCms}
+        siteHeader={siteHeader}
+        previewBanner={previewDraft}
+      >
         <HomeLanding
           sections={sections}
           faq={HOME_FAQ_DEFAULTS}

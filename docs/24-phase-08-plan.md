@@ -75,11 +75,12 @@
 - `SystemSetting` کلید `site.home` — متن ۱۲ بخش، پرومو، برند، همراه، خبر، فوتر، شناور (`packages/core` types، `apps/web/app/admin/site/home`)
 - رندر: `home-landing.tsx`, `MarketingShell`, `HOME_PUBLIC_NAV_LINKS` ثابت
 
-### نیست
+### پیاده‌سازی ۰۸b (این نوبت)
 
-- مدل `HeaderNavItem` / `CtaButton` در CMS با ترتیب، فعال، موبایل
-- ویرایش تصویر/ترتیب/روشن‌خاموش تک‌تک ۱۹ بلوک (فقط متن بخش‌ها)
-- پیش‌نمایش draft قبل از publish
+- کلید **`site.header`** در `SystemSetting` با envelope `draft` / `published`
+- پنل `/admin/site/header` — منو (ترتیب، فعال، موبایل) + CTA ورود
+- `site.home` — پیش‌نویس/انتشار، `sectionOrder`، `imageUrl` per section، `/?cms_preview=1` برای Super Admin
+- اسکرین‌شات: `docs/screenshots/08b-after/`
 
 ### پیشنهاد پیاده‌سازی
 
