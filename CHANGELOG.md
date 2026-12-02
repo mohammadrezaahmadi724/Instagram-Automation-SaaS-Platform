@@ -19,6 +19,7 @@
 
 ### Changed
 
+- فونت: `JetBrains Mono` فقط در `/admin` و `/design`؛ preload تنها `Vazirmatn` (swap، unicode-range فارسی/لاتین)؛ حذف `@font-face` تکراری از `globals.css`.
 - آپلود رسید حمایت: نام فایل تصادفی، `chmod` پوشه/فایل، resolve امن مسیر؛ مستند بکاپ پوشهٔ آپلود در ritual استیجینگ.
 
 ### Fixed

@@ -2,6 +2,7 @@ import { NoPermissionState } from '@directora/ui';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { jetbrainsMono } from '../fonts/local-fonts';
 import { loadSession } from '../../src/auth/service';
 import { AdminShell } from './admin-shell';
 
@@ -16,15 +17,18 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
   if (!session.user.isSuperAdmin) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-xl items-center p-6">
-        <NoPermissionState
-          title="اجازه ورود به پنل مدیریت را ندارید"
-          description="این بخش فقط برای مدیر پلتفرم است."
-        />
-      </main>
+      <div className={jetbrainsMono.variable}>
+        <main className="mx-auto flex min-h-screen max-w-xl items-center p-6">
+          <NoPermissionState
+            title="اجازه ورود به پنل مدیریت را ندارید"
+            description="این بخش فقط برای مدیر پلتفرم است."
+          />
+        </main>
+      </div>
     );
   }
   return (
+    <div className={jetbrainsMono.variable}>
     <AdminShell
       user={{
         displayName: session.user.displayName,
@@ -34,5 +38,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     >
       {children}
     </AdminShell>
+    </div>
   );
 }
