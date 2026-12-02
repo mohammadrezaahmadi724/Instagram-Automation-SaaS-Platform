@@ -47,6 +47,7 @@ export function AppShell({
   shellVariant = 'user',
   brand,
   commandItems,
+  commandSearchFetcher,
   headerActions,
   onNavigate,
   children,
@@ -60,6 +61,7 @@ export function AppShell({
   sidebarFooter?: ReactNode;
   brand?: ReactNode;
   commandItems?: CommandPaletteItem[];
+  commandSearchFetcher?: (query: string) => Promise<CommandPaletteItem[]>;
   /** Extra controls in top bar (e.g. quick-create) before search */
   headerActions?: ReactNode;
   onNavigate?: (href: string) => void;
@@ -221,6 +223,7 @@ export function AppShell({
             open={paletteOpen}
             onOpenChange={setPaletteOpen}
             {...(onNavigate ? { onNavigate } : {})}
+            {...(commandSearchFetcher ? { searchFetcher: commandSearchFetcher } : {})}
           />
         ) : null}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

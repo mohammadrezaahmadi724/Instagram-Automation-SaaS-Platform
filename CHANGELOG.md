@@ -10,6 +10,7 @@
 
 ### Added
 
+- فاز 07c-2: مخاطبین (`WorkspaceContact`، API، صفحهٔ `/app/contacts`)، Ice Breaker تا ۴ سوال، ویزاردهای form/showcase/payment، جستجوی ⌘K روی مخاطب/دستور، `contacts.integration.test.ts`، `commandSearchFetcher` در پنل.
 - فاز 07c-1: ویزارد دو مرحله‌ای پاسخ خودکار با پیش‌نمایش گوشی، مودال ایجاد سریع ۵ نوع، منوی سایدبار مطابق Directam، تب `?cat=`، migration `automation_rule_kind`، `docs/16` §۸، `docs/17-07c-phases.md`، اسکرین‌شات `07c-before`/`07c-after`، e2e `07c-auto-wizard.spec.ts`.
 
 ### Fixed

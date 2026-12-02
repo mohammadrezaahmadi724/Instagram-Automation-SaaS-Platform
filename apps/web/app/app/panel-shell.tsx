@@ -16,7 +16,8 @@ import {
 } from '@directora/ui';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
+import type { CommandPaletteItem } from '@directora/ui';
 import { userContactLabel } from '../../src/auth/phone';
 import type { PublicUser, PublicWorkspace } from '../../src/auth/service';
 import { BfcacheGuard } from '../../src/components/bfcache-guard';
@@ -140,6 +141,13 @@ export function PanelShell({
   const title = titles[pathname] ?? (pathname.startsWith('/app/automations/') ? 'دستورها' : 'داشبورد');
   const label = userContactLabel(user);
 
+  const commandSearchFetcher = useCallback(async (q: string): Promise<CommandPaletteItem[]> => {
+    const response = await fetch(`/api/panel/search?q=${encodeURIComponent(q)}`);
+    const body = (await response.json().catch(() => null)) as { items?: CommandPaletteItem[] } | null;
+    if (!response.ok || !body?.items) return [];
+    return body.items;
+  }, []);
+
   async function createWorkspace() {
     setError('');
     const response = await fetch('/api/workspaces', {
@@ -239,6 +247,7 @@ export function PanelShell({
           />
         }
         headerActions={<ShellQuickCreate />}
+        commandSearchFetcher={commandSearchFetcher}
         onNavigate={(href) => router.push(href)}
       >
         {children}

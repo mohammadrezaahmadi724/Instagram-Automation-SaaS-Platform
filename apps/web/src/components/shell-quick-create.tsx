@@ -14,17 +14,17 @@ const commandKinds = [
   },
   {
     kind: 'form',
-    href: '',
+    href: '/app/automations/new?kind=form',
     label: 'فرم‌ساز',
-    description: 'مرحله 07c-2 — سوالات چندمرحله‌ای در دایرکت',
-    enabled: false,
+    description: 'سوالات چندمرحله‌ای در دایرکت (پیکربندی ذخیره‌شده)',
+    enabled: true,
   },
   {
     kind: 'showcase',
-    href: '',
+    href: '/app/automations/new?kind=showcase',
     label: 'ویترین‌ساز',
-    description: 'مرحله 07c-2 — کارت محصول در Generic Template',
-    enabled: false,
+    description: 'کارت محصول Generic Template (پیکربندی ذخیره‌شده)',
+    enabled: true,
   },
   {
     kind: 'faq',
@@ -35,10 +35,10 @@ const commandKinds = [
   },
   {
     kind: 'payment',
-    href: '',
+    href: '/app/automations/new?kind=payment',
     label: 'دستور پرداخت',
-    description: 'مرحله 07c-2 — کارت‌به‌کارت در دایرکت',
-    enabled: false,
+    description: 'راهنمای کارت‌به‌کارت در دایرکت (mock)',
+    enabled: true,
   },
 ] as const;
 

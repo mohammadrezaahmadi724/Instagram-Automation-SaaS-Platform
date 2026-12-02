@@ -129,6 +129,14 @@ enum AuthTokenPurpose {
   @@map("auth_token_purpose")
 }
 
+enum ContactSource {
+  MANUAL
+  DM
+  FORM
+
+  @@map("contact_source")
+}
+
 model Workspace {
   id                String             @id @default(uuid(7)) @db.Uuid
   name              String
@@ -143,8 +151,40 @@ model Workspace {
   automationLogs    AutomationLog[]
   subscriptions     Subscription[]
   paymentReceipts   PaymentReceipt[]
+  contacts          WorkspaceContact[]
+  iceBreakers       WorkspaceIceBreaker[]
 
   @@map("workspaces")
+}
+
+model WorkspaceContact {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  workspaceId       String         @map("workspace_id") @db.Uuid
+  displayName       String?        @map("display_name")
+  instagramUsername String?        @map("instagram_username")
+  phoneE164         String?        @map("phone_e164")
+  tags              String[]       @default([])
+  notes             String?
+  source            ContactSource  @default(MANUAL)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId])
+  @@map("workspace_contacts")
+}
+
+model WorkspaceIceBreaker {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  question    String
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId])
+  @@map("workspace_ice_breakers")
 }
 
 /// Login: phone OTP and/or email+password (ADR-009). Instagram credentials are never stored (SEC-001).
@@ -335,6 +375,7 @@ model AutomationRule {
   sendPrivateReply       Boolean               @default(true) @map("send_private_reply")
   cooldownSeconds        Int                   @default(0) @map("cooldown_seconds")
   executionCount         Int                   @default(0) @map("execution_count")
+  ruleConfigJson         Json?                 @map("rule_config_json")
   createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   workspace              Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Restrict)

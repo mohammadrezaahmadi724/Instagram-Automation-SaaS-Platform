@@ -31,6 +31,7 @@ export const automationInputSchema = z
     publicCommentReplyText: z.string().max(1000).optional(),
     sendPrivateReply: z.boolean().default(true),
     cooldownSeconds: z.number().int().min(0).max(86_400).default(0),
+    ruleConfigJson: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((value, context) => {
     if (Buffer.byteLength(value.replyText, 'utf8') > 1000) {

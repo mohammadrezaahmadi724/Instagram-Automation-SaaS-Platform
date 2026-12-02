@@ -1,6 +1,6 @@
 # فاز 07c — برابری پنل کاربر (تقسیم زیرمرحله‌ای)
 
-وضعیت: **07c-1 انجام‌شده**؛ 07c-2 تا 07c-4 برنامه
+وضعیت: **07c-1 و 07c-2 انجام‌شده** (commit محلی در انتظار)؛ 07c-3 تا 07c-4 برنامه
 
 ## 07c-1 (انجام‌شده در این commit)
 
@@ -12,12 +12,14 @@
 - صفحات placeholder صادقانه برای مخاطبین/پیامک/سفارش/کیف (بدون UI جعلی).
 - اسکرین‌شات‌های `docs/screenshots/07c-before|after`.
 
-## 07c-2 (برنامه)
+## 07c-2 (انجام‌شده)
 
-- مخاطبین: مدل Prisma، تگ، فیلتر، یادداشت، Excel.
-- فرم‌ساز، ویترین‌ساز، دستور پرداخت (ویزارد + mock).
-- Ice Breaker FAQ تا ۴ سوال با API mock/Graph.
-- جستجوی سراسری در Command Palette (نام دستور، مخاطب).
+- migration `contacts_ice_breakers`، API مخاطبین (CRUD، import/export)، `/app/contacts` با جدول واقعی.
+- ویزاردهای `kind=form|showcase|payment` + `ruleConfigJson`؛ مودال ایجاد سریع پنج‌گانه فعال.
+- Ice Breaker تا ۴ سوال (`/app/automations/faq` + `PUT /api/instagram/ice-breakers`).
+- Command Palette: `GET /api/panel/search` برای مخاطب و دستور.
+- تست integration: `contacts.integration.test.ts` (tenant leak).
+- **باقی برای 07c-3+:** worker اجرای FORM/SHOWCASE/PAYMENT، Graph Ice Breaker واقعی، SMS داخلی.
 
 ## 07c-3 (برنامه)
 

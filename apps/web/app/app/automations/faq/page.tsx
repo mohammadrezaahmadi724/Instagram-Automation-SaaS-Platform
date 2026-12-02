@@ -1,4 +1,5 @@
 import { MetaLimitsCallout } from '../../../../src/components/meta-limits-callout';
+import { IceBreakerEditor } from '../../../../src/components/ice-breaker-editor';
 
 export default function AutomationsFaqPage() {
   return (
@@ -6,10 +7,10 @@ export default function AutomationsFaqPage() {
       <h1 className="text-3xl font-bold">سوالات متداول (Ice Breaker)</h1>
       <MetaLimitsCallout />
       <p className="text-sm text-muted leading-relaxed">
-        Ice Breakerهای رسمی اینستاگرام حداکثر <strong>۴ سوال</strong> دارند و فقط از مسیر API
-        رسمی Meta تنظیم می‌شوند. ویرایش و انتشار سوالات در مرحله <strong>07c-2</strong> به API
-        Graph وصل می‌شود؛ در این مرحله فقط محدودیت‌ها و مسیر از مودال «ایجاد سریع» در دسترس است.
+        Ice Breakerهای رسمی اینستاگرام حداکثر <strong>۴ سوال</strong> دارند. سوالات زیر در workspace ذخیره
+        می‌شوند؛ انتشار به Graph در حالت <code className="text-xs">mock</code> شبیه‌سازی می‌شود.
       </p>
+      <IceBreakerEditor />
     </div>
   );
 }

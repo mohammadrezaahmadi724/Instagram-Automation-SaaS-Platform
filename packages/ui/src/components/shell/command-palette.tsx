@@ -22,14 +22,18 @@ export function CommandPalette({
   open,
   onOpenChange,
   onNavigate,
+  searchFetcher,
 }: {
   items: CommandPaletteItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Client navigation; default is full navigation */
   onNavigate?: (href: string) => void;
+  /** Optional server search (contacts, rules) when query length ≥ 2 */
+  searchFetcher?: (query: string) => Promise<CommandPaletteItem[]>;
 }) {
   const [query, setQuery] = useState('');
+  const [remoteItems, setRemoteItems] = useState<CommandPaletteItem[]>([]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -45,6 +49,24 @@ export function CommandPalette({
     if (!open) setQuery('');
   }, [open]);
 
+  useEffect(() => {
+    if (!searchFetcher || query.trim().length < 2) {
+      setRemoteItems([]);
+      return;
+    }
+    const needle = query.trim();
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void searchFetcher(needle).then((found) => {
+        if (!cancelled) setRemoteItems(found);
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query, searchFetcher]);
+
   const q = normalizeQuery(query);
   const filtered = useMemo(
     () =>
@@ -55,6 +77,13 @@ export function CommandPalette({
       }),
     [items, q],
   );
+
+  const merged = useMemo(() => {
+    if (!remoteItems.length) return filtered;
+    const seen = new Set(filtered.map((item) => item.href));
+    const extra = remoteItems.filter((item) => !seen.has(item.href));
+    return [...filtered, ...extra];
+  }, [filtered, remoteItems]);
 
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -82,7 +111,7 @@ export function CommandPalette({
               </kbd>
             </div>
             <Command.List className="max-h-72 overflow-y-auto p-2">
-              {filtered.map((item) => (
+              {merged.map((item) => (
                 <Command.Item
                   key={item.href}
                   value={item.href}

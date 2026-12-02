@@ -497,6 +497,9 @@ function ruleRecord(workspaceId: string, data: AutomationInput) {
     publicCommentReplyText: data.publicCommentReplyText ?? null,
     sendPrivateReply: data.sendPrivateReply,
     cooldownSeconds: data.cooldownSeconds,
+    ...(data.ruleConfigJson
+      ? { ruleConfigJson: JSON.parse(JSON.stringify(data.ruleConfigJson)) }
+      : {}),
   };
 }
 

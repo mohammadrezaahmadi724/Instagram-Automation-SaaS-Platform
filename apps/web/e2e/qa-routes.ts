@@ -39,7 +39,7 @@ export const QA_ROUTES: QaRoute[] = [
   { path: '/app/automations', role: 'user', status: 'implemented', group: 'پنل کاربر' },
   { path: '/app/automations/faq', role: 'user', status: 'implemented', group: 'پنل کاربر' },
   { path: '/app/automations/new', role: 'user', status: 'implemented', group: 'پنل کاربر' },
-  { path: '/app/contacts', role: 'user', status: 'implemented', group: 'پنل کاربر', note: '07c-2 placeholders' },
+  { path: '/app/contacts', role: 'user', status: 'implemented', group: 'پنل کاربر' },
   { path: '/app/sms', role: 'user', status: 'implemented', group: 'پنل کاربر', note: '07c-2 placeholders' },
   { path: '/app/orders', role: 'user', status: 'implemented', group: 'پنل کاربر', note: '07c-2 placeholders' },
   { path: '/app/wallet', role: 'user', status: 'implemented', group: 'پنل کاربر', note: '07c-2 placeholders' },
