@@ -56,11 +56,11 @@ test('super admin credits workspace wallet and user sees balance', async () => {
   const db = getPrisma(process.env.DATABASE_URL ?? '');
   await db.user.update({ where: { phoneE164 }, data: { isSuperAdmin: true } });
   const user = await db.user.findUniqueOrThrow({ where: { phoneE164 } });
-  const membership = await db.membership.findFirst({
+  const membership = await db.membership.findFirstOrThrow({
     where: { userId: user.id },
     select: { workspaceId: true },
   });
-  expect(membership?.workspaceId).toBeTruthy();
+  const workspaceId = membership.workspaceId;
   const amountRial = 50_000n;
   const csrf = csrfTokenForSession(token);
   const credited = await creditWallet(
@@ -74,7 +74,7 @@ test('super admin credits workspace wallet and user sees balance', async () => {
         'sec-fetch-site': 'same-origin',
       },
       body: JSON.stringify({
-        workspaceId: membership!.workspaceId,
+        workspaceId,
         amountRial: amountRial.toString(),
         reason: 'تست integration شارژ',
       }),
@@ -105,7 +105,7 @@ test('super admin credits workspace wallet and user sees balance', async () => {
   expect(gatewayBody.reason).toBe('ADR-007');
 
   const audit = await db.auditLog.findFirst({
-    where: { action: 'wallet.admin_credit', targetId: membership!.workspaceId },
+    where: { action: 'wallet.admin_credit', targetId: workspaceId },
     orderBy: { createdAt: 'desc' },
   });
   expect(audit?.actorUserId).toBe(user.id);

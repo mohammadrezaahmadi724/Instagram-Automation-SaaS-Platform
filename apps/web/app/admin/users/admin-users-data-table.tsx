@@ -284,7 +284,13 @@ export function AdminUsersDataTable() {
           onClick={() => {
             const params = new URLSearchParams();
             if (search) params.set('q', search);
-            window.location.href = `/api/admin/users/export?${params.toString()}`;
+            const url = `/api/admin/users/export?${params.toString()}`;
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.rel = 'noopener';
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
           }}
         >
           خروجی CSV

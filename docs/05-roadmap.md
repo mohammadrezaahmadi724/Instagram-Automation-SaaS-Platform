@@ -67,9 +67,12 @@
 
 ### در حال انجام
 
-- پرامت ۰۷: **07e** بسته (`docs/19-07e-phases.md`)
-- فاز ۹: **09a** تست امنیت کیف (`wallet-security.integration.test.ts`)؛ چک‌لیست `docs/20-phase-09-checklist.md`
+- فاز ۹: **09b** — screencast/App Review، SEC-003 UI، ADR-007 (`docs/20-phase-09-checklist.md`)
 - App Review و دامنه همچنان تصمیم مالک‌اند
+
+### انجام‌شده (پرامت ۰۷ — ۱۴۰۴/۰۹/۱۲)
+
+- **07c–07e**: برابری پنل، worker outbound، CRM ادمین، کیف ADR-022، QA+e2e (`docs/17`–`docs/19`)
 
 ### باقی‌مانده
 

@@ -56,6 +56,7 @@ test('in-app notifications are scoped to owning user', async () => {
   const userB = await loginSession();
   const rowA = await db.user.findUniqueOrThrow({ where: { phoneE164: userA.phoneE164 ?? '' } });
   const rowB = await db.user.findUniqueOrThrow({ where: { phoneE164: userB.phoneE164 ?? '' } });
+  expect(rowB.id).not.toBe(rowA.id);
 
   const created = await db.inAppNotification.create({
     data: {
