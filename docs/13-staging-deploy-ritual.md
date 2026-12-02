@@ -64,6 +64,8 @@ curl -s -o /dev/null -w "health %{http_code}\n" http://127.0.0.1:3000/api/health
 tail -n 40 /var/log/directora/web.log
 ```
 
+- **هدر سایت:** پس از بالا آمدن web، اولین درخواست هدر/صفحهٔ اصلی به‌صورت idempotent لینک «حمایت از سازنده» (`/support-us`) را در `site.header` (published و draft) اصلاح می‌کند؛ seed اجباری نیست.
+
 ### رسیدهای حمایت (`SUPPORT_RECEIPT_UPLOAD_DIR`)
 
 - **Production پیش‌فرض:** `/var/lib/directora/uploads/support-receipts` (خارج از `/opt/directora` تا با redeploy پاک نشود).
