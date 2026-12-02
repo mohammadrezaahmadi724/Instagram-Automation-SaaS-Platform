@@ -90,6 +90,7 @@ await runVitest('@directora/web', 'test/admin-crm.integration.test.ts');
 await runVitest('@directora/web', 'test/admin-wallet-credit.integration.test.ts');
 await runVitest('@directora/web', 'test/wallet-security.integration.test.ts');
 await runVitest('@directora/web', 'test/site-header.integration.test.ts');
+await runVitest('@directora/web', 'test/seo.integration.test.ts');
 await runVitest('@directora/web', 'test/support.integration.test.ts');
 
 async function runVitest(filter, file) {

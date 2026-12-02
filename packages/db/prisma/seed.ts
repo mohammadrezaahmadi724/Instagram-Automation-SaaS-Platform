@@ -285,6 +285,49 @@ await prisma.billingPromoCode.upsert({
 
 await backfillSiteHeaderSupportLink(prisma);
 
+const blogCategory = await prisma.blogCategory.upsert({
+  where: { slug: 'guides' },
+  create: { slug: 'guides', nameFa: 'راهنما', summary: 'راهنمای اتوماسیون اینستاگرام (پیش‌نویس seed)' },
+  update: {},
+});
+
+await prisma.blogPost.upsert({
+  where: { slug: 'instagram-auto-dm-draft' },
+  create: {
+    slug: 'instagram-auto-dm-draft',
+    title: 'راهنمای پاسخ خودکار دایرکت (پیش‌نویس)',
+    excerpt: 'این مقاله فقط به‌صورت پیش‌نویس در seed است و منتشر نشده است.',
+    bodyHtml:
+      '<p>محتوای نمونه برای تست CMS — قبل از انتشار در پنل ادمین ویرایش و تأیید شود.</p>',
+    status: 'DRAFT',
+    categoryId: blogCategory.id,
+    tags: ['اینستاگرام', 'اتوماسیون'],
+    metaTitle: 'پاسخ خودکار دایرکت اینستاگرام',
+    metaDescription:
+      'راهنمای تنظیم پاسخ خودکار دایرکت با API رسمی متا برای کسب‌وکارهای ایرانی؛ این متن نمونه seed است و باید قبل انتشار بازبینی شود.',
+  },
+  update: { status: 'DRAFT' },
+});
+
+await prisma.featureLanding.upsert({
+  where: { slug: 'auto-dm' },
+  create: {
+    slug: 'auto-dm',
+    titleFa: 'پاسخ خودکار دایرکت',
+    excerpt: 'لندینگ قابلیت — پیش‌نویس seed',
+    bodyHtml: '<p>توضیح قابلیت پاسخ خودکار. فقط پیش‌نویس.</p>',
+    status: 'DRAFT',
+    ctaLabel: 'شروع رایگان',
+    ctaHref: '/login',
+    blogLinkSlug: 'instagram-auto-dm-draft',
+    sortOrder: 1,
+    metaTitle: 'پاسخ خودکار دایرکت | دایرکتورا',
+    metaDescription:
+      'اتوماسیون پاسخ دایرکت اینستاگرام با رعایت قوانین متا. این صفحه در seed پیش‌نویس است و برای ایندکس منتشر نشده است.',
+  },
+  update: { status: 'DRAFT' },
+});
+
 await prisma.$disconnect();
 console.log(
   `seed: ${plans.length} plans, ${settings.length} settings, ${help.length} help categories, email templates`,

@@ -294,6 +294,8 @@ model User {
   integrationSettings   IntegrationSetting[] @relation("IntegrationSettingUpdatedBy")
   supportContacts       SupportContactLog[] @relation("SupportContactUser")
   supportContactsLogged SupportContactLog[] @relation("SupportContactActor")
+  blogPostsUpdated      BlogPost[]          @relation("BlogPostUpdatedBy")
+  featureLandingsUpdated FeatureLanding[]   @relation("FeatureLandingUpdatedBy")
 
   @@map("users")
 }
@@ -1032,4 +1034,71 @@ model SmsOptOut {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("sms_opt_outs")
+}
+
+enum ContentPublishStatus {
+  DRAFT
+  PUBLISHED
+
+  @@map("content_publish_status")
+}
+
+model BlogCategory {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  slug      String     @unique
+  nameFa    String     @map("name_fa")
+  summary   String?
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  posts     BlogPost[]
+
+  @@map("blog_categories")
+}
+
+model BlogPost {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  slug            String               @unique
+  title           String
+  excerpt         String?
+  bodyHtml        String               @map("body_html")
+  heroImageUrl    String?              @map("hero_image_url")
+  heroImageAlt    String?              @map("hero_image_alt")
+  status          ContentPublishStatus @default(DRAFT)
+  publishedAt     DateTime?            @map("published_at") @db.Timestamptz(3)
+  metaTitle       String?              @map("meta_title")
+  metaDescription String?              @map("meta_description")
+  tags            String[]             @default([])
+  categoryId      String?              @map("category_id") @db.Uuid
+  updatedByUserId String?              @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category        BlogCategory?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  updatedBy       User?                @relation("BlogPostUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("blog_posts")
+}
+
+model FeatureLanding {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  slug            String               @unique
+  titleFa         String               @map("title_fa")
+  excerpt         String?
+  bodyHtml        String               @map("body_html")
+  heroImageUrl    String?              @map("hero_image_url")
+  heroImageAlt    String?              @map("hero_image_alt")
+  status          ContentPublishStatus @default(DRAFT)
+  metaTitle       String?              @map("meta_title")
+  metaDescription String?              @map("meta_description")
+  ctaLabel        String?              @map("cta_label")
+  ctaHref         String?              @map("cta_href")
+  blogLinkSlug    String?              @map("blog_link_slug")
+  sortOrder       Int                  @default(0) @map("sort_order")
+  updatedByUserId String?              @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy       User?                @relation("FeatureLandingUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, sortOrder])
+  @@map("feature_landings")
 }

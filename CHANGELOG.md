@@ -15,6 +15,7 @@
 - فاز 08c: صفحهٔ `/support-us` (کارت‌به‌کارت)، `PaymentReceipt.kind=SUPPORT`، تنظیم `payment.support`، ادغام در `/admin/receipts`.
 - فاز 08d: CRM ادمین (`acquisitionChannel`, `SupportContactLog`)، فیلتر/صفحه‌بندی کاربران، جزئیات کاربر، تعدیل روز اشتراک با audit، CSV با فیلترها، فیش یکجا با `kind`/تاریخ؛ مسیر production رسید حمایت؛ backfill لینک حمایت در هدر CMS.
 - اصلاح 08b–08d: لینک «حمایت از سازنده» در DB/رندر، تومان/شمسی/فارسی‌سازی UI، CSV تماس پشتیبانی، صفحهٔ کاربران فشرده، EmptyStateهای CRM.
+- فاز 08e: وبلاگ/لندینگ CMS، sitemap/robots، metadataBase و JSON-LD، صفحه‌بندی فشرده ادمین.
 
 ### Changed
 
@@ -22,6 +23,7 @@
 
 ### Fixed
 
+- ادمین کاربران: برچسب فیلترها، صفحه‌بندی فشرده یک‌بار (بدون دوبل DataTable).
 - فاز 07f: حذف `content-visibility` / `home-below-fold` از لندینگ؛ اسکرول `primeFullPagePaint` و assert `#features` در capture؛ اسکرین‌شات‌های `07f-after` به‌روز.
 
 ### Added

@@ -169,29 +169,22 @@
 
 ---
 
-## 08e — سئو
+## 08e — سئو ✅ (۱۴۰۵/۰۹/۱۲)
 
 ### هست
 
-- `app/page.tsx` metadata، JSON-LD محدود (`home-json-ld.tsx`)
-- صفحات حقوقی `/privacy`, `/terms`, `/contact`
+- `metadataBase`، canonical، Open Graph؛ JSON-LD سازمان/وب‌سایت/مقاله/breadcrumb
+- `app/sitemap.ts`, `app/robots.ts` (staging + `SEO_ALLOW_INDEX`)
+- وبلاگ CMS و `/blog`؛ لندینگ `/features/[slug]`؛ seed فقط پیش‌نویس
+- `sanitizeRichHtml`؛ تست `seo.integration.test.ts`
 
 ### نیست
 
-- `BlogPost` + ادمین
-- `app/sitemap.ts`, `app/robots.ts` با exclude `/app`, `/admin`, `/design`
-- `metadataBase: https://directora.ir`
-- لندینگ قابلیت‌ها (`/features/auto-dm` و CMS)
-
-### پیشنهاد
-
-- migration `BlogPost`, `BlogCategory`, `FeatureLanding`
-- مسیر `app/blog/[slug]`, `/admin/site/blog`
-- تست: snapshot sitemap؛ canonical headers
+- ویرایشگر WYSIWYG (فعلاً HTML در textarea)
 
 ### ریسک
 
-- محتوای وبلاگ XSS — sanitize HTML (مثل email)
+- بازبینی انسانی HTML قبل از انتشار الزامی است
 
 ---
 
