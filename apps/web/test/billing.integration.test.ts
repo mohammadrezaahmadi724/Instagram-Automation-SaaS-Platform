@@ -7,6 +7,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { GET as me } from '../app/api/auth/me/route';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 import { POST as createReceipt } from '../app/api/billing/receipts/route';
 import { normalizeIranMobile } from '../src/auth/phone';
 
@@ -95,6 +96,7 @@ test('card receipt is priced on the server and approved once', async () => {
     where: { phoneE164: normalized ?? '' },
     data: { isSuperAdmin: true },
   });
+  await satisfyAdminTotpGate(user.id, token);
   const approved = await approveReceipt(
     new Request(`http://127.0.0.1:3000/api/admin/receipts/${receipt.id}/approve`, {
       method: 'POST',

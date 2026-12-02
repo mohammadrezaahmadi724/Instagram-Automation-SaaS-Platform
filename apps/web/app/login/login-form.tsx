@@ -9,6 +9,7 @@ type Methods = {
   phoneOtp: boolean;
   emailPassword: boolean;
   signupEnabled: boolean;
+  googleOAuth?: boolean;
 };
 
 export function LoginForm({ callback }: { callback: string }) {
@@ -119,6 +120,14 @@ export function LoginForm({ callback }: { callback: string }) {
       ) : (
         <>{methods.phoneOtp ? phoneForm() : emailForm()}</>
       )}
+      {methods.googleOAuth ? (
+        <a
+          href={`/api/auth/google/start?callback=${encodeURIComponent(callback)}`}
+          className="inline-flex min-h-11 items-center justify-center rounded-md border border-border bg-surface px-4 text-sm font-medium"
+        >
+          ورود با گوگل
+        </a>
+      ) : null}
       {methods.signupEnabled ? (
         <p className="text-sm text-muted">
           حساب ندارید؟{' '}

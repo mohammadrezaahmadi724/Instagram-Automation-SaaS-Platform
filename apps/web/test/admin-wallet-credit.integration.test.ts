@@ -8,6 +8,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { csrfTokenForSession } from '../src/auth/csrf';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 import { normalizeIranMobile } from '../src/auth/phone';
 
 beforeAll(() => {
@@ -54,8 +55,8 @@ async function loginPhone() {
 test('super admin credits workspace wallet and user sees balance', async () => {
   const { token, phoneE164 } = await loginPhone();
   const db = getPrisma(process.env.DATABASE_URL ?? '');
-  await db.user.update({ where: { phoneE164 }, data: { isSuperAdmin: true } });
-  const user = await db.user.findUniqueOrThrow({ where: { phoneE164 } });
+  const user = await db.user.update({ where: { phoneE164 }, data: { isSuperAdmin: true } });
+  await satisfyAdminTotpGate(user.id, token);
   const membership = await db.membership.findFirstOrThrow({
     where: { userId: user.id },
     select: { workspaceId: true },

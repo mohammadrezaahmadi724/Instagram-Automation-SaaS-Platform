@@ -7,6 +7,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { csrfTokenForSession } from '../src/auth/csrf';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 import { normalizeIranMobile } from '../src/auth/phone';
 
 beforeAll(() => {
@@ -75,7 +76,8 @@ test('promo admin CRUD is super-admin only', async () => {
   );
   expect(blocked.status).toBe(403);
 
-  await db.user.update({ where: { phoneE164: phoneE164 ?? '' }, data: { isSuperAdmin: true } });
+  const promoted = await db.user.update({ where: { phoneE164: phoneE164 ?? '' }, data: { isSuperAdmin: true } });
+  await satisfyAdminTotpGate(promoted.id, token);
   const code = `INT${randomInt(1000, 9999)}`;
   const created = await createPromo(
     new Request('http://127.0.0.1:3000/api/admin/promo-codes', {

@@ -52,6 +52,12 @@ export function parseAuthMethods(value: unknown): AuthMethodsSetting {
           ? (row.magicLink as { enabled: boolean }).enabled
           : base.magicLink.enabled,
     },
+    googleOAuth: {
+      enabled:
+        typeof (row.googleOAuth as { enabled?: boolean })?.enabled === 'boolean'
+          ? (row.googleOAuth as { enabled: boolean }).enabled
+          : base.googleOAuth.enabled,
+    },
   };
 }
 
@@ -119,12 +125,16 @@ export async function refreshEmailAuthReady() {
 }
 
 export function publicAuthMethods(methods: AuthMethodsSetting) {
+  const googleEnv = Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
   return {
     phoneOtp: methods.phoneOtp.enabled,
     emailPassword: methods.emailPassword.enabled,
     emailOtp: methods.emailOtp.enabled,
     magicLink: methods.magicLink.enabled,
     signupEnabled: methods.emailPassword.signupEnabled && methods.emailPassword.enabled,
+    googleOAuth: methods.googleOAuth.enabled && googleEnv,
   };
 }
 

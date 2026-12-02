@@ -1,5 +1,7 @@
-import { signUnsubscribeToken } from '@directora/core';
+import { createHash } from 'node:crypto';
+import { generateTotpSecret, signUnsubscribeToken } from '@directora/core';
 import { getPrisma } from '@directora/db';
+import { encryptTotpSecret } from '../src/auth/totp-crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 
@@ -84,14 +86,35 @@ export async function visitOk(page: Page, path: string) {
   await page.waitForLoadState('load').catch(() => undefined);
 }
 
-export async function promotePhoneToSuperAdmin(rawPhone: string) {
+export async function promotePhoneToSuperAdmin(rawPhone: string, sessionToken?: string) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL required for admin QA');
+  if (!process.env.ENCRYPTION_KEY) process.env.ENCRYPTION_KEY = '11'.repeat(32);
+  if (!process.env.ENCRYPTION_KEY_ID) process.env.ENCRYPTION_KEY_ID = 'v1';
   const db = getPrisma(url);
-  await db.user.update({
-    where: { phoneE164: `+98${rawPhone.slice(1)}` },
-    data: { isSuperAdmin: true },
+  const phoneE164 = `+98${rawPhone.slice(1)}`;
+  const enc = encryptTotpSecret(generateTotpSecret());
+  const now = new Date();
+  const user = await db.user.update({
+    where: { phoneE164 },
+    data: {
+      isSuperAdmin: true,
+      totpSecretEnc: enc.ciphertext,
+      totpSecretKeyId: enc.keyId,
+      totpEnabledAt: now,
+    },
   });
+  if (sessionToken) {
+    await db.session.updateMany({
+      where: { userId: user.id, tokenHash: createHash('sha256').update(sessionToken).digest('hex') },
+      data: { totpVerifiedAt: now },
+    });
+  } else {
+    await db.session.updateMany({
+      where: { userId: user.id, expiresAt: { gt: new Date() } },
+      data: { totpVerifiedAt: now },
+    });
+  }
 }
 
 export function sampleUnsubscribePath() {

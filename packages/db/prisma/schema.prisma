@@ -296,8 +296,40 @@ model User {
   supportContactsLogged SupportContactLog[] @relation("SupportContactActor")
   blogPostsUpdated      BlogPost[]          @relation("BlogPostUpdatedBy")
   featureLandingsUpdated FeatureLanding[]   @relation("FeatureLandingUpdatedBy")
+  totpSecretEnc         String?             @map("totp_secret_enc")
+  totpSecretKeyId       String?             @map("totp_secret_key_id")
+  totpEnabledAt         DateTime?           @map("totp_enabled_at") @db.Timestamptz(3)
+  totpBackupCodes       UserTotpBackupCode[]
+  oauthAccounts         UserOAuthAccount[]
 
   @@map("users")
+}
+
+model UserTotpBackupCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+  @@map("user_totp_backup_codes")
+}
+
+model UserOAuthAccount {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  provider       String
+  providerUserId String   @map("provider_user_id")
+  email          String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@unique([userId, provider])
+  @@map("user_oauth_accounts")
 }
 
 model SupportContactLog {
@@ -359,6 +391,7 @@ model Session {
   userAgent         String?    @map("user_agent")
   deviceHash        String?    @map("device_hash")
   lastSeenAt        DateTime?  @map("last_seen_at") @db.Timestamptz(3)
+  totpVerifiedAt    DateTime?  @map("totp_verified_at") @db.Timestamptz(3)
   createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   activeWorkspace   Workspace? @relation(fields: [activeWorkspaceId], references: [id], onDelete: SetNull)

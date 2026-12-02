@@ -92,6 +92,8 @@ await runVitest('@directora/web', 'test/wallet-security.integration.test.ts');
 await runVitest('@directora/web', 'test/site-header.integration.test.ts');
 await runVitest('@directora/web', 'test/seo.integration.test.ts');
 await runVitest('@directora/web', 'test/support.integration.test.ts');
+await runVitest('@directora/web', 'test/auth-totp.integration.test.ts');
+await runVitest('@directora/web', 'test/auth-google.integration.test.ts');
 
 async function runVitest(filter, file) {
   const dir = mkdtempSync(path.join(tmpdir(), 'directora-vitest-'));

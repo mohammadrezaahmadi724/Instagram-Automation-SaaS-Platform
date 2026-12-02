@@ -9,6 +9,7 @@ import {
   refreshEmailAuthReady,
   smsAuthReady,
 } from '../auth/auth-methods';
+import { googleOAuthEnvReady } from '../auth/google-oauth';
 import { writeAudit } from './audit';
 
 function prisma() {
@@ -21,6 +22,7 @@ async function usableCount(methods: AuthMethodsSetting) {
   let count = 0;
   if (methods.phoneOtp.enabled && ((await refreshSmsAuthReady()) || smsAuthReady())) count += 1;
   if (methods.emailPassword.enabled && ((await refreshEmailAuthReady()) || emailAuthReady())) count += 1;
+  if (methods.googleOAuth.enabled && googleOAuthEnvReady()) count += 1;
   return count;
 }
 
@@ -34,6 +36,7 @@ export async function adminReadAuthMethods() {
       emailPassword: (await refreshEmailAuthReady()) || emailAuthReady() ? 'ready' : 'needs_email',
       emailOtp: 'needs_email',
       magicLink: 'needs_email',
+      googleOAuth: googleOAuthEnvReady() ? 'ready' : 'needs_google_env',
     },
   };
 }

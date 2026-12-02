@@ -43,6 +43,7 @@ export function SmsProvidersPanel({
   const [apiKey, setApiKey] = useState('');
   const [serviceLine, setServiceLine] = useState('');
   const [otpTemplate, setOtpTemplate] = useState('');
+  const [otpParamName, setOtpParamName] = useState('Code');
   const [testPhone, setTestPhone] = useState('');
   const [pending, setPending] = useState(false);
 
@@ -64,6 +65,10 @@ export function SmsProvidersPanel({
           adapter === 'kavenegar' || adapter === 'ippanel' || adapter === 'smsir'
             ? { apiKey }
             : { token: apiKey },
+        settingsJson:
+          adapter === 'ippanel' || adapter === 'smsir'
+            ? { otpParamName: otpParamName.trim() || (adapter === 'ippanel' ? 'code' : 'Code') }
+            : undefined,
       }),
     });
     setPending(false);
@@ -127,6 +132,7 @@ export function SmsProvidersPanel({
                   setAdapter(e.target.value);
                   const entry = catalog.find((row) => row.id === e.target.value);
                   if (entry) setLabel(entry.label);
+                  setOtpParamName(e.target.value === 'ippanel' ? 'code' : 'Code');
                 }}
               >
                 {catalog.map((row) => (
@@ -154,6 +160,23 @@ export function SmsProvidersPanel({
           >
             {(field) => <Input {...field} value={serviceLine} onChange={(e) => setServiceLine(e.target.value)} />}
           </FormField>
+          {adapter === 'ippanel' || adapter === 'smsir' ? (
+            <FormField
+              id="otpParamName"
+              label="نام پارامتر OTP در قالب"
+              description={adapter === 'smsir' ? 'پیش‌فرض Code برای SMS.ir' : 'پیش‌فرض code برای IPPanel'}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  value={otpParamName}
+                  onChange={(e) => setOtpParamName(e.target.value)}
+                  dir="ltr"
+                  autoComplete="off"
+                />
+              )}
+            </FormField>
+          ) : null}
           <FormField
             id="otpTemplate"
             label={

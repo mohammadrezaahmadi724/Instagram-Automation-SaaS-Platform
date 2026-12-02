@@ -8,6 +8,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { normalizeIranMobile } from '../src/auth/phone';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 
 beforeAll(() => {
   if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
@@ -113,6 +114,7 @@ test('support contribution creates SUPPORT receipt and admin approves without su
     data: { isSuperAdmin: true },
   });
   expect(user.isSuperAdmin).toBe(true);
+  await satisfyAdminTotpGate(user.id, token);
 
   const approved = await approveReceipt(
     new Request(`http://127.0.0.1:3000/api/admin/receipts/${id}/approve`, {

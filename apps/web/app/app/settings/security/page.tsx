@@ -3,6 +3,8 @@ import { formatJalali } from '@directora/core';
 import { listSessionsForUser, loadSession } from '../../../../src/auth/service';
 import { userAgentLabel } from '../../../../src/auth/user-agent-label';
 import { SettingsSecurity } from '../settings-security';
+import { UserTotpSection } from './user-totp-section';
+import { totpStatus } from '../../../../src/auth/totp-service';
 
 export default async function SettingsSecurityPage() {
   const token = (await cookies()).get('directora_session')?.value ?? '';
@@ -20,6 +22,7 @@ export default async function SettingsSecurityPage() {
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <h1 className="text-3xl font-bold">امنیت و دستگاه‌ها</h1>
       <p className="text-sm text-muted">نشست‌های فعال و خروج از دستگاه‌های دیگر.</p>
+      {session ? <UserTotpSection initial={(await totpStatus(session.userId)) ?? { enabled: false, mandatory: false, unusedBackupCodes: 0 }} /> : null}
       <SettingsSecurity initialSessions={initialSessions} />
     </div>
   );

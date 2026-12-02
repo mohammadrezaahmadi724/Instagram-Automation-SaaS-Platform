@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
-import { getPrisma } from '@directora/db';
 import { expect, test, type Page } from '@playwright/test';
 import { loginWithOtp } from './login';
+import { promotePhoneToSuperAdmin } from './qa-helpers';
 
 try {
   process.loadEnvFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env'));
@@ -68,13 +68,7 @@ test('landing, receipt, help and admin approval', async ({ page }) => {
   await axe(page);
   await page.getByRole('button', { name: 'روشن' }).click();
 
-  const databaseUrl = process.env.DATABASE_URL;
-  expect(databaseUrl).toBeTruthy();
-  const database = getPrisma(databaseUrl ?? '');
-  await database.user.update({
-    where: { phoneE164: `+98${phone.slice(1)}` },
-    data: { isSuperAdmin: true },
-  });
+  await promotePhoneToSuperAdmin(phone);
 
   await page.goto('/admin/receipts');
   await expect(page.getByTestId('data-table')).toBeVisible();

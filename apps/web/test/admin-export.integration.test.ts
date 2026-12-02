@@ -6,6 +6,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { normalizeIranMobile } from '../src/auth/phone';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 
 beforeAll(() => {
   if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
@@ -52,10 +53,11 @@ test('admin users csv export is super-admin only', async () => {
     }),
   );
   expect(blocked.status).toBe(403);
-  await db.user.update({
+  const promoted = await db.user.update({
     where: { phoneE164: normalizeIranMobile(rawPhone) ?? '' },
     data: { isSuperAdmin: true },
   });
+  await satisfyAdminTotpGate(promoted.id, token);
   const csv = await exportUsers(
     new Request('http://127.0.0.1:3000/api/admin/users/export', {
       headers: { cookie: `directora_session=${token}` },

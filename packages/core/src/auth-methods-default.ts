@@ -7,6 +7,7 @@ export type AuthMethodsSetting = {
   };
   emailOtp: { enabled: boolean };
   magicLink: { enabled: boolean };
+  googleOAuth: { enabled: boolean };
 };
 
 export const defaultAuthMethodsSetting = (): AuthMethodsSetting => ({
@@ -18,6 +19,7 @@ export const defaultAuthMethodsSetting = (): AuthMethodsSetting => ({
   },
   emailOtp: { enabled: false },
   magicLink: { enabled: false },
+  googleOAuth: { enabled: false },
 });
 
 export const publicAuthMethodKeys = [
@@ -26,4 +28,5 @@ export const publicAuthMethodKeys = [
   'emailOtp',
   'magicLink',
   'signupEnabled',
+  'googleOAuth',
 ] as const;

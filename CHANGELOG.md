@@ -16,6 +16,7 @@
 - فاز 08d: CRM ادمین (`acquisitionChannel`, `SupportContactLog`)، فیلتر/صفحه‌بندی کاربران، جزئیات کاربر، تعدیل روز اشتراک با audit، CSV با فیلترها، فیش یکجا با `kind`/تاریخ؛ مسیر production رسید حمایت؛ backfill لینک حمایت در هدر CMS.
 - اصلاح 08b–08d: لینک «حمایت از سازنده» در DB/رندر، تومان/شمسی/فارسی‌سازی UI، CSV تماس پشتیبانی، صفحهٔ کاربران فشرده، EmptyStateهای CRM.
 - فاز 08e: وبلاگ/لندینگ CMS، sitemap/robots، metadataBase و JSON-LD، صفحه‌بندی فشرده ادمین.
+- فاز 08f (ADR-023): TOTP اجباری Super Admin، Google OAuth PKCE، `UserOAuthAccount`/`UserTotpBackupCode`، APIهای `/api/auth/totp/*` و `/api/auth/google/*`، پنل `otpParamName` پیامک؛ اسکرین‌شات `docs/screenshots/08f-after/`.
 
 ### Changed
 

@@ -17,6 +17,7 @@ const siteCmsCaptureOnly = /08b-capture-site-cms/.test(argv);
 const supportCaptureOnly = /08c-capture-support/.test(argv);
 const adminCrmCaptureOnly = /08d-capture-admin-crm/.test(argv);
 const seoCaptureOnly = /08e-capture-seo/.test(argv);
+const authCaptureOnly = /08f-capture-auth/.test(argv);
 if (homeCaptureOnly && !process.env.CAPTURE_07F_BEFORE) {
   process.env.CAPTURE_07F_AFTER = '1';
 }
@@ -32,13 +33,17 @@ if (adminCrmCaptureOnly && !process.env.CAPTURE_08D_BEFORE) {
 if (seoCaptureOnly && !process.env.CAPTURE_08E_BEFORE) {
   process.env.CAPTURE_08E_AFTER = '1';
 }
+if (authCaptureOnly && !process.env.CAPTURE_08F_BEFORE) {
+  process.env.CAPTURE_08F_AFTER = '1';
+}
 if (
   !parityCaptureOnly &&
   !homeCaptureOnly &&
   !siteCmsCaptureOnly &&
   !supportCaptureOnly &&
   !adminCrmCaptureOnly &&
-  !seoCaptureOnly
+  !seoCaptureOnly &&
+  !authCaptureOnly
 ) {
   delete process.env.CAPTURE_07F_BEFORE;
   delete process.env.CAPTURE_07F_AFTER;
@@ -54,6 +59,7 @@ export default defineConfig({
     capture08c: supportCaptureOnly ? 'after' : process.env.CAPTURE_08C_BEFORE ? 'before' : process.env.CAPTURE_08C_AFTER ? 'after' : '',
     capture08d: adminCrmCaptureOnly ? 'after' : process.env.CAPTURE_08D_BEFORE ? 'before' : process.env.CAPTURE_08D_AFTER ? 'after' : '',
     capture08e: seoCaptureOnly ? 'after' : process.env.CAPTURE_08E_BEFORE ? 'before' : process.env.CAPTURE_08E_AFTER ? 'after' : '',
+    capture08f: authCaptureOnly ? 'after' : process.env.CAPTURE_08F_BEFORE ? 'before' : process.env.CAPTURE_08F_AFTER ? 'after' : '',
   },
   testDir: './e2e',
   fullyParallel: false,
@@ -90,6 +96,8 @@ export default defineConfig({
       META_APP_SECRET: process.env.META_APP_SECRET || 'playwright-meta-app-secret',
       META_WEBHOOK_VERIFY_TOKEN:
         process.env.META_WEBHOOK_VERIFY_TOKEN || 'playwright-webhook-verify',
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || 'playwright-google-client',
+      GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || 'playwright-google-secret',
     },
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],

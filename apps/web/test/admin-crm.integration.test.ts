@@ -8,6 +8,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { normalizeIranMobile } from '../src/auth/phone';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 
 beforeAll(() => {
   if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
@@ -52,6 +53,7 @@ async function loginSuperAdmin() {
     where: { phoneE164: normalizeIranMobile(rawPhone) ?? '' },
     data: { isSuperAdmin: true },
   });
+  await satisfyAdminTotpGate(user.id, token);
   return { token, userId: user.id };
 }
 

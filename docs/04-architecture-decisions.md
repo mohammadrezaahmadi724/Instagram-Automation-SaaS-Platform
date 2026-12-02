@@ -897,3 +897,38 @@ docs/  .cursor/
 - امنیتی: CSRF + RBAC super-admin؛ سقف یک تراکنش ۵۰۰٬۰۰۰٬۰۰۰ ریال در validation.
 - فنی: `GET /api/wallet/gateway` فقط وضعیت شفاف برمی‌گرداند (`onlineTopUpAvailable: false` تا ADR-007).
 - زمان: درگاه آنلاین همچنان وابسته به ADR-007 است.
+
+## ADR-023: TOTP اجباری ادمین و ورود Google OAuth
+
+- وضعیت: Accepted
+- تاریخ: 1404/09/12 (2026-12-03)
+- تصمیم‌گیرنده: مالک (Mamal) با پیشنهاد ATLAS
+
+### زمینه
+
+فاز 08f نیاز به احراز هویت دومرحله‌ای برای Super Admin (TOTP RFC 6238) و ورود اختیاری با Google OIDC دارد، بدون scraping و بدون ذخیرهٔ secret گوگل در DB.
+
+### گزینه‌ها
+
+1. TOTP در `@directora/core` + OAuth PKCE در `apps/web` با `GOOGLE_*` فقط از env
+   - مزیت: هم‌راستا با ADR-012؛ secret TOTP با `encryptSecret`؛ audit روی عملیات حساس.
+   - عیب: پیاده‌سازی OAuth در اپ (نه پکیج مشترک worker).
+2. سرویس خارجی IdP (Auth0، …)
+   - مزیت: کم‌کردن کد.
+   - عیب: وابستگی جدید، هزینه، خارج از محدودهٔ فعلی.
+
+### تصمیم
+
+گزینه ۱:
+
+- فیلدهای `User.totpSecretEnc` / `totpEnabledAt`، جدول `UserTotpBackupCode` (هش SHA-256 با pepper)، `UserOAuthAccount`، و `Session.totpVerifiedAt`.
+- APIهای `POST /api/auth/totp/*` با rate limit Redis؛ Super Admin تا فعال‌سازی/تأیید TOTP فقط `/admin/security/totp`.
+- Google: `GET /api/auth/google/start` و `callback` با state، PKCE، nonce؛ scopeهای `openid email profile`؛ فقط `email_verified`؛ اتصال حساب فقط پس از ورود به همان ایمیل (بدون ادغام خودکار).
+- کلید `auth.methods.googleOAuth.enabled` در `SystemSetting`؛ دکمهٔ ورود گوگل فقط اگر env و toggle هر دو فعال باشند.
+
+### پیامدها
+
+- امنیتی: TOTP secret هرگز plaintext در DB نیست؛ backup code یک‌بارمصرف؛ `GOOGLE_CLIENT_SECRET` فقط env.
+- فنی: تست unit در `packages/core/test/totp.test.ts`؛ integration با mock توکن گوگل.
+- محصول: کاربران عادی TOTP اختیاری در `/app/settings/security`.
+- ریسک: قفل ادمین بدون backup code — UI باید کدهای بازیابی را یک‌بار نمایش دهد.

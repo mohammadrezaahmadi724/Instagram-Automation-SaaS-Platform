@@ -32,6 +32,14 @@ export async function requireSuperAdmin(token: string | null) {
   }
   if (decision === 'forbidden')
     return { ok: false as const, status: 403, error: 'اجازه این کار را ندارید' };
+  if (session.user.isSuperAdmin) {
+    if (!session.user.totpEnabledAt) {
+      return { ok: false as const, status: 403, error: 'ابتدا احراز دومرحله‌ای را فعال کنید' };
+    }
+    if (!session.totpVerifiedAt) {
+      return { ok: false as const, status: 403, error: 'کد احراز دومرحله‌ای لازم است' };
+    }
+  }
   return { ok: true as const, userId: session.user.id };
 }
 

@@ -69,6 +69,17 @@ export type { ReceiptFields } from './receipt.js';
 export { settingKeyError } from './settings-allowlist.js';
 export { defaultAuthMethodsSetting, publicAuthMethodKeys } from './auth-methods-default.js';
 export type { AuthMethodsSetting } from './auth-methods-default.js';
+export {
+  backupCodeMatches,
+  buildOtpAuthUri,
+  generateBackupCodes,
+  generateTotpSecret,
+  hashBackupCode,
+  normalizeBackupCode,
+  totpAt,
+  totpNow,
+  verifyTotpCode,
+} from './totp.js';
 export { decideAdminAccess } from './admin-access.js';
 export {
   footerColumnVisibility,

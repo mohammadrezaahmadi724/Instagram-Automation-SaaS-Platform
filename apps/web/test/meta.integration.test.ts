@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { getPrisma } from '@directora/db';
 import { beforeAll, expect, test } from 'vitest';
 import { normalizeIranMobile } from '../src/auth/phone';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 import { GET as metaStatus } from '../app/api/admin/meta/status/route';
 import { POST as testWebhook } from '../app/api/admin/meta/test-webhook-verify/route';
 import { GET as webhookGet } from '../app/api/webhooks/instagram/route';
@@ -105,10 +106,11 @@ async function loginSuperAdmin() {
   const normalized = normalizeIranMobile(rawPhone);
   if (!normalized) throw new Error('phone normalize failed');
   const db = getPrisma(process.env.DATABASE_URL ?? '');
-  await db.user.update({
+  const user = await db.user.update({
     where: { phoneE164: normalized },
     data: { isSuperAdmin: true },
   });
+  await satisfyAdminTotpGate(user.id, token);
   return token;
 }
 

@@ -7,6 +7,7 @@ import { POST as requestOtp } from '../app/api/auth/otp/request/route';
 import { GET as readCode } from '../app/api/auth/otp/test-code/route';
 import { POST as verifyOtp } from '../app/api/auth/otp/verify/route';
 import { csrfTokenForSession } from '../src/auth/csrf';
+import { satisfyAdminTotpGate } from './totp-test-helpers';
 import { normalizeIranMobile } from '../src/auth/phone';
 
 beforeAll(() => {
@@ -57,7 +58,8 @@ test('wallet balance is tenant-scoped and admin credit requires super-admin', as
   expect(userA.token).toBeTruthy();
   expect(userB.token).toBeTruthy();
 
-  await db.user.update({ where: { phoneE164: userA.phoneE164 }, data: { isSuperAdmin: true } });
+  const promoted = await db.user.update({ where: { phoneE164: userA.phoneE164 }, data: { isSuperAdmin: true } });
+  await satisfyAdminTotpGate(promoted.id, userA.token);
 
   const workspaceA = (
     await db.membership.findFirstOrThrow({

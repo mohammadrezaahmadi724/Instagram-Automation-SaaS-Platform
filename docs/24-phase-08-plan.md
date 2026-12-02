@@ -15,7 +15,7 @@
 | **08c** حمایت از سازنده | `/support-us`، `PaymentReceipt.kind=SUPPORT`، تنظیم `payment.support`، ادغام `/admin/receipts` | — (این نوبت) | `support/*`, `app/support-us/*` |
 | **08d** کاربران/مشترکین | `/admin/users` جستجو، export CSV، یادداشت داخلی (ADR-021)، `/admin/receipts`، کیف ADR-022 | فیلتر پلن/انقضا/تعداد پیج؛ **تغییر روز اشتراک** با audit؛ کانال جذب؛ تاریخچهٔ پشتیبانی؛ فیش حمایت یکجا | `admin/users/*`, `admin/receipts/*` |
 | **08e** سئو | metadata صفحهٔ اصلی، JSON-LD FAQ در `home-json-ld.tsx` | وبلاگ CMS، `sitemap.xml`/`robots.txt`، `metadataBase` ثابت production، لندینگ هر قابلیت | `app/page.tsx` |
-| **08f** امنیت حساب | OTP پیامکی، رمز ایمیل، نشست سرور | **TOTP** اجباری ادمین؛ **Google OAuth** | `auth/*` |
+| **08f** امنیت حساب ✅ | OTP پیامکی، TOTP ادمین، Google OAuth | — | `auth/totp*`, `auth/google*` |
 
 ---
 
@@ -189,26 +189,21 @@
 
 ---
 
-## 08f — امنیت حساب
+## 08f — امنیت حساب ✅ (۱۴۰۴/۰۹/۱۲)
 
-### هست
+### پیاده‌سازی
 
-- OTP موبایل، session cookie، RBAC ادمین
-
-### نیست
-
-- TOTP (`User.totpSecretEnc`, backup codes)
-- Google OAuth (`Account` provider google)
-
-### پیشنهاد
-
-- migration + `POST /api/auth/totp/*`, middleware اجبار ادمین
-- Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`، مسیر `/api/auth/google/*`
-- ADR جدید برای OAuth اگر خارج از ADR-009 باشد — **نیازمند Accepted**
+- ADR-023 Accepted؛ migration `20261203160000_auth_security_08f`
+- TOTP RFC 6238 در `@directora/core`؛ secret رمزشده؛ ۱۰ کد بازیابی هش‌شده؛ API setup/confirm/verify/disable
+- Super Admin: تا فعال‌سازی/تأیید فقط `/admin/security/totp`؛ `Session.totpVerifiedAt`
+- Google OAuth: PKCE + nonce؛ env `GOOGLE_*`؛ toggle `auth.methods.googleOAuth`
+- کاربر عادی: `/app/settings/security` (اختیاری)
+- پنل SMS: `settingsJson.otpParamName` (پیش‌فرض `Code` / `code`)
+- تست: `totp.test.ts`، `auth-totp.integration.test.ts`، `auth-google.integration.test.ts`؛ e2e `08f-capture-auth`
 
 ### ریسک
 
-- قفل شدن ادمین بدون backup code؛ هم‌پوشانی با OTP موبایل
+- قفل ادمین بدون backup code — UI کدهای بازیابی را یک‌بار نمایش می‌دهد
 
 ---
 

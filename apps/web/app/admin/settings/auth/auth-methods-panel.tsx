@@ -80,6 +80,17 @@ export function AuthMethodsPanel({ initial }: { initial: AuthMethodsSetting & { 
           })
         }
       />
+      <MethodRow
+        title="ورود با گوگل"
+        enabled={methods.googleOAuth.enabled}
+        onChange={(enabled) => setMethods({ ...methods, googleOAuth: { enabled } })}
+      />
+      {!methods.googleOAuth.enabled ? null : (
+        <p className="text-xs text-muted">
+          نیازمند متغیرهای env: <span dir="ltr">GOOGLE_CLIENT_ID</span> و{' '}
+          <span dir="ltr">GOOGLE_CLIENT_SECRET</span>
+        </p>
+      )}
       {error ? (
         <p className="text-sm text-danger" role="alert">
           {error}
