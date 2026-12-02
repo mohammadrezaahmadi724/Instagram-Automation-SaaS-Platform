@@ -43,16 +43,28 @@ pnpm --filter @directora/web exec playwright test e2e/07f-capture-home.spec.ts
 | --- | --- |
 | بعد | `docs/screenshots/07f-after/` (دسکتاپ/موبایل × روشن/تیره) |
 
+## چک‌لیست اصلاحات (commit `6ff0462`)
+
+| # | مورد | وضعیت |
+| --- | --- | --- |
+| 1 | نوار بخش بدون تکرار؛ موبایل همبرگر | انجام شد |
+| 2 | شناور مشاوره روی mockup موبایل | انجام شد (مشاوره شناور فقط دسکتاپ) |
+| 3 | فوتر غنی پیش‌فرض؛ بدون `/design` | انجام شد |
+| 4 | mockup چرا ما / ایران / جای ویدیو | انجام شد (`home-panel-showcase.tsx`) |
+| 5 | badge تعرفه + گرید ۴ پلن | انجام شد |
+| 6 | برچسب نمونه روی آمار hero | انجام شد |
+| 7 | Lighthouse موبایل ≥۹۰ | انجام شد |
+
 ## Lighthouse (موبایل، production از `e2e-server` — ۲۰۲۵-۱۲-۰۲)
 
 | دسته | نمره |
 | --- | --- |
-| Performance | **۹۹** |
+| Performance | **۱۰۰** |
 | Accessibility | ۹۶ |
 | Best practices | ۹۶ |
 | SEO | ۹۲ |
 
-هدف پرامت Performance ≥ ۹۰: **برآورده شد** (content-visibility پایینِ صفحه، کاهش تزئینات موبایل، بار شناور جدا).
+هدف پرامت Performance ≥ ۹۰: **برآورده شد** (`home-below-fold`، کاهش blur موبایل، شناور client).
 
 ## قبل/بعد (خلاصه)
 
