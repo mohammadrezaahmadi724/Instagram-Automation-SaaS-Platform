@@ -328,43 +328,52 @@ export function AdminUsersDataTable() {
             placeholder="نام، موبایل یا ایمیل"
           />
         </div>
-        <Select
-          label="وضعیت اشتراک"
-          value={subFilter}
-          onValueChange={(value) => {
-            setSubFilter(value as SubscriptionFilter);
-            setPage(1);
-          }}
-        >
+        <div className="flex min-w-[9rem] flex-col gap-1">
+          <Label htmlFor="admin-users-sub-filter">وضعیت اشتراک</Label>
+          <Select
+            label="وضعیت اشتراک"
+            value={subFilter}
+            onValueChange={(value) => {
+              setSubFilter(value as SubscriptionFilter);
+              setPage(1);
+            }}
+          >
+            <SelectItem value="ALL">همه</SelectItem>
+            <SelectItem value="TRIAL">آزمایشی</SelectItem>
+            <SelectItem value="ACTIVE">فعال</SelectItem>
+            <SelectItem value="EXPIRED">منقضی</SelectItem>
+            <SelectItem value="NONE">بدون اشتراک زنده</SelectItem>
+          </Select>
+        </div>
+        <div className="flex min-w-[9rem] flex-col gap-1">
+          <Label htmlFor="admin-users-plan-filter">پلن</Label>
+          <Select
+            label="پلن"
+            value={planId || 'ALL'}
+            onValueChange={(v) => {
+              setPlanId(v === 'ALL' ? '' : v);
+              setPage(1);
+            }}
+          >
+            <SelectItem value="ALL">همه پلن‌ها</SelectItem>
+            {plans.map((plan) => (
+              <SelectItem key={plan.id} value={plan.id}>
+                {plan.name}
+              </SelectItem>
+            ))}
+          </Select>
+        </div>
+        <div className="flex min-w-[9rem] flex-col gap-1">
+          <Label htmlFor="admin-users-channel-filter">کانال جذب</Label>
+          <Select label="کانال جذب" value={channel || 'ALL'} onValueChange={(v) => setChannel(v === 'ALL' ? '' : v)}>
           <SelectItem value="ALL">همه</SelectItem>
-          <SelectItem value="TRIAL">آزمایشی</SelectItem>
-          <SelectItem value="ACTIVE">فعال</SelectItem>
-          <SelectItem value="EXPIRED">منقضی</SelectItem>
-          <SelectItem value="NONE">بدون اشتراک زنده</SelectItem>
-        </Select>
-        <Select
-          label="پلن"
-          value={planId || 'ALL'}
-          onValueChange={(v) => {
-            setPlanId(v === 'ALL' ? '' : v);
-            setPage(1);
-          }}
-        >
-          <SelectItem value="ALL">همه پلن‌ها</SelectItem>
-          {plans.map((plan) => (
-            <SelectItem key={plan.id} value={plan.id}>
-              {plan.name}
-            </SelectItem>
-          ))}
-        </Select>
-        <Select label="کانال جذب" value={channel || 'ALL'} onValueChange={(v) => setChannel(v === 'ALL' ? '' : v)}>
-          <SelectItem value="ALL">همه</SelectItem>
-          {acquisitionOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </Select>
+            {acquisitionOptions.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </Select>
+        </div>
         <JalaliDateInput
           label="تاریخ پایان از"
           value={endsFrom}
@@ -419,7 +428,14 @@ export function AdminUsersDataTable() {
         <EmptyState kind="filter" title="کاربری نیست" description="عبارت جستجو را عوض کنید." />
       ) : (
         <>
-          <DataTable data={rows} columns={columns} status={status} onRetry={() => void load()} caption="کاربران" />
+          <DataTable
+            data={rows}
+            columns={columns}
+            status={status}
+            onRetry={() => void load()}
+            caption="کاربران"
+            clientPagination={false}
+          />
           {pageCount > 1 ? (
             <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
           ) : null}

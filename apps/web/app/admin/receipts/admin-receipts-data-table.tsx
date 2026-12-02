@@ -297,7 +297,13 @@ export function AdminReceiptsDataTable() {
         />
       ) : (
         <>
-          <DataTable data={rows} columns={columns} caption="فیش‌های کارت‌به‌کارت" status={status} />
+          <DataTable
+            data={rows}
+            columns={columns}
+            caption="فیش‌های کارت‌به‌کارت"
+            status={status}
+            clientPagination={false}
+          />
           <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
         </>
       )}

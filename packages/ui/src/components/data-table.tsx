@@ -22,12 +22,15 @@ export function DataTable<T extends RowData & { id: string }>({
   status = 'ready',
   onRetry,
   caption,
+  clientPagination = true,
 }: {
   data: T[];
   columns: DataColumn<T>[];
   status?: 'ready' | 'loading' | 'empty' | 'error';
   onRetry?: () => void;
   caption: string;
+  /** When false, all rows render (use with server-side Pagination). */
+  clientPagination?: boolean;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState({});
@@ -41,9 +44,16 @@ export function DataTable<T extends RowData & { id: string }>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    ...(!clientPagination
+      ? {
+          initialState: {
+            pagination: { pageIndex: 0, pageSize: Math.max(data.length, 1) },
+          },
+        }
+      : {}),
     getRowId: (row) => row.id,
   });
-  const rows = table.getRowModel().rows;
+  const rows = clientPagination ? table.getRowModel().rows : table.getCoreRowModel().rows;
   const page = table.getState().pagination.pageIndex + 1;
 
   if (status === 'error') {
@@ -180,7 +190,7 @@ export function DataTable<T extends RowData & { id: string }>({
           <tbody>{body}</tbody>
         </table>
       </div>
-      {status === 'ready' && table.getPageCount() > 1 ? (
+      {clientPagination && status === 'ready' && table.getPageCount() > 1 ? (
         <Pagination
           page={page}
           pageCount={table.getPageCount()}
