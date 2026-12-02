@@ -37,12 +37,12 @@ export function DashboardCharts({
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-2">
       <section className="rounded-lg border border-border bg-surface p-4 shadow-sm">
         <h2 className="text-lg font-semibold">دایرکت‌های موفق (۳۰ روز)</h2>
         {hasDaily ? (
           <>
-            <div className="mt-4 h-56" role="img" aria-label="نمودار دایرکت موفق روزانه">
+            <div className="mt-4 h-56 min-w-0 max-w-full" role="img" aria-label="نمودار دایرکت موفق روزانه">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dailySuccess}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
@@ -79,7 +79,7 @@ export function DashboardCharts({
         <h2 className="text-lg font-semibold">دستورها بر اساس وضعیت</h2>
         {rulesByStatus.length > 0 ? (
           <>
-            <div className="mt-4 h-56" role="img" aria-label="نمودار وضعیت دستورها">
+            <div className="mt-4 h-56 min-w-0 max-w-full" role="img" aria-label="نمودار وضعیت دستورها">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={rulesByStatus} dataKey="count" nameKey="status" innerRadius={50}>
@@ -118,6 +118,7 @@ export function DashboardCharts({
           <div
             className="mt-3 h-3 overflow-hidden rounded-full bg-surface-sunken"
             role="progressbar"
+            aria-label="مصرف ماه جاری نسبت به سقف پلن"
             aria-valuenow={usagePercent ?? 0}
             aria-valuemin={0}
             aria-valuemax={100}

@@ -21,6 +21,11 @@
 - فاز 06d (MVP): `ConsentRecord`، `Segment`/`Campaign`، `SmsOptOut`، worker `campaign-dispatch`، رضایت در ثبت‌نام، لغو با `/unsubscribe/[token]`، پنل `/admin/marketing/*`، `sms-length` و پنجرهٔ ارسال پیامک.
 - فاز 06g: پنل `/admin/settings/meta` (وضعیت env بدون secret، URLهای کپی، توکن تصادفی در مرورگر، تست GET webhook)، APIهای `GET /api/admin/meta/status` و `POST /api/admin/meta/test-webhook-verify`، کارت اتصال Meta در داشبورد مدیر، پیام کاربرپسند در `/app/instagram` و لینک راهنما فقط برای Super Admin سمت سرور.
 - فاز 06f: رجیستری `Icon`/`lucide`، سایدبار با آیکون واقعی و پوستهٔ admin سرمه‌ای، `StatCard` با روند/sparkline، نمودارهای داده‌واقعی (`recharts` + `dashboard-analytics`)، چک‌لیست onboarding، تصویرسازی EmptyState، `e2e/visual.spec.ts` و پوشهٔ `screenshots-review/`.
+- فاز 06e: `e2e/qa-crawl.spec.ts` و `qa-routes.ts`، کمک‌تابع axe/RTL/شبکه، `scripts/qa-fake-ui-scan.mjs`، `docs/14-qa-panel-crawl.md`، `pnpm test:qa-ui`.
+
+### Fixed
+
+- فاز 06e (crawl): `/app` — فیلد Prisma `emailVerifiedAt` به‌جای `emailVerified`؛ a11y لینک ثبت‌نام و فوتر ادمین؛ `aria-label` روی progressbar؛ `<select>` بدون prop غیرمجاز `invalid`؛ `overflow-x-clip` در `AppShell`؛ پایدارسازی axe بعد از ناوبری.
 
 ### Fixed
 

@@ -83,23 +83,43 @@ export function MarketingCampaignsPanel({ campaigns, segments }: { campaigns: Ca
             {(field) => <Input {...field} value={name} onChange={(e) => setName(e.target.value)} />}
           </FormField>
           <FormField id="c-seg" label="سگمنت">
-            {(field) => (
-              <select {...field} className="input w-full" value={segmentId} onChange={(e) => setSegmentId(e.target.value)}>
-                {segments.map((seg) => (
-                  <option key={seg.id} value={seg.id}>
-                    {seg.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            {(field) => {
+              const { id, invalid, 'aria-describedby': ariaDescribedBy } = field;
+              return (
+                <select
+                  id={id}
+                  aria-describedby={ariaDescribedBy}
+                  aria-invalid={invalid || undefined}
+                  className="input w-full"
+                  value={segmentId}
+                  onChange={(e) => setSegmentId(e.target.value)}
+                >
+                  {segments.map((seg) => (
+                    <option key={seg.id} value={seg.id}>
+                      {seg.name}
+                    </option>
+                  ))}
+                </select>
+              );
+            }}
           </FormField>
           <FormField id="c-channel" label="کانال">
-            {(field) => (
-              <select {...field} className="input w-full" value={channel} onChange={(e) => setChannel(e.target.value as 'EMAIL' | 'SMS')}>
-                <option value="EMAIL">ایمیل</option>
-                <option value="SMS">پیامک</option>
-              </select>
-            )}
+            {(field) => {
+              const { id, invalid, 'aria-describedby': ariaDescribedBy } = field;
+              return (
+                <select
+                  id={id}
+                  aria-describedby={ariaDescribedBy}
+                  aria-invalid={invalid || undefined}
+                  className="input w-full"
+                  value={channel}
+                  onChange={(e) => setChannel(e.target.value as 'EMAIL' | 'SMS')}
+                >
+                  <option value="EMAIL">ایمیل</option>
+                  <option value="SMS">پیامک</option>
+                </select>
+              );
+            }}
           </FormField>
           {channel === 'EMAIL' ? (
             <FormField id="c-subject" label="موضوع">

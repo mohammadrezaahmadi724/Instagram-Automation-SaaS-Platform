@@ -2,6 +2,8 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { loginWithOtp } from './login';
+import { routesForRole } from './qa-routes';
+import { promotePhoneToSuperAdmin } from './qa-helpers';
 
 const root = path.join(process.cwd(), 'screenshots-review');
 const sizes = [
@@ -10,41 +12,55 @@ const sizes = [
   { name: 'desktop', width: 1280, height: 800 },
 ] as const;
 
-const pages = [
-  { path: '/app', slug: 'app-dashboard' },
-  { path: '/app/instagram', slug: 'app-instagram' },
-  { path: '/admin', slug: 'admin-dashboard', admin: true },
-] as const;
-
 test.describe('visual review captures', () => {
   test('writes screenshots to screenshots-review/', async ({ browser }) => {
     test.skip(!process.env.PLAYWRIGHT_VISUAL_REVIEW, 'Set PLAYWRIGHT_VISUAL_REVIEW=1 to generate');
+    test.setTimeout(600_000);
 
     mkdirSync(root, { recursive: true });
     const index: string[] = ['| page | size | theme | file |', '| --- | --- | --- | --- |'];
 
     for (const theme of ['light', 'dark'] as const) {
-      const context = await browser.newContext({
-        viewport: sizes[2],
-        colorScheme: theme,
-      });
+      const context = await browser.newContext({ colorScheme: theme });
       const page = await context.newPage();
-      await loginWithOtp(page);
-      if (pages.some((p) => p.admin)) {
-        // admin capture uses same session if user promoted in seed — skip if forbidden
-      }
-      for (const entry of pages) {
-        if (entry.admin) continue;
+      await context.clearCookies();
+
+      for (const entry of routesForRole('guest').slice(0, 6)) {
+        if (entry.path.includes('__')) continue;
         for (const size of sizes) {
           await page.setViewportSize({ width: size.width, height: size.height });
           await page.goto(entry.path);
-          await page.waitForLoadState('networkidle');
-          const file = `${entry.slug}-${size.name}-${theme}.png`;
-          const dest = path.join(root, file);
-          await page.screenshot({ path: dest, fullPage: true });
+          await page.waitForLoadState('networkidle').catch(() => undefined);
+          const file = `guest-${entry.path.replace(/\//g, '_') || 'root'}-${size.name}-${theme}.png`;
+          await page.screenshot({ path: path.join(root, file), fullPage: true });
           index.push(`| ${entry.path} | ${size.name} | ${theme} | ${file} |`);
         }
       }
+
+      const phone = await loginWithOtp(page);
+      for (const entry of routesForRole('user').filter((r) => !r.path.includes('__'))) {
+        for (const size of sizes) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await page.goto(entry.path);
+          await page.waitForLoadState('networkidle').catch(() => undefined);
+          const file = `user-${entry.path.replace(/\//g, '_')}-${size.name}-${theme}.png`;
+          await page.screenshot({ path: path.join(root, file), fullPage: true });
+          index.push(`| ${entry.path} | ${size.name} | ${theme} | ${file} |`);
+        }
+      }
+
+      await promotePhoneToSuperAdmin(phone);
+      for (const entry of routesForRole('admin')) {
+        for (const size of sizes) {
+          await page.setViewportSize({ width: size.width, height: size.height });
+          await page.goto(entry.path);
+          await page.waitForLoadState('networkidle').catch(() => undefined);
+          const file = `admin-${entry.path.replace(/\//g, '_')}-${size.name}-${theme}.png`;
+          await page.screenshot({ path: path.join(root, file), fullPage: true });
+          index.push(`| ${entry.path} | ${size.name} | ${theme} | ${file} |`);
+        }
+      }
+
       await context.close();
     }
 

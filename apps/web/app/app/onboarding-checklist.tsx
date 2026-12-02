@@ -61,6 +61,7 @@ export function OnboardingChecklist({
           <div
             className="mt-3 h-2 overflow-hidden rounded-full bg-surface-sunken"
             role="progressbar"
+            aria-label="پیشرفت چک‌لیست راه‌اندازی"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}

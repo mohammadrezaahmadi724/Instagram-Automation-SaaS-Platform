@@ -33,7 +33,7 @@ export default async function DashboardPage() {
           select: {
             displayName: true,
             email: true,
-            emailVerified: true,
+            emailVerifiedAt: true,
             onboardingDismissedAt: true,
           },
         })
@@ -65,7 +65,7 @@ export default async function DashboardPage() {
     activeRuleCount,
     executionCount,
     paidPlan: paidCount > 0,
-    emailRecoveryReady: Boolean(userRow?.email && userRow.emailVerified),
+    emailRecoveryReady: Boolean(userRow?.email && userRow.emailVerifiedAt),
   });
   const account = accounts[0];
   const successTrend: StatTrend | null = analytics.successTrend
@@ -76,7 +76,7 @@ export default async function DashboardPage() {
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 overflow-x-clip">
       <h1 className="text-3xl font-bold">{profile.workspace.name}</h1>
       <OnboardingChecklist
         steps={onboarding.steps}

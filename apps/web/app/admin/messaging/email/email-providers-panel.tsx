@@ -104,9 +104,13 @@ export function EmailProvidersPanel({
         <h2 className="font-semibold">افزودن درگاه</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <FormField id="adapter" label="نوع">
-            {(field) => (
+            {(field) => {
+              const { id, invalid, 'aria-describedby': ariaDescribedBy } = field;
+              return (
               <select
-                {...field}
+                id={id}
+                aria-describedby={ariaDescribedBy}
+                aria-invalid={invalid || undefined}
                 className="w-full rounded-md border border-border bg-surface px-3 py-2"
                 value={adapter}
                 onChange={(e) => setAdapter(e.target.value)}
@@ -117,7 +121,8 @@ export function EmailProvidersPanel({
                   </option>
                 ))}
               </select>
-            )}
+              );
+            }}
           </FormField>
           <FormField id="label" label="عنوان">
             {(field) => <Input {...field} value={label} onChange={(e) => setLabel(e.target.value)} />}

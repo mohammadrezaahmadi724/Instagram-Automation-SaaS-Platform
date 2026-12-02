@@ -101,7 +101,10 @@ export function AdminShell({
         sidebarFooter={
           <div className="flex flex-col gap-2">
             <SidebarLogoutButton />
-            <Link href="/" className="text-center text-sm text-muted hover:text-foreground">
+            <Link
+              href="/"
+              className="text-center text-sm text-[color:var(--ink-200)] underline-offset-4 hover:text-[color:var(--ink-0)] hover:underline"
+            >
               بازگشت به سایت
             </Link>
           </div>

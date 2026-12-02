@@ -107,9 +107,13 @@ export function SmsProvidersPanel({
         <p className="mt-1 text-sm text-muted">کلید API بعد از ذخیره فقط به‌صورت •••• نمایش داده می‌شود.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <FormField id="adapter" label="سرویس‌دهنده">
-            {(field) => (
+            {(field) => {
+              const { id, invalid, 'aria-describedby': ariaDescribedBy } = field;
+              return (
               <select
-                {...field}
+                id={id}
+                aria-describedby={ariaDescribedBy}
+                aria-invalid={invalid || undefined}
                 className="w-full rounded-md border border-border bg-surface px-3 py-2"
                 value={adapter}
                 onChange={(e) => {
@@ -125,7 +129,8 @@ export function SmsProvidersPanel({
                   </option>
                 ))}
               </select>
-            )}
+              );
+            }}
           </FormField>
           <FormField id="label" label="نام نمایشی">
             {(field) => <Input {...field} value={label} onChange={(e) => setLabel(e.target.value)} />}

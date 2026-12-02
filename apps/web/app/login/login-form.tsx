@@ -122,7 +122,7 @@ export function LoginForm({ callback }: { callback: string }) {
       {methods.signupEnabled ? (
         <p className="text-sm text-muted">
           حساب ندارید؟{' '}
-          <Link href="/signup" className="text-link">
+          <Link href="/signup" className="font-medium text-link underline underline-offset-2">
             ثبت‌نام
           </Link>
         </p>

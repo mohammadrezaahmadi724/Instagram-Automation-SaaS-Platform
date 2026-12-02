@@ -58,7 +58,7 @@ export function AppShell({
 
   return (
     <TooltipProvider>
-      <div className="min-h-screen bg-background text-foreground">
+      <div className="min-h-screen overflow-x-clip bg-background text-foreground">
         <a
           href="#content"
           className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-3 focus:bg-surface focus:px-3 focus:py-2"
@@ -146,7 +146,7 @@ export function AppShell({
             <main
               id="content"
               tabIndex={-1}
-              className="flex-1 px-4 py-6 focus-visible:outline-none"
+              className="flex-1 overflow-x-clip px-4 py-6 focus-visible:outline-none"
             >
               {children}
             </main>

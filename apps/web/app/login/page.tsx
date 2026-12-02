@@ -28,7 +28,6 @@ export default async function LoginPage({
               width={140}
               height={42}
               priority
-              className="h-auto w-auto"
             />
           </span>
         ) : (
