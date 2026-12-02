@@ -49,6 +49,12 @@ const nav: ShellNavItem[] = [
     icon: <span aria-hidden="true">و</span>,
   },
   {
+    href: '/admin/settings/meta',
+    label: 'اتصال Meta',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">م</span>,
+  },
+  {
     href: '/admin/messaging/sms',
     label: 'درگاه پیامک',
     group: 'مدیریت',

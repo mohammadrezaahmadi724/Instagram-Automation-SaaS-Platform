@@ -19,6 +19,7 @@
 - فاز 06b (MVP): پکیج `@directora/messaging`، جداول `SmsProviderConfig`/`SmsMessage`، adapter کاوه‌نگار و HTTP عمومی، dispatch OTP از DB با fallback و لاگ بدون کد، پنل `/admin/messaging/sms` و لاگ.
 - فاز 06c (MVP): صف `email-outbound` در worker، adapterهای SMTP/console، جداول ایمیل/قالب/رویداد/اعلان درون‌برنامه، `emitNotification`، پنل `/admin/messaging/email` و لاگ؛ اتصال تأیید ایمیل، بازیابی رمز و تأیید فیش به ارسال ایمیل.
 - فاز 06d (MVP): `ConsentRecord`، `Segment`/`Campaign`، `SmsOptOut`، worker `campaign-dispatch`، رضایت در ثبت‌نام، لغو با `/unsubscribe/[token]`، پنل `/admin/marketing/*`، `sms-length` و پنجرهٔ ارسال پیامک.
+- فاز 06g: پنل `/admin/settings/meta` (وضعیت env بدون secret، URLهای کپی، توکن تصادفی در مرورگر، تست GET webhook)، APIهای `GET /api/admin/meta/status` و `POST /api/admin/meta/test-webhook-verify`، کارت اتصال Meta در داشبورد مدیر، پیام کاربرپسند در `/app/instagram` و لینک راهنما فقط برای Super Admin سمت سرور.
 
 ### Fixed
 

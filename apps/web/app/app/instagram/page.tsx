@@ -1,4 +1,7 @@
+import { cookies } from 'next/headers';
+import { loadSession } from '../../../src/auth/service';
 import { roleAtLeast } from '../../../src/auth/roles';
+import { metaOAuthConfigured } from '../../../src/admin/meta-status';
 import { listAccounts } from '../../../src/instagram/queries';
 import { requireProfile } from '../../../src/panel/queries';
 import { InstagramPanel } from './instagram-panel';
@@ -19,6 +22,9 @@ export default async function InstagramPage({
   const params = await searchParams;
   const accounts = await listAccounts(profile.workspace.id);
   const notice = params.connected === '1' ? notices.connected : (notices[params.error ?? ''] ?? '');
+  const token = (await cookies()).get('directora_session')?.value ?? '';
+  const session = await loadSession(token);
+  const showMetaGuideLink = Boolean(session?.user.isSuperAdmin);
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <h1 className="text-3xl font-bold">حساب‌های اینستاگرام</h1>
@@ -31,11 +37,12 @@ export default async function InstagramPage({
           status: account.status,
           tokenExpiresAt: account.tokenExpiresAt?.toISOString() ?? null,
         }))}
-        metaConfigured={Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET)}
+        metaConfigured={metaOAuthConfigured()}
         mockMode={
           process.env.NODE_ENV !== 'production' && process.env.INSTAGRAM_API_MODE !== 'live'
         }
         canManage={roleAtLeast(profile.workspace.role, 'ADMIN')}
+        showMetaGuideLink={showMetaGuideLink}
         notice={notice ?? ''}
       />
     </div>

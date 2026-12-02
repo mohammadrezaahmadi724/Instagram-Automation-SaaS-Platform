@@ -2,6 +2,7 @@
 
 import { toPersianDigits } from '@directora/core';
 import { Badge, Button, ConfirmDialog, EmptyState, Input } from '@directora/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -26,12 +27,14 @@ export function InstagramPanel({
   metaConfigured,
   mockMode,
   canManage,
+  showMetaGuideLink,
   notice,
 }: {
   accounts: AccountCard[];
   metaConfigured: boolean;
   mockMode: boolean;
   canManage: boolean;
+  showMetaGuideLink: boolean;
   notice: string;
 }) {
   const router = useRouter();
@@ -66,10 +69,17 @@ export function InstagramPanel({
     <div className="flex flex-col gap-6">
       {message ? <p className="text-sm text-subtle">{message}</p> : null}
       {!metaConfigured ? (
-        <p className="rounded-lg border border-border bg-surface p-4 text-sm text-subtle">
-          برای اتصال رسمی، متغیرهای META_APP_ID، META_APP_SECRET، META_WEBHOOK_VERIFY_TOKEN و
-          META_OAUTH_REDIRECT_URI باید در محیط تنظیم شوند. تا آن زمان ورود به Meta ساخته نمی‌شود.
-        </p>
+        <div className="rounded-lg border border-border bg-surface p-4 text-sm text-subtle">
+          <p>
+            اتصال رسمی اینستاگرام هنوز از سمت پلتفرم فعال نشده است. اگر مشتری هستید با پشتیبانی تماس
+            بگیرید.
+          </p>
+          {showMetaGuideLink ? (
+            <Link href="/admin/settings/meta" className="mt-3 inline-flex text-link">
+              راهنمای اتصال Meta (مدیر پلتفرم)
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       {canManage && metaConfigured ? (
         <a
