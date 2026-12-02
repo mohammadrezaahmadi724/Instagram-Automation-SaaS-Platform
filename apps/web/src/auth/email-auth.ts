@@ -187,8 +187,25 @@ export async function signupWithEmail(input: {
       dedupeKey: `auth.verify_email:${hashToken(issued.token)}`,
     });
   }
-  void input.marketingOptIn;
-  void input.onboardingOptIn;
+  const { recordConsent } = await import('../marketing/consent-service');
+  await recordConsent({
+    userId: user.id,
+    email,
+    channel: 'EMAIL',
+    purpose: 'ONBOARDING',
+    granted: input.onboardingOptIn,
+    source: 'SIGNUP',
+    ip: 'local',
+  });
+  await recordConsent({
+    userId: user.id,
+    email,
+    channel: 'EMAIL',
+    purpose: 'MARKETING',
+    granted: input.marketingOptIn,
+    source: 'SIGNUP',
+    ip: 'local',
+  });
   return { ok: true, data: { pendingVerification: methods.emailPassword.requireEmailVerification } };
 }
 

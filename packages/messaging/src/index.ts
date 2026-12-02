@@ -22,7 +22,7 @@ export {
 } from './circuit-breaker';
 export { adapterCatalog, buildSmsAdapter, smsAdapterImplemented } from './adapters/registry';
 export type { GenericHttpSettings } from './adapters/generic-http';
-export { dispatchOtp, dispatchText, type DispatchTarget } from './dispatcher';
+export { dispatchOtp, dispatchMarketingText, dispatchText, type DispatchTarget } from './dispatcher';
 export type {
   EmailAdapter,
   EmailAdapterId,

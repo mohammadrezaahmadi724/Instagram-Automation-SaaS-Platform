@@ -2,6 +2,7 @@ import { decryptSecret } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import {
   buildSmsAdapter,
+  dispatchMarketingText,
   dispatchOtp,
   dispatchText,
   sanitizeSmsErrorMessage,
@@ -142,6 +143,8 @@ export async function buildDispatchChain(): Promise<DispatchTarget[]> {
         providerId: row.id,
         adapter,
         serviceLine: row.serviceLine,
+        adsLine: row.adsLine,
+        adsAutoAppendsOptOut: row.adsAutoAppendsOptOut,
         otpTemplate: row.otpTemplate,
         isPrimary: row.id === primary.id,
       });
@@ -277,5 +280,41 @@ export async function sendTestSms(input: {
       eventKey: 'admin.sms.test',
     });
     throw new SmsSendError(message);
+  }
+}
+
+export async function sendMarketingSms(
+  phoneE164: string,
+  text: string,
+  meta?: { campaignId?: string; kind?: 'MARKETING' | 'TEST' },
+) {
+  const chain = (await buildDispatchChain()).filter((target) => Boolean(target.adsLine));
+  if (chain.length === 0) throw new SmsSendError('خط تبلیغاتی تنظیم نشده است', { retriable: false });
+  const client = db();
+  const optOut = client ? await client.smsOptOut.findUnique({ where: { phoneE164 } }) : null;
+  if (optOut) throw new SmsSendError('این شماره عضویت تبلیغاتی را لغو کرده است', { retriable: false });
+  try {
+    const { result, providerId } = await dispatchMarketingText(chain, phoneE164, text);
+    await writeSmsLog({
+      providerId: providerId === 'env-kavenegar' ? null : providerId,
+      kind: meta?.kind ?? 'MARKETING',
+      toE164: phoneE164,
+      status: 'SENT',
+      ...(result.providerMessageId ? { providerMessageId: result.providerMessageId } : {}),
+      eventKey: meta?.campaignId ? `campaign:${meta.campaignId}` : 'marketing.sms',
+    });
+    return { ok: true as const, providerMessageId: result.providerMessageId };
+  } catch (error) {
+    const message =
+      error instanceof SmsSendError ? sanitizeSmsErrorMessage(error.message) : 'ارسال پیامک ناموفق بود';
+    await writeSmsLog({
+      providerId: null,
+      kind: meta?.kind ?? 'MARKETING',
+      toE164: phoneE164,
+      status: 'FAILED',
+      errorMessage: message,
+      eventKey: meta?.campaignId ? `campaign:${meta.campaignId}` : 'marketing.sms',
+    });
+    throw error instanceof SmsSendError ? error : new SmsSendError(message);
   }
 }

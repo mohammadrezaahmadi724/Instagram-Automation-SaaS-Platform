@@ -28,3 +28,14 @@ export type { AuthMethodsSetting } from './auth-methods-default.js';
 export { decideAdminAccess } from './admin-access.js';
 export type { JalaliStyle } from './format/date.js';
 export type { ProductQueueName } from './queues.js';
+export { countSmsParts, detectSmsEncoding, validateMarketingSmsBody, type SmsPartCount } from './sms-length.js';
+export {
+  defaultSmsMarketingWindow,
+  isWithinSmsMarketingWindow,
+  nextSmsMarketingWindowStart,
+  type SmsMarketingWindow,
+} from './marketing-window.js';
+export { signUnsubscribeToken, verifyUnsubscribeToken, type UnsubscribePayload } from './unsubscribe-token.js';
+export { parseSegmentRules, type SegmentRules } from './segment-rules.js';
+export { CONSENT_COPY, CONSENT_TEXT_VERSION } from './consent-text.js';
+export { marketingHttpsReady } from './marketing-https.js';

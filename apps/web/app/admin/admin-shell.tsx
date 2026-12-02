@@ -61,6 +61,18 @@ const nav: ShellNavItem[] = [
     icon: <span aria-hidden="true">م</span>,
   },
   {
+    href: '/admin/marketing/campaigns',
+    label: 'بازاریابی',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">ب</span>,
+  },
+  {
+    href: '/admin/marketing/consent',
+    label: 'رضایت پیامکی/ایمیل',
+    group: 'مدیریت',
+    icon: <span aria-hidden="true">ر</span>,
+  },
+  {
     href: '/admin/audit',
     label: 'ثبت رویدادها',
     group: 'مدیریت',

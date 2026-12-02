@@ -669,3 +669,195 @@ model InAppNotification {
   @@index([userId, readAt, createdAt])
   @@map("in_app_notifications")
 }
+
+enum ConsentChannel {
+  EMAIL
+  SMS
+
+  @@map("consent_channel")
+}
+
+enum ConsentPurpose {
+  ONBOARDING
+  MARKETING
+
+  @@map("consent_purpose")
+}
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+
+  @@map("consent_status")
+}
+
+enum ConsentSource {
+  SIGNUP
+  PREFERENCE_CENTER
+  UNSUBSCRIBE_LINK
+  SMS_OPTOUT
+  ADMIN_IMPORT
+  ONBOARDING_STEP
+
+  @@map("consent_source")
+}
+
+/// Append-only consent audit trail (SEC).
+model ConsentRecord {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  userId      String?        @map("user_id") @db.Uuid
+  email       String?
+  phoneE164   String?        @map("phone_e164")
+  channel     ConsentChannel
+  purpose     ConsentPurpose
+  status      ConsentStatus
+  source      ConsentSource
+  textVersion String         @map("text_version")
+  ipHash      String?        @map("ip_hash")
+  userAgent   String?        @map("user_agent")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, channel, purpose, createdAt])
+  @@index([email, channel, purpose, createdAt])
+  @@index([phoneE164, channel, purpose, createdAt])
+  @@map("consent_records")
+}
+
+model Segment {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  name            String
+  description     String?
+  rulesJson       Json       @map("rules_json")
+  createdByUserId String     @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  campaigns       Campaign[]
+
+  @@map("segments")
+}
+
+enum CampaignChannel {
+  EMAIL
+  SMS
+
+  @@map("campaign_channel")
+}
+
+enum CampaignPurpose {
+  ONBOARDING
+  MARKETING
+  SERVICE
+
+  @@map("campaign_purpose")
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  PAUSED
+  COMPLETED
+  CANCELED
+  FAILED
+
+  @@map("campaign_status")
+}
+
+model Campaign {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  channel            CampaignChannel
+  purpose            CampaignPurpose
+  name               String
+  status             CampaignStatus   @default(DRAFT)
+  segmentId          String           @map("segment_id") @db.Uuid
+  templateKey        String?          @map("template_key")
+  emailSubject       String?          @map("email_subject")
+  emailBodyHtml      String?          @map("email_body_html")
+  emailBodyText      String?          @map("email_body_text")
+  smsBody            String?          @map("sms_body")
+  scheduledAt        DateTime?        @map("scheduled_at") @db.Timestamptz(3)
+  rateLimitPerMinute Int              @default(30) @map("rate_limit_per_minute")
+  dailyCap           Int?             @map("daily_cap")
+  trackOpens         Boolean          @default(false) @map("track_opens")
+  trackClicks        Boolean          @default(false) @map("track_clicks")
+  queuedCount        Int              @default(0) @map("queued_count")
+  sentCount          Int              @default(0) @map("sent_count")
+  failedCount        Int              @default(0) @map("failed_count")
+  skippedCount       Int              @default(0) @map("skipped_count")
+  estimatedCostRial  Int?             @map("estimated_cost_rial")
+  testSentAt         DateTime?        @map("test_sent_at") @db.Timestamptz(3)
+  testSentByUserId   String?          @map("test_sent_by_user_id") @db.Uuid
+  createdByUserId    String           @map("created_by_user_id") @db.Uuid
+  startedAt          DateTime?        @map("started_at") @db.Timestamptz(3)
+  finishedAt         DateTime?        @map("finished_at") @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  segment            Segment          @relation(fields: [segmentId], references: [id], onDelete: Restrict)
+  recipients         CampaignRecipient[]
+
+  @@index([status, scheduledAt])
+  @@map("campaigns")
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  SKIPPED_NO_CONSENT
+  SKIPPED_SUPPRESSED
+  SKIPPED_WINDOW
+
+  @@map("campaign_recipient_status")
+}
+
+model CampaignRecipient {
+  id           String                  @id @default(uuid(7)) @db.Uuid
+  campaignId   String                  @map("campaign_id") @db.Uuid
+  userId       String                  @map("user_id") @db.Uuid
+  destination  String
+  status       CampaignRecipientStatus @default(PENDING)
+  emailMessageId String?               @map("email_message_id") @db.Uuid
+  smsMessageId   String?               @map("sms_message_id") @db.Uuid
+  sentAt       DateTime?               @map("sent_at") @db.Timestamptz(3)
+  createdAt    DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  campaign     Campaign                @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, userId])
+  @@index([campaignId, status])
+  @@map("campaign_recipients")
+}
+
+enum MessageEventType {
+  OPEN
+  CLICK
+  BOUNCE
+  COMPLAINT
+  UNSUBSCRIBE
+  DELIVERED
+  OPTOUT
+
+  @@map("message_event_type")
+}
+
+model MessageEvent {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  channel   CampaignChannel
+  messageId String           @map("message_id")
+  type      MessageEventType
+  urlId     String?          @map("url_id")
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([messageId, type])
+  @@map("message_events")
+}
+
+model SmsOptOut {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  phoneE164 String   @unique @map("phone_e164")
+  source    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("sms_opt_outs")
+}

@@ -54,6 +54,16 @@ export async function emitNotification(input: EmitNotificationInput) {
   const mandatoryEmail = Boolean(def.mandatory.EMAIL);
   const sendEmail = await channelEnabled(input.eventKey, 'EMAIL', mandatoryEmail);
   if (!sendEmail) return { ok: true as const, skipped: 'email_disabled' as const };
+  if ((input.kind ?? 'TRANSACTIONAL') === 'MARKETING' && input.userId) {
+    const { latestConsentStatus } = await import('../marketing/consent-service');
+    const allowed = await latestConsentStatus({
+      userId: input.userId,
+      email,
+      channel: 'EMAIL',
+      purpose: 'MARKETING',
+    });
+    if (!allowed) return { ok: true as const, skipped: 'no_consent' as const };
+  }
 
   const suppressed = await client.emailSuppression.findUnique({ where: { email } });
   if (suppressed && input.kind !== 'TEST') {

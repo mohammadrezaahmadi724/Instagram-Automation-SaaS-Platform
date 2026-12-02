@@ -6,6 +6,8 @@ export type DispatchTarget = {
   providerId: string;
   adapter: SmsAdapter;
   serviceLine: string | null;
+  adsLine?: string | null;
+  adsAutoAppendsOptOut?: boolean;
   otpTemplate: string | null;
   isPrimary: boolean;
 };
@@ -49,6 +51,40 @@ async function sendOtp(
   }
   const input: SendTextInput = { toE164: phoneE164, text, line };
   return target.adapter.sendText(input);
+}
+
+export async function dispatchMarketingText(
+  chain: DispatchTarget[],
+  phoneE164: string,
+  text: string,
+): Promise<{ result: SendResult; providerId: string }> {
+  for (const target of chain) {
+    if (circuitOpen(target.providerId)) continue;
+    const line = target.adsLine;
+    if (!line) {
+      throw new SmsSendError('خط تبلیغاتی تنظیم نشده است', { retriable: false, code: 'ads_line_missing' });
+    }
+    if (target.serviceLine && line === target.serviceLine) {
+      throw new SmsSendError('پیامک تبلیغاتی نباید از خط خدماتی ارسال شود', {
+        retriable: false,
+        code: 'service_line_blocked',
+      });
+    }
+    try {
+      const result = await target.adapter.sendText({
+        toE164: phoneE164,
+        text,
+        line,
+      });
+      recordSmsSuccess(target.providerId);
+      return { result, providerId: target.providerId };
+    } catch (error) {
+      const retriable = error instanceof SmsSendError ? error.retriable : true;
+      recordSmsFailure(target.providerId);
+      if (!retriable || target === chain[chain.length - 1]) throw error;
+    }
+  }
+  throw new SmsSendError('ارسال پیامک ممکن نشد', { retriable: false });
 }
 
 export async function dispatchText(

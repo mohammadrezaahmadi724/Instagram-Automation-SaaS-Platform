@@ -15,6 +15,7 @@ import { loadRootEnv } from './load-env.js';
 import { purgeStaleSessions } from './session-cleanup.js';
 import { productQueueNames } from '@directora/core';
 import { processEmailOutboundJob } from './messaging/email-outbound.js';
+import { processCampaignDispatchJob } from './messaging/campaign-dispatch.js';
 
 const log = pino({
   redact: ['*.token', '*.accessToken', '*.secret', '*.password', '*.phone', '*.phoneE164'],
@@ -96,6 +97,15 @@ const emailWorker = new Worker(
   { connection: connection.duplicate(), concurrency: 2 },
 );
 
+const campaignWorker = new Worker(
+  productQueueNames.campaignDispatch,
+  async (job) => {
+    await processCampaignDispatchJob(job, connection);
+    return { ok: true };
+  },
+  { connection: connection.duplicate(), concurrency: 1 },
+);
+
 worker.on('error', (error: Error) => {
   log.error({ name: error.name }, 'worker error');
 });
@@ -119,6 +129,7 @@ async function shutdown(signal: string) {
     await instagramWorker.close();
     await refreshWorker.close();
     await emailWorker.close();
+    await campaignWorker.close();
     await refreshQueue.close();
     await systemQueue.close();
     await connection.quit();

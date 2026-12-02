@@ -235,6 +235,13 @@ for (const event of notificationEvents) {
   });
 }
 
+const marketingWindow = await prisma.systemSetting.findUnique({ where: { key: 'marketing.sms_window' } });
+if (!marketingWindow) {
+  await prisma.systemSetting.create({
+    data: { key: 'marketing.sms_window', valueJson: { start: '09:00', end: '21:00' } as object },
+  });
+}
+
 for (const [eventKey, tpl] of Object.entries(defaultEmailTemplates)) {
   await prisma.emailTemplate.upsert({
     where: { eventKey },
