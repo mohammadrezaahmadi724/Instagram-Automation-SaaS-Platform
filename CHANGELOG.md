@@ -10,6 +10,7 @@
 
 ### Added
 
+- فاز 07f: لندینگ ۱۹ بخش، CMS `/admin/site/home`، JSON-LD، `docs/23-07f-home-landing.md`.
 - فاز 09a: تست `wallet-security.integration.test.ts` (RBAC شارژ ادمین + tenant کیف)؛ Audit شارژ در `admin-wallet-credit`؛ `docs/20-phase-09-checklist.md`؛ پیش‌نویس screencast `docs/21-app-review-screencast-outline.md`.
 - فاز 07e: بسته‌سازی QA پرامت ۰۷، `docs/19-07e-phases.md`، به‌روز جدول تست `docs/15-ui-overhaul-07.md`.
 - فاز 07d-5: ADR-022 شارژ دستی کیف ادمین، API gateway status، تست `admin-wallet-credit.integration.test.ts`.

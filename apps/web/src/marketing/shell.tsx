@@ -24,7 +24,15 @@ export function BrandMark() {
   return <span className="text-xl font-extrabold">دایرکتورا</span>;
 }
 
-export function MarketingShell({ loggedIn, children }: { loggedIn: boolean; children: ReactNode }) {
+export function MarketingShell({
+  loggedIn,
+  children,
+  sectionNav,
+}: {
+  loggedIn: boolean;
+  children: ReactNode;
+  sectionNav?: boolean;
+}) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a
@@ -38,9 +46,25 @@ export function MarketingShell({ loggedIn, children }: { loggedIn: boolean; chil
           <BrandMark />
         </Link>
         <nav className="flex flex-wrap items-center gap-3 text-sm">
-          <Link href="/#features" className="inline-flex min-h-11 items-center">
-            امکانات
-          </Link>
+          {sectionNav ? (
+            <>
+              <Link href="/#product_overview" className="inline-flex min-h-11 items-center">
+                محصول
+              </Link>
+              <Link href="/#how_it_works" className="inline-flex min-h-11 items-center">
+                نحوه کار
+              </Link>
+              <Link href="/#security_vault" className="inline-flex min-h-11 items-center">
+                امنیت
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/#features" className="inline-flex min-h-11 items-center">
+                امکانات
+              </Link>
+            </>
+          )}
           <Link href="/#pricing" className="inline-flex min-h-11 items-center">
             تعرفه‌ها
           </Link>

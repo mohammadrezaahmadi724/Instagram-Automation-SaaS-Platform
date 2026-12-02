@@ -32,6 +32,15 @@ export { settingKeyError } from './settings-allowlist.js';
 export { defaultAuthMethodsSetting, publicAuthMethodKeys } from './auth-methods-default.js';
 export type { AuthMethodsSetting } from './auth-methods-default.js';
 export { decideAdminAccess } from './admin-access.js';
+export {
+  homeSectionIds,
+  mergeHomeSections,
+  type HomeCmsDocument,
+  type HomeFaqItem,
+  type HomeSectionId,
+  type HomeSectionOverride,
+  type HomeSectionView,
+} from './marketing-home.js';
 export type { JalaliStyle } from './format/date.js';
 export type { ProductQueueName } from './queues.js';
 export { countSmsParts, detectSmsEncoding, validateMarketingSmsBody, type SmsPartCount } from './sms-length.js';

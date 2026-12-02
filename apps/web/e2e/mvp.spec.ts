@@ -27,7 +27,7 @@ test('landing, receipt, help and admin approval', async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'تعرفه‌ها' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /تعرفه/ })).toBeVisible();
   await expect(page.getByText('رشد').first()).toBeVisible();
   await expect(page.getByText('حرفه‌ای').first()).toBeVisible();
   await axe(page);
