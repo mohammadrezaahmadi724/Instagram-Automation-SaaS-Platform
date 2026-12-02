@@ -1,7 +1,19 @@
 'use client';
 
 import { toPersianDigits } from '@directora/core';
-import { AppShell, Button, Dialog, DialogContent, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Input, type ShellNavItem } from '@directora/ui';
+import {
+  AppShell,
+  Button,
+  Dialog,
+  DialogContent,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Icon,
+  Input,
+  type ShellNavItem,
+} from '@directora/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -12,32 +24,32 @@ import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
 
 const nav: ShellNavItem[] = [
-  { href: '/app', label: 'داشبورد', group: 'کار', icon: <span aria-hidden="true">د</span> },
+  { href: '/app', label: 'داشبورد', group: 'کار', icon: <Icon name="dashboard" size={20} /> },
   {
     href: '/app/instagram',
     label: 'اینستاگرام',
     group: 'کار',
-    icon: <span aria-hidden="true">ا</span>,
+    icon: <Icon name="instagram" size={20} />,
   },
   {
     href: '/app/automations',
     label: 'دستورها',
     group: 'کار',
-    icon: <span aria-hidden="true">ت</span>,
+    icon: <Icon name="automations" size={20} />,
   },
-  { href: '/app/logs', label: 'گزارش', group: 'کار', icon: <span aria-hidden="true">گ</span> },
+  { href: '/app/logs', label: 'گزارش', group: 'کار', icon: <Icon name="logs" size={20} /> },
   {
     href: '/app/billing',
     label: 'اشتراک',
     group: 'سامانه',
-    icon: <span aria-hidden="true">ش</span>,
+    icon: <Icon name="billing" size={20} />,
   },
-  { href: '/app/help', label: 'راهنما', group: 'سامانه', icon: <span aria-hidden="true">ر</span> },
+  { href: '/app/help', label: 'راهنما', group: 'سامانه', icon: <Icon name="help" size={20} /> },
   {
     href: '/app/settings',
     label: 'تنظیمات',
     group: 'سامانه',
-    icon: <span aria-hidden="true">ظ</span>,
+    icon: <Icon name="settings" size={20} />,
   },
 ];
 
@@ -110,7 +122,7 @@ export function PanelShell({
                   href: '/admin',
                   label: 'پنل مدیریت',
                   group: 'سامانه',
-                  icon: <span aria-hidden="true">م</span>,
+                  icon: <Icon name="admin" size={20} label="مدیریت سیستم" />,
                 },
               ]
             : nav

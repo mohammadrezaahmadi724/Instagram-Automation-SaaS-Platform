@@ -26,6 +26,7 @@ export function AppShell({
   workspaceControl,
   userControl,
   sidebarFooter,
+  shellVariant = 'user',
   children,
 }: {
   title: string;
@@ -35,6 +36,8 @@ export function AppShell({
   workspaceControl?: ReactNode;
   userControl?: ReactNode;
   sidebarFooter?: ReactNode;
+  /** Admin shell: ink sidebar + cyan active rail */
+  shellVariant?: 'user' | 'admin';
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -66,8 +69,12 @@ export function AppShell({
           <aside
             data-testid="app-sidebar"
             data-collapsed={collapsed ? 'true' : 'false'}
+            data-shell={shellVariant}
             className={cn(
-              'hidden shrink-0 flex-col border-e border-border bg-surface md:flex',
+              'hidden shrink-0 flex-col border-e md:flex',
+              shellVariant === 'admin'
+                ? 'border-[color:var(--ink-800)] bg-[color:var(--ink-900)] text-[color:var(--ink-100)]'
+                : 'border-border bg-surface',
               collapsed ? 'w-shell' : 'w-64',
             )}
           >
@@ -76,6 +83,7 @@ export function AppShell({
               nav={nav}
               currentPath={currentPath}
               collapsed={collapsed}
+              shellVariant={shellVariant}
               onNavigate={() => undefined}
             />
             {sidebarFooter ? (
@@ -101,9 +109,18 @@ export function AppShell({
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
+            {shellVariant === 'admin' ? (
+              <div
+                className="h-1 w-full bg-gradient-to-l from-[var(--blue-600)] to-[var(--cyan-500)]"
+                aria-hidden="true"
+              />
+            ) : null}
             <header
               data-testid="app-topbar"
-              className="flex min-h-16 flex-wrap items-center gap-3 border-b border-border bg-surface px-4 md:h-16 md:flex-nowrap"
+              className={cn(
+                'flex min-h-16 flex-wrap items-center gap-3 border-b px-4 md:h-16 md:flex-nowrap',
+                shellVariant === 'admin' ? 'border-[color:var(--ink-200)] bg-surface' : 'border-border bg-surface',
+              )}
             >
               <Button
                 type="button"
@@ -143,6 +160,7 @@ export function AppShell({
                 nav={nav}
                 currentPath={currentPath}
                 collapsed={false}
+                shellVariant={shellVariant}
                 onNavigate={() => setMobileOpen(false)}
               />
               {sidebarFooter ? (
@@ -161,12 +179,14 @@ function SidebarNav({
   nav,
   currentPath,
   collapsed,
+  shellVariant,
   onNavigate,
 }: {
   groups: string[];
   nav: ShellNavItem[];
   currentPath: string;
   collapsed: boolean;
+  shellVariant: 'user' | 'admin';
   onNavigate: () => void;
 }) {
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -183,7 +203,16 @@ function SidebarNav({
     <nav aria-label="اصلی" className="flex flex-col gap-4 p-2" onKeyDown={onKeyDown}>
       {groups.map((group) => (
         <div key={group} className="flex flex-col gap-1">
-          {collapsed ? null : <p className="px-3 text-xs font-medium text-muted">{group}</p>}
+          {collapsed ? null : (
+            <p
+              className={cn(
+                'px-3 text-xs font-medium',
+                shellVariant === 'admin' ? 'text-[color:var(--ink-300)]' : 'text-muted',
+              )}
+            >
+              {group}
+            </p>
+          )}
           {nav
             .filter((item) => item.group === group)
             .map((item) => {
@@ -195,10 +224,14 @@ function SidebarNav({
                   title={collapsed ? item.label : undefined}
                   onClick={onNavigate}
                   className={cn(
-                    'relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    active
-                      ? 'bg-primary-subtle text-primary-subtle-foreground before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-primary'
-                      : 'text-foreground hover:bg-surface-sunken',
+                    'relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    shellVariant === 'admin'
+                      ? active
+                        ? 'bg-[color:var(--ink-800)] text-[color:var(--cyan-200)] before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--cyan-400)]'
+                        : 'text-[color:var(--ink-100)] hover:bg-[color:var(--ink-800)]/80'
+                      : active
+                        ? 'bg-primary-subtle text-primary-subtle-foreground before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-primary'
+                        : 'text-foreground hover:bg-surface-sunken',
                     collapsed && 'justify-center px-0',
                   )}
                 >

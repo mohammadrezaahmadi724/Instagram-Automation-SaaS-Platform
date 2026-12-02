@@ -20,7 +20,7 @@ export default async function SmsLogsPage({
       <h1 className="text-2xl font-bold">لاگ پیامک</h1>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="min-w-full text-sm">
-          <thead className="bg-muted/40 text-right">
+          <thead className="bg-muted/40 text-start">
             <tr>
               <th className="px-3 py-2">زمان</th>
               <th className="px-3 py-2">نوع</th>

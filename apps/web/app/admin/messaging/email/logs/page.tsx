@@ -15,7 +15,7 @@ export default async function AdminEmailLogsPage({ searchParams }: { searchParam
       <h1 className="text-2xl font-bold">لاگ ایمیل</h1>
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-right text-muted">
+          <tr className="text-start text-muted">
             <th className="p-2">زمان</th>
             <th className="p-2">گیرنده</th>
             <th className="p-2">رویداد</th>

@@ -255,7 +255,7 @@ export function DesignCatalog() {
           </Button>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          <StatCard label="پاسخ نمونه" value="۱۲۸" direction="up" delta="۱۲" />
+          <StatCard label="پاسخ نمونه" value="۱۲۸" trend={{ direction: 'up', delta: '۱۲' }} />
           <StatCard label="در حال بارگذاری" value="" loading />
           <div className="flex items-center gap-3">
             <Avatar name="نگار" />

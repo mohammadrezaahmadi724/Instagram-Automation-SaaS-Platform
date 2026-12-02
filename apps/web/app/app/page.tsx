@@ -1,9 +1,15 @@
 import { formatJalali, toPersianDigits } from '@directora/core';
+import { getPrisma } from '@directora/db';
 import Link from 'next/link';
-import { Badge, EmptyState, StatCard } from '@directora/ui';
+import { EmptyState, Icon, StatCard, type StatTrend } from '@directora/ui';
 import { dashboardStats } from '../../src/instagram/gateway';
 import { listAccounts } from '../../src/instagram/queries';
+import { workspaceDashboardAnalytics } from '../../src/panel/dashboard-analytics';
+import { buildOnboardingSteps } from '../../src/panel/onboarding-progress';
 import { requireProfile } from '../../src/panel/queries';
+import { InstagramAccountCard } from './instagram-account-card';
+import { DashboardChartsLoader } from './dashboard-charts-loader';
+import { OnboardingChecklist } from './onboarding-checklist';
 
 const statusLabel: Record<string, string> = {
   SUCCESS: 'موفق',
@@ -16,44 +22,85 @@ const statusLabel: Record<string, string> = {
 
 export default async function DashboardPage() {
   const profile = await requireProfile();
-  const [stats, accounts] = await Promise.all([
+  const dbUrl = process.env.DATABASE_URL;
+  const [stats, accounts, analytics, userRow, counts] = await Promise.all([
     dashboardStats(profile.workspace.id),
     listAccounts(profile.workspace.id),
+    workspaceDashboardAnalytics(profile.workspace.id),
+    dbUrl
+      ? getPrisma(dbUrl).user.findUnique({
+          where: { id: profile.user.id },
+          select: {
+            displayName: true,
+            email: true,
+            emailVerified: true,
+            onboardingDismissedAt: true,
+          },
+        })
+      : null,
+    dbUrl
+      ? Promise.all([
+          getPrisma(dbUrl).automationRule.count({ where: { workspaceId: profile.workspace.id } }),
+          getPrisma(dbUrl).automationRule.count({
+            where: { workspaceId: profile.workspace.id, status: 'ACTIVE' },
+          }),
+          getPrisma(dbUrl).automationLog.count({ where: { workspaceId: profile.workspace.id } }),
+          getPrisma(dbUrl).instagramAccount.count({
+            where: { workspaceId: profile.workspace.id, status: 'ACTIVE' },
+          }),
+          getPrisma(dbUrl).subscription.count({
+            where: {
+              workspaceId: profile.workspace.id,
+              status: { in: ['ACTIVE', 'PAST_DUE'] },
+            },
+          }),
+        ])
+      : [0, 0, 0, 0, 0],
   ]);
+  const [ruleCount, activeRuleCount, executionCount, activeIg, paidCount] = counts;
+  const onboarding = buildOnboardingSteps({
+    displayName: userRow?.displayName ?? profile.user.displayName,
+    activeInstagram: activeIg > 0,
+    ruleCount,
+    activeRuleCount,
+    executionCount,
+    paidPlan: paidCount > 0,
+    emailRecoveryReady: Boolean(userRow?.email && userRow.emailVerified),
+  });
   const account = accounts[0];
+  const successTrend: StatTrend | null = analytics.successTrend
+    ? {
+        direction: analytics.successTrend.direction,
+        delta: toPersianDigits(analytics.successTrend.delta),
+      }
+    : null;
+
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <h1 className="text-3xl font-bold">{profile.workspace.name}</h1>
+      <OnboardingChecklist
+        steps={onboarding.steps}
+        percent={onboarding.percent}
+        complete={onboarding.complete}
+        dismissed={Boolean(userRow?.onboardingDismissedAt)}
+      />
       <div className="grid gap-4 md:grid-cols-2">
         {account ? (
-          <article className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4">
-            <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-subtle font-bold text-primary-subtle-foreground">
-              {account.username.slice(0, 1).toUpperCase()}
-            </span>
-            <div>
-              <p className="font-semibold">
-                <bdi dir="ltr">@{account.username}</bdi>
-              </p>
-              <p className="text-sm text-subtle tabular-nums">
-                <bdi dir="ltr">{toPersianDigits(String(account.followersCount ?? 0))}</bdi>{' '}
-                دنبال‌کننده
-              </p>
-            </div>
-            <Badge variant="success">متصل</Badge>
-          </article>
+          <InstagramAccountCard account={account} />
         ) : (
           <EmptyState
-            kind="first-use"
+            kind="instagram"
             title="حسابی وصل نیست"
             description="اتصال رسمی Meta از صفحهٔ اینستاگرام شروع می‌شود."
             action={
-              <Link className="inline-flex min-h-11 items-center text-link" href="/app/instagram">
+              <Link className="inline-flex min-h-11 items-center gap-2 text-link" href="/app/instagram">
+                <Icon name="instagram" size={18} flip />
                 اتصال حساب
               </Link>
             }
           />
         )}
-        <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+        <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{stats.planName}</h2>
             <Link className="text-sm text-link" href="/app/billing">
@@ -76,22 +123,45 @@ export default async function DashboardPage() {
         </article>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard label="دستورهای فعال" value={toPersianDigits(String(stats.activeRules))} />
-        <StatCard label="پاسخ موفق ۳۰ روز" value={toPersianDigits(String(stats.success30))} />
-        <StatCard label="نرخ موفقیت" value={`${toPersianDigits(String(stats.successRate))}٪`} />
+        <StatCard
+          label="دستورهای فعال"
+          value={toPersianDigits(String(stats.activeRules))}
+          icon={<Icon name="automations" size={20} />}
+        />
+        <StatCard
+          label="پاسخ موفق ۳۰ روز"
+          value={toPersianDigits(String(stats.success30))}
+          icon={<Icon name="logs" size={20} />}
+          trend={successTrend}
+          sparkline={analytics.sparkline}
+          sparklineSummary="روند ارسال موفق ۳۰ روز"
+        />
+        <StatCard
+          label="نرخ موفقیت"
+          value={`${toPersianDigits(String(stats.successRate))}٪`}
+          icon={<Icon name="chart" size={20} />}
+        />
       </div>
+      <DashboardChartsLoader
+        dailySuccess={analytics.dailySuccess}
+        rulesByStatus={analytics.rulesByStatus}
+        usagePercent={analytics.usagePercent}
+        monthSuccessCount={analytics.monthSuccessCount}
+        maxExecutions={analytics.maxExecutions}
+      />
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">آخرین اجراها</h2>
         {stats.recent.length === 0 ? (
           <EmptyState
-            kind="first-use"
+            kind="logs"
             title="هنوز اجرایی نیست"
             description="بعد از ساخت دستور و رسیدن رویداد، نتیجه اینجا می‌آید."
             action={
               <Link
-                className="inline-flex min-h-11 items-center text-link"
+                className="inline-flex min-h-11 items-center gap-2 text-link"
                 href="/app/automations/new"
               >
+                <Icon name="automations" size={18} />
                 ساخت دستور
               </Link>
             }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, AppShell, type ShellNavItem } from '@directora/ui';
+import { Badge, AppShell, Icon, type ShellNavItem } from '@directora/ui';
 import { ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -11,84 +11,71 @@ import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
 
 const nav: ShellNavItem[] = [
-  { href: '/admin', label: 'داشبورد', group: 'مدیریت', icon: <span aria-hidden="true">د</span> },
-  {
-    href: '/admin/receipts',
-    label: 'فیش‌ها',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ف</span>,
-  },
-  {
-    href: '/admin/plans',
-    label: 'پلن‌ها',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">پ</span>,
-  },
-  {
-    href: '/admin/users',
-    label: 'کاربران',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ک</span>,
-  },
-  {
-    href: '/admin/help',
-    label: 'راهنما',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ر</span>,
-  },
-  {
-    href: '/admin/settings',
-    label: 'تنظیمات',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ظ</span>,
-  },
-  {
-    href: '/admin/settings/auth',
-    label: 'روش‌های ورود',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">و</span>,
-  },
-  {
-    href: '/admin/settings/meta',
-    label: 'اتصال Meta',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">م</span>,
-  },
+  { href: '/admin', label: 'داشبورد', group: 'نمای کلی', icon: <Icon name="dashboard" size={20} /> },
+  { href: '/admin/users', label: 'کاربران', group: 'کاربران', icon: <Icon name="users" size={20} /> },
+  { href: '/admin/plans', label: 'پلن‌ها', group: 'پلن‌ها', icon: <Icon name="plans" size={20} /> },
+  { href: '/admin/receipts', label: 'فیش‌ها', group: 'پرداخت‌ها', icon: <Icon name="receipts" size={20} /> },
   {
     href: '/admin/messaging/sms',
     label: 'درگاه پیامک',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">پ</span>,
+    group: 'پیامک / ایمیل',
+    icon: <Icon name="sms" size={20} />,
+  },
+  {
+    href: '/admin/messaging/sms/logs',
+    label: 'لاگ پیامک',
+    group: 'پیامک / ایمیل',
+    icon: <Icon name="logs" size={20} />,
   },
   {
     href: '/admin/messaging/email',
     label: 'درگاه ایمیل',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">م</span>,
+    group: 'پیامک / ایمیل',
+    icon: <Icon name="email" size={20} />,
+  },
+  {
+    href: '/admin/messaging/email/logs',
+    label: 'لاگ ایمیل',
+    group: 'پیامک / ایمیل',
+    icon: <Icon name="logs" size={20} />,
   },
   {
     href: '/admin/marketing/campaigns',
-    label: 'بازاریابی',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ب</span>,
+    label: 'کمپین‌ها',
+    group: 'بازاریابی',
+    icon: <Icon name="marketing" size={20} />,
   },
   {
     href: '/admin/marketing/consent',
-    label: 'رضایت پیامکی/ایمیل',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ر</span>,
+    label: 'رضایت و لغو',
+    group: 'بازاریابی',
+    icon: <Icon name="consent" size={20} />,
   },
   {
-    href: '/admin/audit',
-    label: 'ثبت رویدادها',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ث</span>,
+    href: '/admin/settings/auth',
+    label: 'روش‌های ورود',
+    group: 'تنظیمات',
+    icon: <Icon name="authMethods" size={20} />,
   },
+  {
+    href: '/admin/settings/meta',
+    label: 'اتصال Meta',
+    group: 'تنظیمات',
+    icon: <Icon name="meta" size={20} />,
+  },
+  {
+    href: '/admin/settings',
+    label: 'تنظیمات سایت',
+    group: 'تنظیمات',
+    icon: <Icon name="settings" size={20} />,
+  },
+  { href: '/admin/help', label: 'راهنما', group: 'تنظیمات', icon: <Icon name="help" size={20} /> },
+  { href: '/admin/audit', label: 'ثبت رویدادها', group: 'تنظیمات', icon: <Icon name="audit" size={20} /> },
   {
     href: '/app',
     label: 'بازگشت به پنل',
-    group: 'مدیریت',
-    icon: <span aria-hidden="true">ب</span>,
+    group: 'تنظیمات',
+    icon: <Icon name="home" size={20} flip />,
   },
 ];
 
@@ -106,6 +93,7 @@ export function AdminShell({
     <>
       <BfcacheGuard />
       <AppShell
+        shellVariant="admin"
         title="مدیریت دایرکتورا"
         nav={nav}
         currentPath={pathname}

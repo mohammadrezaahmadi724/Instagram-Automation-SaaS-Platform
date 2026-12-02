@@ -62,6 +62,7 @@ next-env.d.ts
 .vercel/
 .eslintcache
 playwright-report/
+screenshots-review/
 test-results/
 blob-report/
 .prisma/
