@@ -1,6 +1,6 @@
-import { format } from 'date-fns-jalali';
+import { format, parse } from 'date-fns-jalali';
 import { faIR } from 'date-fns-jalali/locale';
-import { toPersianDigits } from './digits.js';
+import { normalizeDigits, toPersianDigits } from './digits.js';
 
 export type JalaliStyle = 'long' | 'numeric';
 
@@ -34,6 +34,18 @@ export function formatJalali(date: Date, style: JalaliStyle = 'long'): string {
 
 export function jalaliYear(date: Date = new Date()): string {
   return toPersianDigits(format(tehranWallClock(date), 'yyyy', { locale: faIR }));
+}
+
+/** Parse `1404/09/01` or Persian-digit variant; returns UTC midnight for that Jalali day in Tehran. */
+export function parseJalaliNumeric(input: string): Date | null {
+  const normalized = normalizeDigits(input.trim());
+  if (!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(normalized)) return null;
+  try {
+    const parsed = parse(normalized, 'yyyy/MM/dd', new Date());
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  } catch {
+    return null;
+  }
 }
 
 const UNITS = [

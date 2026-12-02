@@ -52,13 +52,25 @@ export function ShellUserMenu({
             </div>
           </div>
         </div>
+        <DropdownMenuItem className="gap-2" onSelect={() => router.push('/app/orders')}>
+          <CreditCard className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+          <span>سفارش‌ها</span>
+        </DropdownMenuItem>
         <DropdownMenuItem className="gap-2" onSelect={() => router.push('/app/billing')}>
           <CreditCard className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-          <span>سفارش‌ها و تراکنش‌ها</span>
+          <span>اشتراک و پرداخت</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" onSelect={() => router.push('/app/settings/accounts')}>
+          <Shield className="size-4" aria-hidden="true" />
+          <span>حساب‌های متصل</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" onSelect={() => router.push('/app/settings/security')}>
+          <Shield className="size-4" aria-hidden="true" />
+          <span>امنیت و دستگاه‌ها</span>
         </DropdownMenuItem>
         <DropdownMenuItem className="gap-2" onSelect={() => router.push(settingsHref)}>
           <Shield className="size-4" aria-hidden="true" />
-          <span>امنیت حساب</span>
+          <span>تنظیمات</span>
         </DropdownMenuItem>
         <DropdownMenuItem
           className="gap-2"

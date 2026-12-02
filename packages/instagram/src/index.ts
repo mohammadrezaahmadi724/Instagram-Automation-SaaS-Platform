@@ -13,7 +13,9 @@ export { parseWebhookPayload } from './parse';
 export type { InstagramTrigger, ParsedInstagramEvent } from './parse';
 export { matchAutomationRule, normalizeMatchText } from './match';
 export type { MatchableEvent, MatchableRule } from './match';
-export { assertOutboundMessage, messageBody } from './messages';
+export { assertOutboundMessage, genericMessageBody, messageBody } from './messages';
+export { outboundPlainText, readFollowUpConfig, resolveRuleOutbound } from './rule-outbound';
+export type { DirectMessagePayload, FollowUpConfig } from './rule-outbound';
 export type { ReplyButton } from './messages';
 export {
   buildInstagramAuthUrl,

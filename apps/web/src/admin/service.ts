@@ -1,5 +1,6 @@
 import { decideAdminAccess, formatJalali, nextSubscriptionWindow, settingKeyError } from '@directora/core';
 import { getPrisma, type PrismaClient } from '@directora/db';
+import type { Prisma } from '@directora/db';
 import { loadSession } from '../auth/service';
 import { writeAudit } from './audit';
 
@@ -379,11 +380,63 @@ function userSearchWhere(query: string) {
   };
 }
 
+export type AdminUserSubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'NONE';
+
+function subscriptionFilterWhere(filter: AdminUserSubscriptionFilter | undefined): Prisma.UserWhereInput {
+  if (!filter || filter === 'ALL') return {};
+  const now = new Date();
+  const live = (status: 'ACTIVE' | 'TRIAL'): Prisma.UserWhereInput => ({
+    memberships: {
+      some: {
+        workspace: {
+          is: {
+            subscriptions: {
+              some: { status, endsAt: { gt: now } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (filter === 'ACTIVE') return live('ACTIVE');
+  if (filter === 'TRIAL') return live('TRIAL');
+  return {
+    NOT: {
+      memberships: {
+        some: {
+          workspace: {
+            is: {
+              subscriptions: {
+                some: { status: { in: ['ACTIVE', 'TRIAL'] }, endsAt: { gt: now } },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+function usersListWhere(
+  query: string,
+  subscriptionFilter?: AdminUserSubscriptionFilter,
+): Prisma.UserWhereInput {
+  const parts: Prisma.UserWhereInput[] = [];
+  const search = userSearchWhere(query);
+  if (Object.keys(search).length > 0) parts.push(search);
+  const sub = subscriptionFilterWhere(subscriptionFilter);
+  if (Object.keys(sub).length > 0) parts.push(sub);
+  if (parts.length === 0) return {};
+  if (parts.length === 1) return parts[0] ?? {};
+  return { AND: parts };
+}
+
 type UserWithMemberships = {
   id: string;
   phoneE164: string | null;
   email: string | null;
   displayName: string | null;
+  adminInternalNote: string | null;
   isActive: boolean;
   isSuperAdmin: boolean;
   memberships: {
@@ -406,6 +459,7 @@ function mapUserRows(users: UserWithMemberships[]) {
     phoneE164: user.phoneE164,
     email: user.email,
     displayName: user.displayName,
+    adminInternalNote: user.adminInternalNote,
     isActive: user.isActive,
     isSuperAdmin: user.isSuperAdmin,
     workspaces: user.memberships.map((item) => ({
@@ -429,12 +483,13 @@ export async function listUsersPaged(input: {
   pageSize: number;
   sort: 'createdAt' | 'displayName';
   direction: 'asc' | 'desc';
+  subscriptionFilter?: AdminUserSubscriptionFilter;
 }) {
   const client = db();
   if (!client) return null;
   const page = Math.max(1, input.page);
   const pageSize = Math.min(50, Math.max(5, input.pageSize));
-  const where = userSearchWhere(input.query);
+  const where = usersListWhere(input.query, input.subscriptionFilter);
   const [total, users] = await Promise.all([
     client.user.count({ where }),
     client.user.findMany({
@@ -503,6 +558,22 @@ export async function setUserActive(actorId: string, userId: string, isActive: b
     targetId: userId,
   });
   return { ok: true as const, data: { isActive } };
+}
+
+export async function setUserAdminNote(actorId: string, userId: string, note: string | null) {
+  const client = db();
+  if (!client) return { ok: false as const, status: 500, error: 'داده در دسترس نیست' };
+  const target = await client.user.findUnique({ where: { id: userId } });
+  if (!target) return { ok: false as const, status: 404, error: 'کاربر پیدا نشد' };
+  const adminInternalNote = note?.trim().slice(0, 2000) || null;
+  await client.user.update({ where: { id: userId }, data: { adminInternalNote } });
+  await writeAudit({
+    actorUserId: actorId,
+    action: 'user.admin_note',
+    targetType: 'user',
+    targetId: userId,
+  });
+  return { ok: true as const, data: { adminInternalNote } };
 }
 
 export async function readSettings() {

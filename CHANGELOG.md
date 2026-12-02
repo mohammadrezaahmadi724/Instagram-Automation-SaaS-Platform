@@ -10,11 +10,27 @@
 
 ### Added
 
+- فاز 09a: تست `wallet-security.integration.test.ts` (RBAC شارژ ادمین + tenant کیف)؛ Audit شارژ در `admin-wallet-credit`؛ `docs/20-phase-09-checklist.md`؛ پیش‌نویس screencast `docs/21-app-review-screencast-outline.md`.
+- فاز 07e: بسته‌سازی QA پرامت ۰۷، `docs/19-07e-phases.md`، به‌روز جدول تست `docs/15-ui-overhaul-07.md`.
+- فاز 07d-5: ADR-022 شارژ دستی کیف ادمین، API gateway status، تست `admin-wallet-credit.integration.test.ts`.
+- migration: enum `wallet_ledger_direction` هم‌راستا با Prisma.
+- فاز 07d-4: ADR-021 یادداشت CRM ادمین، فیلتر اشتراک کاربران، e2e مخاطب/Ice Breaker.
+- ADR-020 و migration `instagram_igsid`؛ upsert مخاطب از webhook worker؛ تست integration.
+- Ice Breaker: sync Graph `messenger_profile` (mock/live) پس از ذخیرهٔ UI.
+- فاز 07d-2: export CSV کاربران ادمین (`/api/admin/users/export`).
+- worker: اجرای FORM/SHOWCASE/PAYMENT از `ruleConfigJson`، فالوآپ DM در صف `messages-outbound`، worker outbound.
+- گزارش تعاملات: ورودی تاریخ شمسی (`parseJalaliNumeric`)؛ زنگ اعلان: polling ۶۰ث با focus.
+- پکیج instagram: `resolveRuleOutbound`، `genericMessageBody`، تست `rule-outbound.test.ts`.
+- فاز 07d-1: پنل ادمین کدهای تخفیف (`/admin/promo-codes`، API admin promo)، تست integration اعلان و پرومو.
+- فاز 07c-4: مرکز اعلان in-app، زنگ هدر، مسیرهای settings/accounts و settings/security، تقویت کارت اشتراک داشبورد.
+- فاز 07c-3: کیف پول و ledger، پروموکد، prorate در checkout، صفحات orders/wallet/reports، تب تعرفه فالوور و کد تخفیف در billing، ردیف آموزش داشبورد، chip کیف در هدر، به‌روزرسانی ظاهری لندینگ و داشبورد ادمین.
 - فاز 07c-2: مخاطبین (`WorkspaceContact`، API، صفحهٔ `/app/contacts`)، Ice Breaker تا ۴ سوال، ویزاردهای form/showcase/payment، جستجوی ⌘K روی مخاطب/دستور، `contacts.integration.test.ts`، `commandSearchFetcher` در پنل.
 - فاز 07c-1: ویزارد دو مرحله‌ای پاسخ خودکار با پیش‌نمایش گوشی، مودال ایجاد سریع ۵ نوع، منوی سایدبار مطابق Directam، تب `?cat=`، migration `automation_rule_kind`، `docs/16` §۸، `docs/17-07c-phases.md`، اسکرین‌شات `07c-before`/`07c-after`، e2e `07c-auto-wizard.spec.ts`.
 
 ### Fixed
 
+- export `Prisma` از `@directora/db` برای بیلد Next/Turbopack؛ `prisma generate` در `e2e-server` قبل از build.
+- e2e `instagram.spec.ts`: تأیید ذخیره Ice Breaker با `waitForResponse` و مقدار فیلد (بدون وابستگی به toast).
 - بستن 07b: پاکسازی `07-before` (۲۴ PNG مرجع)، rename Meta در `07-after`، overflow افقی `/app` @768، اتصال Redis در integration، حذف `07-before-screenshots.spec.ts`، ترتیب non-concurrent vitest integration، جلوگیری از regen تصادفی `07-capture-parity` در e2e کامل.
 
 ### Added

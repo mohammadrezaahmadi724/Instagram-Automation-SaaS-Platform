@@ -14,7 +14,17 @@ export async function GET(request: Request) {
     const pageSize = Number(params.get('pageSize') ?? '15');
     const sort = params.get('sort') === 'displayName' ? 'displayName' : 'createdAt';
     const direction = params.get('direction') === 'asc' ? 'asc' : 'desc';
-    const result = await listUsersPaged({ query, page, pageSize, sort, direction });
+    const rawSub = params.get('sub');
+    const subscriptionFilter =
+      rawSub === 'ACTIVE' || rawSub === 'TRIAL' || rawSub === 'NONE' ? rawSub : 'ALL';
+    const result = await listUsersPaged({
+      query,
+      page,
+      pageSize,
+      sort,
+      direction,
+      subscriptionFilter,
+    });
     if (!result) return jsonError('داده در دسترس نیست', 500);
     return Response.json(result);
   }

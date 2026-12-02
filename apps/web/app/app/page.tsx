@@ -1,7 +1,7 @@
 import { formatJalali, toPersianDigits } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import Link from 'next/link';
-import { EmptyState, Icon, PageHeader, StatCard, type StatTrend } from '@directora/ui';
+import { Badge, EmptyState, Icon, PageHeader, StatCard, type StatTrend } from '@directora/ui';
 import { dashboardStats } from '../../src/instagram/gateway';
 import { listAccounts } from '../../src/instagram/queries';
 import { workspaceDashboardAnalytics } from '../../src/panel/dashboard-analytics';
@@ -10,6 +10,7 @@ import { requireProfile } from '../../src/panel/queries';
 import { InstagramAccountCard } from './instagram-account-card';
 import { DashboardChartsLoader } from './dashboard-charts-loader';
 import { OnboardingChecklist } from './onboarding-checklist';
+import { DashboardEducationRow } from './dashboard-education-row';
 
 const statusLabel: Record<string, string> = {
   SUCCESS: 'موفق',
@@ -87,6 +88,7 @@ export default async function DashboardPage() {
         complete={onboarding.complete}
         dismissed={Boolean(userRow?.onboardingDismissedAt)}
       />
+      <DashboardEducationRow />
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
         {account ? (
           <InstagramAccountCard account={account} />
@@ -103,9 +105,17 @@ export default async function DashboardPage() {
             }
           />
         )}
-        <article className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold">{stats.planName}</h2>
+        <article className="flex flex-col gap-3 rounded-xl border border-border bg-gradient-to-br from-primary/5 via-surface to-surface p-4 shadow-sm ring-1 ring-border/70">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold">{stats.planName}</h2>
+              {stats.subscriptionStatus ? (
+                <Badge variant={stats.subscriptionStatus === 'ACTIVE' ? 'success' : 'primary'}>
+                  {stats.subscriptionStatus === 'TRIAL' ? 'آزمایشی' : stats.subscriptionStatus}
+                </Badge>
+              ) : null}
+              {stats.planCode ? <Badge variant="neutral">{stats.planCode}</Badge> : null}
+            </div>
             <Link className="text-sm text-link" href="/app/billing">
               جزئیات اشتراک
             </Link>

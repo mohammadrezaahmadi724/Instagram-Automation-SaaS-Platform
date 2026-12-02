@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { InstagramApiError, mapGraphFailure } from './errors';
 import { messageBody, type ReplyButton } from './messages';
+import type { DirectMessagePayload } from './rule-outbound';
 
 export const instagramScopes = [
   'instagram_business_basic',
@@ -213,8 +214,9 @@ export function createInstagramApi(options: {
       recipientIgsid: string,
       text: string,
       buttons?: ReplyButton[],
+      payloadOverride?: DirectMessagePayload,
     ) {
-      const message = messageBody(text, buttons);
+      const message = payloadOverride?.message ?? messageBody(text, buttons);
       if (options.mode === 'mock') return { messageId: `mock_${randomBytes(8).toString('hex')}` };
       const result = await graph(`${graphBase}/${igUserId}/messages`, {
         method: 'POST',
@@ -246,6 +248,46 @@ export function createInstagramApi(options: {
           ? (result.body as { message_id?: unknown })
           : {};
       return { messageId: String(record.message_id ?? '') };
+    },
+    async setIceBreakers(accessToken: string, igUserId: string, questions: string[]) {
+      if (options.mode === 'mock') return { ok: true as const, mode: 'mock' as const };
+      const callToActions = questions.slice(0, 4).flatMap((question, index) => {
+        const trimmed = question.trim().slice(0, 80);
+        if (!trimmed) return [];
+        return [{ question: trimmed, payload: `directora_ice_${index + 1}` }];
+      });
+      if (callToActions.length === 0) {
+        const clearUrl = new URL(`${graphBase}/${igUserId}/messenger_profile`);
+        clearUrl.searchParams.set('access_token', accessToken);
+        await graph(clearUrl.toString(), {
+          method: 'DELETE',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ platform: 'instagram', fields: ['ice_breakers'] }),
+        });
+        return { ok: true as const, mode: 'live' as const };
+      }
+      const url = new URL(`${graphBase}/${igUserId}/messenger_profile`);
+      url.searchParams.set('access_token', accessToken);
+      await graph(url.toString(), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          platform: 'instagram',
+          ice_breakers: [{ call_to_actions: callToActions, locale: 'default' }],
+        }),
+      });
+      return { ok: true as const, mode: 'live' as const };
+    },
+    async clearIceBreakers(accessToken: string, igUserId: string) {
+      if (options.mode === 'mock') return { ok: true as const, mode: 'mock' as const };
+      const url = new URL(`${graphBase}/${igUserId}/messenger_profile`);
+      url.searchParams.set('access_token', accessToken);
+      await graph(url.toString(), {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ platform: 'instagram', fields: ['ice_breakers'] }),
+      });
+      return { ok: true as const, mode: 'live' as const };
     },
     async replyToCommentPublicly(accessToken: string, commentId: string, text: string) {
       if (Buffer.byteLength(text, 'utf8') > 1000) throw new InstagramApiError('REJECTED', false);

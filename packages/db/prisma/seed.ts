@@ -257,6 +257,17 @@ for (const [eventKey, tpl] of Object.entries(defaultEmailTemplates)) {
   });
 }
 
+await prisma.billingPromoCode.upsert({
+  where: { code: 'DIRECTAM10' },
+  create: {
+    code: 'DIRECTAM10',
+    percentOff: 10,
+    maxRedemptions: 1000,
+    isActive: true,
+  },
+  update: { isActive: true, percentOff: 10 },
+});
+
 await prisma.$disconnect();
 console.log(
   `seed: ${plans.length} plans, ${settings.length} settings, ${help.length} help categories, email templates`,

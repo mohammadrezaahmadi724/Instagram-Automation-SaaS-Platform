@@ -45,16 +45,15 @@ Meta قبل: `/admin/settings/meta` — بعد: `/admin/integrations/meta`.
 
 - job `e2e`: cache برای `apps/web/.next/cache` با کلید `pnpm-lock.yaml` + سورس `apps/web` (و پکیج‌های UI/core) در `.github/workflows/ci.yml`.
 
-## تست‌ها (آخرین اجرای محلی)
+## تست‌ها (آخرین اجرای محلی — 07e)
 
 | دستور | نتیجه |
 | --- | --- |
 | `pnpm typecheck` | pass |
-| `pnpm lint` | pass |
-| `pnpm test:integration` | **fail** — `auth.integration.test.ts` با 503 روی `POST /api/auth/otp/request` (Redis آماده در vitest) |
-| `pnpm test:qa-ui` | pass |
-| `pnpm --filter @directora/web test:e2e` | **pass** (۱۳ اجرا + ۲ skipped مخصوص CI/اختیاری) |
-| `pnpm test:integration` | **pass** |
+| `pnpm test:integration` | pass |
+| `pnpm test:e2e` | pass — ۱۴ spec، ۱۱ passed، ۳ skipped (`07-capture-parity`، visual baselines اختیاری) |
+
+سرور e2e قبل از `next build` دستور `prisma generate` را اجرا می‌کند (`scripts/e2e-server.mjs`).
 
 ## login e2e
 

@@ -1,11 +1,7 @@
-import {
-  amountFromPlan,
-  cardToCardGateway,
-  normalizeReceiptFields,
-  pendingReceiptLimitError,
-} from '@directora/core';
+import { cardToCardGateway, normalizeReceiptFields, pendingReceiptLimitError } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import { requireRole } from '../auth/service';
+import { incrementPromoRedemption, quoteCheckout } from './checkout';
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -115,24 +111,23 @@ export async function submitReceipt(token: string, body: unknown) {
   if (!fields.ok) return { ok: false as const, status: 400, error: fields.error };
   if (typeof record.planId !== 'string')
     return { ok: false as const, status: 400, error: 'پلن معتبر نیست' };
-  const plan = await client.plan.findUnique({ where: { id: record.planId } });
-  const priced = amountFromPlan(
-    plan ? { isActive: plan.isActive, priceRial: plan.priceRial } : null,
-    record.amountRial,
-  );
-  if (!priced.ok || !plan)
-    return {
-      ok: false as const,
-      status: 400,
-      error: priced.ok ? 'این پلن قابل خرید نیست' : priced.error,
-    };
+  const planId = record.planId;
+  const promoCode = typeof record.promoCode === 'string' ? record.promoCode : undefined;
+  const quoted = await quoteCheckout(workspaceId, planId, promoCode);
+  if (!quoted.ok) return { ok: false as const, status: 400, error: quoted.error };
+  const plan = await client.plan.findUnique({ where: { id: planId } });
+  if (!plan) return { ok: false as const, status: 400, error: 'پلن معتبر نیست' };
+  const amountRial = BigInt(quoted.data.amountRial);
+  if (amountRial < 0n) {
+    return { ok: false as const, status: 400, error: 'مبلغ محاسبه‌شده نامعتبر است' };
+  }
   const pending = await client.paymentReceipt.count({ where: { workspaceId, status: 'PENDING' } });
   const limited = pendingReceiptLimitError(pending);
   if (limited) return { ok: false as const, status: 409, error: limited };
   const draft = cardToCardGateway.prepare({
     workspaceId,
     planId: plan.id,
-    amountRial: priced.amountRial,
+    amountRial,
     referenceCode: fields.value.referenceCode,
     ...(fields.value.payerCardLast4 ? { payerCardLast4: fields.value.payerCardLast4 } : {}),
     ...(fields.value.note ? { note: fields.value.note } : {}),
@@ -149,8 +144,11 @@ export async function submitReceipt(token: string, body: unknown) {
       ...(draft.note ? { note: draft.note } : {}),
       status: draft.status,
       submittedByUserId: draft.submittedByUserId,
+      ...(quoted.data.promoCode ? { promoCode: quoted.data.promoCode } : {}),
+      prorateCreditRial: BigInt(quoted.data.prorateCreditRial),
     },
   });
+  if (quoted.data.promoCode) await incrementPromoRedemption(quoted.data.promoCode);
   return {
     ok: true as const,
     data: { id: receipt.id, status: receipt.status, amountRial: receipt.amountRial.toString() },

@@ -16,6 +16,7 @@ import { purgeStaleSessions } from './session-cleanup.js';
 import { productQueueNames } from '@directora/core';
 import { processEmailOutboundJob } from './messaging/email-outbound.js';
 import { processCampaignDispatchJob } from './messaging/campaign-dispatch.js';
+import { processDmFollowUpJob } from './messages-outbound.js';
 
 const log = pino({
   redact: ['*.token', '*.accessToken', '*.secret', '*.password', '*.phone', '*.phoneE164'],
@@ -106,6 +107,17 @@ const campaignWorker = new Worker(
   { connection: connection.duplicate(), concurrency: 1 },
 );
 
+const outboundWorker = new Worker(
+  productQueueNames.messagesOutbound,
+  async (job) => {
+    if (job.name === 'dm.follow-up') {
+      return processDmFollowUpJob(job, connection.duplicate());
+    }
+    return { ignored: true };
+  },
+  { connection: connection.duplicate(), concurrency: 2 },
+);
+
 worker.on('error', (error: Error) => {
   log.error({ name: error.name }, 'worker error');
 });
@@ -130,6 +142,7 @@ async function shutdown(signal: string) {
     await refreshWorker.close();
     await emailWorker.close();
     await campaignWorker.close();
+    await outboundWorker.close();
     await refreshQueue.close();
     await systemQueue.close();
     await connection.quit();

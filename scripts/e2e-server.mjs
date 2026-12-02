@@ -47,7 +47,12 @@ const workerEnv = {
 };
 
 if (useProd) {
-  console.log('e2e-server: next build (E2E_USE_PROD_SERVER)');
+  console.log('e2e-server: prisma generate + next build (E2E_USE_PROD_SERVER)');
+  execSync('pnpm --filter @directora/db exec prisma generate', {
+    cwd: root,
+    stdio: 'inherit',
+    env: nextRuntimeEnv,
+  });
   execSync('pnpm exec next build', { cwd: web, stdio: 'inherit', env: nextRuntimeEnv });
 }
 

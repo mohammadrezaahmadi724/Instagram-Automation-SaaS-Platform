@@ -1,5 +1,6 @@
 import { getPrisma } from '@directora/db';
 import { iceBreakerSchema } from './schemas';
+import { syncIceBreakersForWorkspace } from './ice-breaker-sync';
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -27,5 +28,10 @@ export async function replaceIceBreakers(workspaceId: string, input: unknown) {
       })),
     });
   });
-  return listIceBreakers(workspaceId);
+  const rows = await listIceBreakers(workspaceId);
+  const sync = await syncIceBreakersForWorkspace(
+    workspaceId,
+    rows.map((row) => row.question),
+  );
+  return { rows, sync };
 }

@@ -33,7 +33,7 @@ export function MarketingShell({ loggedIn, children }: { loggedIn: boolean; chil
       >
         پرش به محتوا
       </a>
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <header className="sticky top-0 z-40 mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-background/90 px-4 py-4 backdrop-blur-md">
         <Link href="/" aria-label="دایرکتورا">
           <BrandMark />
         </Link>

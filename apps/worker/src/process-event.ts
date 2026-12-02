@@ -1,13 +1,19 @@
 import { decryptSecret, encryptSecret } from '@directora/core';
-import { getPrisma } from '@directora/db';
+import { getPrisma, upsertWorkspaceContactFromDm } from '@directora/db';
+import { productQueueNames } from '@directora/core';
 import {
   InstagramApiError,
   createInstagramApi,
   matchAutomationRule,
+  readFollowUpConfig,
   resolveInstagramMode,
+  outboundPlainText,
+  resolveRuleOutbound,
   type ReplyButton,
 } from '@directora/instagram';
+import { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
+import type { DmFollowUpJob } from './messages-outbound.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
 const liveWindowMs = 15 * 60 * 1000;
@@ -190,6 +196,13 @@ export async function processWebhookJob(input: {
   }
   const api = createInstagramApi({ mode: resolveInstagramMode(process.env) });
   const buttons = buttonsOf(saved.replyButtonsJson);
+  const outbound = resolveRuleOutbound({
+    ruleKind: saved.ruleKind,
+    replyText: saved.replyText ?? '',
+    replyButtons: buttons,
+    ruleConfigJson: saved.ruleConfigJson,
+  });
+  const privateText = outboundPlainText(outbound, saved.replyText ?? '');
   try {
     if (event.triggerType === 'DM' || event.triggerType === 'STORY_REPLY') {
       await api.sendDirectMessage(
@@ -198,13 +211,14 @@ export async function processWebhookJob(input: {
         event.igsid,
         saved.replyText ?? '',
         buttons,
+        outbound,
       );
     } else if (saved.sendPrivateReply && event.commentId) {
       await api.sendPrivateReplyToComment(
         accessToken,
         account.igUserId,
         event.commentId,
-        saved.replyText ?? '',
+        privateText,
         buttons,
       );
     }
@@ -265,6 +279,46 @@ export async function processWebhookJob(input: {
     where: { id: saved.id },
     data: { executionCount: { increment: 1 } },
   });
+  if (event.igsid) {
+    await upsertWorkspaceContactFromDm(db, {
+      workspaceId: account.workspaceId,
+      instagramIgsid: event.igsid,
+    });
+  }
+  const followUp = readFollowUpConfig(saved.ruleConfigJson);
+  if (
+    followUp &&
+    (event.triggerType === 'DM' || event.triggerType === 'STORY_REPLY' || saved.sendPrivateReply)
+  ) {
+    const remainingMs = dayMs - age;
+    const delayMs = Math.min(followUp.delaySeconds * 1000, Math.max(remainingMs - 60_000, 0));
+    if (delayMs >= 60_000) {
+      const outboundQueue = new Queue(productQueueNames.messagesOutbound, {
+        connection: input.redis,
+      });
+      try {
+        const jobData: DmFollowUpJob = {
+          workspaceId: account.workspaceId,
+          instagramAccountId: account.id,
+          ruleId: saved.id,
+          igsid: event.igsid,
+          text: followUp.text,
+          eventTimestamp: event.timestamp,
+          webhookEventId: row.id,
+        };
+        await outboundQueue.add('dm.follow-up', jobData, {
+          jobId: `followup:${saved.id}:${event.igsid}:${row.id}`,
+          delay: delayMs,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+          removeOnComplete: 1000,
+          removeOnFail: 500,
+        });
+      } finally {
+        await outboundQueue.close();
+      }
+    }
+  }
   await db.webhookEvent.update({
     where: { id: row.id },
     data: {

@@ -62,16 +62,29 @@ export function IceBreakerEditor() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    const body = (await response.json().catch(() => ({}))) as {
+      metaSync?: { synced?: boolean; mode?: string; reason?: string };
+    };
     setSaving(false);
     if (!response.ok) {
       toast.error('ذخیره Ice Breaker ممکن نشد (حداکثر ۴ سوال)');
       return;
     }
-    toast.success(
-      mode === 'mock'
-        ? 'سوالات در پایگاه ذخیره شد؛ انتشار Graph API در حالت mock شبیه‌سازی می‌شود.'
-        : 'سوالات ذخیره شد',
-    );
+    if (body.metaSync?.synced === false) {
+      toast.error('ذخیرهٔ محلی انجام شد ولی انتشار به Meta ناموفق بود.');
+    } else if (body.metaSync?.synced) {
+      toast.success(
+        body.metaSync.mode === 'live'
+          ? 'سوالات ذخیره و به Graph API ارسال شد.'
+          : 'سوالات ذخیره شد (mock).',
+      );
+    } else {
+      toast.success(
+        mode === 'mock'
+          ? 'سوالات در پایگاه ذخیره شد؛ انتشار Graph API در حالت mock شبیه‌سازی می‌شود.'
+          : 'سوالات ذخیره شد',
+      );
+    }
     void load();
   }
 

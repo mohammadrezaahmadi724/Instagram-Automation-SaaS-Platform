@@ -67,6 +67,9 @@ export function AutoReplyWizard({
   const [buttonOpen, setButtonOpen] = useState(false);
   const [buttonDraft, setButtonDraft] = useState({ title: '', url: '' });
   const [cooldown, setCooldown] = useState('60');
+  const [followUpEnabled, setFollowUpEnabled] = useState(false);
+  const [followUpHours, setFollowUpHours] = useState('4');
+  const [followUpText, setFollowUpText] = useState('یادآوری: اگر سؤالی دارید پاسخ دهید.');
 
   const username = accounts.find((a) => a.id === accountId)?.username ?? 'directora_demo';
 
@@ -124,6 +127,17 @@ export function AutoReplyWizard({
           enablePublicReply && replyChannel !== 'dm' ? publicReply || undefined : undefined,
         sendPrivateReply,
         cooldownSeconds: Number(cooldown) || 0,
+        ...(followUpEnabled && followUpText.trim()
+          ? {
+              ruleConfigJson: {
+                followUp: {
+                  enabled: true,
+                  delaySeconds: Math.min(20, Math.max(1, Number(followUpHours) || 4)) * 3600,
+                  text: followUpText.trim(),
+                },
+              },
+            }
+          : {}),
       }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string };
@@ -317,6 +331,35 @@ export function AutoReplyWizard({
                 <Switch checked={false} disabled aria-label="فالو اجباری غیرفعال" />
               </div>
               <p className="text-xs text-muted">با سیاست‌های رسمی Meta سازگار نیست و فعال نمی‌شود.</p>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">فالوآپ داخل پنجرهٔ ۲۴س</span>
+                <Switch checked={followUpEnabled} onCheckedChange={setFollowUpEnabled} aria-label="فالوآپ" />
+              </div>
+              {followUpEnabled ? (
+                <>
+                  <label className="flex flex-col gap-1 text-sm">
+                    ساعت بعد از پاسخ اول
+                    <Input
+                      value={followUpHours}
+                      onChange={(e) => setFollowUpHours(e.target.value)}
+                      inputMode="numeric"
+                      aria-label="تأخیر فالوآپ"
+                    />
+                  </label>
+                  <Textarea
+                    value={followUpText}
+                    onChange={(e) => setFollowUpText(e.target.value)}
+                    maxLength={500}
+                    aria-label="متن فالوآپ"
+                  />
+                  <p className="text-xs text-muted">
+                    فقط اگر تا پایان پنجرهٔ پیام‌رسانی از زمان اقدام کاربر زمان کافی بماند ارسال می‌شود.
+                  </p>
+                </>
+              ) : null}
             </div>
 
             <label className="flex flex-col gap-1 text-sm">

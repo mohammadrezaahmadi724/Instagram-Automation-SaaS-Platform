@@ -83,6 +83,12 @@ await runVitest('@directora/web', 'test/instagram.integration.test.ts');
 await runVitest('@directora/web', 'test/billing.integration.test.ts');
 await runVitest('@directora/web', 'test/meta.integration.test.ts');
 await runVitest('@directora/web', 'test/contacts.integration.test.ts');
+await runVitest('@directora/web', 'test/notifications.integration.test.ts');
+await runVitest('@directora/web', 'test/promo.integration.test.ts');
+await runVitest('@directora/web', 'test/admin-export.integration.test.ts');
+await runVitest('@directora/web', 'test/admin-crm.integration.test.ts');
+await runVitest('@directora/web', 'test/admin-wallet-credit.integration.test.ts');
+await runVitest('@directora/web', 'test/wallet-security.integration.test.ts');
 
 async function runVitest(filter, file) {
   const dir = mkdtempSync(path.join(tmpdir(), 'directora-vitest-'));

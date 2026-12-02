@@ -15,6 +15,12 @@ const nav: ShellNavItem[] = [
   { href: '/admin', label: 'داشبورد', group: 'نمای کلی', icon: <Icon name="dashboard" size={20} /> },
   { href: '/admin/users', label: 'کاربران', group: 'کاربران', icon: <Icon name="users" size={20} /> },
   { href: '/admin/plans', label: 'پلن‌ها', group: 'پلن‌ها', icon: <Icon name="plans" size={20} /> },
+  {
+    href: '/admin/promo-codes',
+    label: 'کدهای تخفیف',
+    group: 'پلن‌ها',
+    icon: <Icon name="billing" size={20} />,
+  },
   { href: '/admin/receipts', label: 'فیش‌ها', group: 'پرداخت‌ها', icon: <Icon name="receipts" size={20} /> },
   {
     href: '/admin/messaging/sms',

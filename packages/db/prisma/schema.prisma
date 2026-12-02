@@ -153,8 +153,54 @@ model Workspace {
   paymentReceipts   PaymentReceipt[]
   contacts          WorkspaceContact[]
   iceBreakers       WorkspaceIceBreaker[]
+  wallet            WorkspaceWallet?
+  walletLedger      WalletLedgerEntry[]
 
   @@map("workspaces")
+}
+
+enum WalletLedgerDirection {
+  IN
+  OUT
+
+  @@map("wallet_ledger_direction")
+}
+
+model WorkspaceWallet {
+  workspaceId String    @id @map("workspace_id") @db.Uuid
+  balanceRial BigInt    @default(0) @map("balance_rial")
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@map("workspace_wallets")
+}
+
+model WalletLedgerEntry {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  workspaceId   String                @map("workspace_id") @db.Uuid
+  amountRial    BigInt                @map("amount_rial")
+  direction     WalletLedgerDirection
+  reason        String
+  referenceType String?               @map("reference_type")
+  referenceId   String?               @map("reference_id")
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  workspace     Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+
+  @@index([workspaceId])
+  @@map("wallet_ledger_entries")
+}
+
+model BillingPromoCode {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  code            String    @unique
+  percentOff      Int       @map("percent_off")
+  maxRedemptions  Int?      @map("max_redemptions")
+  redemptionCount Int       @default(0) @map("redemption_count")
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(3)
+  isActive        Boolean   @default(true) @map("is_active")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("billing_promo_codes")
 }
 
 model WorkspaceContact {
@@ -162,6 +208,7 @@ model WorkspaceContact {
   workspaceId       String         @map("workspace_id") @db.Uuid
   displayName       String?        @map("display_name")
   instagramUsername String?        @map("instagram_username")
+  instagramIgsid    String?        @map("instagram_igsid")
   phoneE164         String?        @map("phone_e164")
   tags              String[]       @default([])
   notes             String?
@@ -170,6 +217,7 @@ model WorkspaceContact {
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   workspace         Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
 
+  @@unique([workspaceId, instagramIgsid], map: "workspace_contacts_workspace_igsid_uidx")
   @@index([workspaceId])
   @@map("workspace_contacts")
 }
@@ -203,6 +251,7 @@ model User {
   lastActivityAt        DateTime?        @map("last_activity_at") @db.Timestamptz(3)
   onboardingDismissedAt DateTime?        @map("onboarding_dismissed_at") @db.Timestamptz(3)
   isSuperAdmin          Boolean          @default(false) @map("is_super_admin")
+  adminInternalNote     String?          @map("admin_internal_note")
   isActive              Boolean          @default(true) @map("is_active")
   createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -474,6 +523,8 @@ model PaymentReceipt {
   referenceCode    String               @map("reference_code")
   payerCardLast4   String?              @map("payer_card_last4")
   note             String?
+  promoCode        String?              @map("promo_code")
+  prorateCreditRial BigInt              @default(0) @map("prorate_credit_rial")
   receiptImageUrl  String?              @map("receipt_image_url")
   status           PaymentReceiptStatus @default(PENDING)
   submittedByUserId String?             @map("submitted_by_user_id") @db.Uuid

@@ -25,6 +25,8 @@ import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
 import { ShellBrand } from '../../src/components/shell-brand';
 import { ShellQuickCreate } from '../../src/components/shell-quick-create';
+import { WalletHeaderChip } from '../../src/components/wallet-header-chip';
+import { NotificationBell } from '../../src/components/notification-bell';
 
 const nav: ShellNavItem[] = [
   { href: '/app', label: 'داشبورد', group: 'کار', icon: <Icon name="dashboard" size={20} /> },
@@ -81,6 +83,7 @@ const nav: ShellNavItem[] = [
   { href: '/app/orders', label: 'سفارش‌ها', group: 'مالی', icon: <Icon name="receipts" size={20} /> },
   { href: '/app/wallet', label: 'کیف پول', group: 'مالی', icon: <Icon name="billing" size={20} /> },
   { href: '/app/logs', label: 'گزارش اجرا', group: 'مالی', icon: <Icon name="logs" size={20} /> },
+  { href: '/app/reports', label: 'گزارش تعامل', group: 'مالی', icon: <Icon name="chart" size={20} /> },
   { href: '/app/help', label: 'راهنما', group: 'سامانه', icon: <Icon name="help" size={20} /> },
   {
     href: '/app/settings',
@@ -101,9 +104,13 @@ const titles: Record<string, string> = {
   '/app/orders': 'سفارش‌ها',
   '/app/wallet': 'کیف پول',
   '/app/logs': 'گزارش ارسال',
+  '/app/reports': 'گزارش تعاملات',
   '/app/billing': 'خرید اشتراک',
   '/app/help': 'راهنما',
   '/app/settings': 'تنظیمات',
+  '/app/settings/accounts': 'حساب‌های متصل',
+  '/app/settings/security': 'امنیت',
+  '/app/notifications': 'اعلان‌ها',
 };
 
 export type PanelPlanBadge = {
@@ -246,7 +253,13 @@ export function PanelShell({
             subtitle={instagramUsername ? `@${instagramUsername}` : null}
           />
         }
-        headerActions={<ShellQuickCreate />}
+        headerActions={
+          <>
+            <NotificationBell />
+            <WalletHeaderChip />
+            <ShellQuickCreate />
+          </>
+        }
         commandSearchFetcher={commandSearchFetcher}
         onNavigate={(href) => router.push(href)}
       >

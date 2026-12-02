@@ -181,6 +181,10 @@ test('signed webhook runs the real processor once and honors cooldown', async ()
   });
   expect(success).toHaveLength(1);
   expect(rule.executionCount).toBe(1);
+  const contact = await database.workspaceContact.findFirst({
+    where: { workspaceId: profileBody.workspace.id, instagramIgsid: senderId },
+  });
+  expect(contact?.source).toBe('DM');
 
   const secondId = `c-${randomInt(0, 1_000_000)}`;
   const second = structuredClone(payload);

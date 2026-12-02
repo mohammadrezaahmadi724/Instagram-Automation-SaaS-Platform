@@ -27,9 +27,10 @@ export async function PUT(request: Request) {
     return jsonError('دسترسی کافی نیست', 403);
   }
   try {
-    const rows = await replaceIceBreakers(profile.data.workspace.id, await request.json());
+    const result = await replaceIceBreakers(profile.data.workspace.id, await request.json());
     return Response.json({
-      questions: rows.map((r) => ({ id: r.id, question: r.question })),
+      questions: result.rows.map((r) => ({ id: r.id, question: r.question })),
+      metaSync: result.sync,
     });
   } catch {
     return jsonError('حداکثر ۴ سوال Ice Breaker مجاز است', 400);

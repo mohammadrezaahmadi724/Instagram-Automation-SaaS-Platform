@@ -83,9 +83,13 @@ export default async function HomePage() {
   }
   return (
     <MarketingShell loggedIn={Boolean(session)}>
-      <section className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 md:grid-cols-2">
+      <section className="relative mx-auto grid w-full max-w-6xl gap-8 overflow-hidden px-4 py-12 md:grid-cols-2">
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_#056FDF22,_transparent_55%),radial-gradient(ellipse_at_bottom_left,_#09C7FF18,_transparent_50%)]"
+          aria-hidden="true"
+        />
         <div className="flex flex-col gap-4">
-          <h1 className="text-4xl font-extrabold leading-tight">
+          <h1 className="text-4xl font-extrabold leading-tight text-foreground">
             اتوماسیون هوشمند و ۱۰۰٪ رسمی اینستاگرام
           </h1>
           <p className="text-lg text-subtle">
@@ -94,19 +98,19 @@ export default async function HomePage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/login"
-              className="inline-flex min-h-12 items-center rounded-md bg-accent px-5 text-lg font-medium text-accent-foreground"
+              className="inline-flex min-h-12 items-center rounded-md bg-primary px-5 text-lg font-semibold text-primary-foreground shadow-md hover:bg-primary-hover"
             >
               شروع ۷ روز رایگان
             </Link>
             <a
               href="#pricing"
-              className="inline-flex min-h-12 items-center rounded-md border border-border px-5"
+              className="inline-flex min-h-12 items-center rounded-md border border-border bg-surface px-5 shadow-sm hover:bg-surface-sunken"
             >
               مشاهده تعرفه‌ها
             </a>
           </div>
         </div>
-        <Card>
+        <Card className="shadow-md ring-1 ring-border/80">
           <CardContent className="flex flex-col gap-3">
             <Badge>نمونهٔ تصویری</Badge>
             <p className="font-semibold">دستور: قیمت</p>
@@ -123,7 +127,10 @@ export default async function HomePage() {
         className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-8 md:grid-cols-3"
       >
         {features.map(([title, text]) => (
-          <article key={title} className="rounded-lg border border-border bg-surface p-4">
+          <article
+            key={title}
+            className="rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-primary/30 hover:shadow-md"
+          >
             <h2 className="text-lg font-semibold">{title}</h2>
             <p className="mt-2 text-sm text-subtle">{text}</p>
           </article>
@@ -140,7 +147,7 @@ export default async function HomePage() {
             {plans.map((plan) => (
               <article
                 key={plan.id}
-                className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+                className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5 shadow-sm ring-1 ring-border/60"
               >
                 <h3 className="text-lg font-semibold">{plan.nameFa}</h3>
                 <Badge>{tier(plan.code, plan.maxFollowers, plan.minFollowers)}</Badge>

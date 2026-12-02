@@ -1,6 +1,6 @@
 export { contrastRatio, readableOn, relativeLuminance } from './format/contrast.js';
 export { periodTrend, type PeriodTrend } from './period-trend.js';
-export { formatJalali, formatRelativeTime, jalaliYear } from './format/date.js';
+export { formatJalali, formatRelativeTime, jalaliYear, parseJalaliNumeric } from './format/date.js';
 export { normalizeDigits, toPersianDigits } from './format/digits.js';
 export { formatRialAsToman, formatToman } from './format/money.js';
 export { decryptSecret, encryptSecret } from './crypto.js';
@@ -22,6 +22,11 @@ export type {
 } from './payment-gateway.js';
 export { nextSubscriptionWindow } from './subscription-window.js';
 export { amountFromPlan, normalizeReceiptFields, pendingReceiptLimitError } from './receipt.js';
+export {
+  applyPercentDiscount,
+  checkoutAmountRial,
+  prorateCreditRial,
+} from './billing-quote.js';
 export type { ReceiptFields } from './receipt.js';
 export { settingKeyError } from './settings-allowlist.js';
 export { defaultAuthMethodsSetting, publicAuthMethodKeys } from './auth-methods-default.js';

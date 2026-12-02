@@ -6,7 +6,7 @@
 
 تاریخ در مستندات شمسی است. در کد، دیتابیس و API، تاریخ ISO 8601 و UTC است.
 
-`ADR-001`، `ADR-002`، `ADR-003`، `ADR-009`، `ADR-011`، `ADR-012`، `ADR-014`، `ADR-015` و `ADR-017` وضعیت `Accepted` دارند. ADR-001، ADR-002، ADR-003، ADR-012 و ADR-015 در نقشه‌ی راه `انجام‌شده` (Accepted و بازبینی‌شده) هستند. ADR-004، ADR-005، ADR-006، ADR-007، ADR-008، ADR-010، ADR-013 و ADR-016 همچنان `Proposed` هستند. نسخه‌های پکیج اسکلت در ADR-017 قفل شده است. وجود نام متغیر در `.env.example` برای ADRهای Proposed به‌معنای انتخاب آن ابزار نیست.
+`ADR-001`، `ADR-002`، `ADR-003`، `ADR-009`، `ADR-011`، `ADR-012`، `ADR-014`، `ADR-015`، `ADR-017`، `ADR-020`، `ADR-021` و `ADR-022` وضعیت `Accepted` دارند. ADR-001، ADR-002، ADR-003، ADR-012 و ADR-015 در نقشه‌ی راه `انجام‌شده` (Accepted و بازبینی‌شده) هستند. ADR-004، ADR-005، ADR-006، ADR-007، ADR-008، ADR-010، ADR-013 و ADR-016 همچنان `Proposed` هستند. نسخه‌های پکیج اسکلت در ADR-017 قفل شده است. وجود نام متغیر در `.env.example` برای ADRهای Proposed به‌معنای انتخاب آن ابزار نیست.
 
 تصمیم‌گیرنده‌ی ADRهای Accepted این فاز: مالک (Mamal)، با پیشنهاد ATLAS برای جزئیات. بقیه‌ی ADRها همچنان با تصمیم مالک و پیشنهاد ATLAS باز هستند.
 
@@ -825,3 +825,75 @@ docs/  .cursor/
 ### معیار بازبینی
 
 پس از اولین ارسال واقعی OTP از پنل مدیر روی staging و بازبینی ATLAS.
+
+## ADR-020: پیوند مخاطب workspace با IGSID دایرکت
+
+- وضعیت: Accepted
+- تاریخ: 1405/09/12 (2026-12-02)
+- تصمیم‌گیرنده: مالک (Mamal) با پیشنهاد ATLAS
+
+### زمینه
+
+فاز 07c مخاطبین workspace را دارد؛ برای برابری Directam و CRM، هر تعامل DM باید حداقل یک ردیف مخاطب tenant-scoped بسازد یا به‌روز کند، بدون scraping و فقط از webhook رسمی.
+
+### گزینه‌ها
+
+1. فیلد اختیاری `instagramIgsid` روی `WorkspaceContact` با unique `(workspace_id, instagram_igsid)` و upsert در worker
+   - مزیت: ساده، tenant-safe، بدون جدول جدا.
+   - عیب: یوزرنیم اینستا تا زمان رضایت کاربر ممکن است خالی بماند.
+2. جدول جدا `ConversationParticipant`
+   - مزیت: نرمال‌تر برای inbox آینده.
+   - عیب: گسترش schema و UI بیش از نیاز 07d.
+
+### تصمیم
+
+گزینه ۱: migration `instagram_igsid`، upsert در `processWebhookJob` پس از اجرای موفق، `source=DM`.
+
+### پیامدها
+
+- فنی: helper در `@directora/db`؛ worker و web هر دو می‌توانند import کنند.
+- امنیتی: فقط `workspace_id` مالک رویداد؛ بدون cross-tenant.
+- زمان: Ice Breaker Graph در همان فاز با `messenger_profile` و حالت mock/live.
+
+### معیار بازبینی
+
+تست integration webhook + وجود ردیف مخاطب با همان IGSID در workspace.
+
+## ADR-021: یادداشت داخلی CRM روی کاربر (Super Admin)
+
+- وضعیت: Accepted
+- تاریخ: 1405/09/12 (2026-12-02)
+- تصمیم‌گیرنده: مالک (Mamal) با پیشنهاد ATLAS
+
+### زمینه
+
+فاز 07d CRM ادمین نیاز به یادداشت داخلی دارد که کاربر پنل هرگز نمی‌بیند؛ فقط super-admin و audit.
+
+### تصمیم
+
+فیلد اختیاری `admin_internal_note` روی `User`، ویرایش از `/admin/users` و `PATCH /api/admin/users/[id]`؛ ثبت در Audit Log.
+
+### پیامدها
+
+- امنیتی: فیلد در API کاربر (`/api/auth/me`) برگردانده نمی‌شود.
+- فنی: فیلتر لیست کاربران ادمین بر اساس وضعیت اشتراک workspace در همان فاز.
+
+## ADR-022: شارژ دستی کیف پول توسط Super Admin
+
+- وضعیت: Accepted
+- تاریخ: 1405/09/12 (2026-12-02)
+- تصمیم‌گیرنده: مالک (Mamal) با پیشنهاد ATLAS
+
+### زمینه
+
+تا زمانی که ADR-007 (درگاه آنلاین) Proposed است، باید موجودی کیف بدون جعل درگاه قابل افزایش باشد (مثلاً اعتبار SMS یا تسویهٔ دستی).
+
+### تصمیم
+
+`POST /api/admin/wallet/credit` فقط برای Super Admin؛ مبلغ integer ریال؛ ledger `IN` اتمیک با `WorkspaceWallet.balanceRial`؛ Audit `wallet.admin_credit`. درگاه آنلاین و callback جداگانه و فقط پس از Accepted شدن ADR-007.
+
+### پیامدها
+
+- امنیتی: CSRF + RBAC super-admin؛ سقف یک تراکنش ۵۰۰٬۰۰۰٬۰۰۰ ریال در validation.
+- فنی: `GET /api/wallet/gateway` فقط وضعیت شفاف برمی‌گرداند (`onlineTopUpAvailable: false` تا ADR-007).
+- زمان: درگاه آنلاین همچنان وابسته به ADR-007 است.

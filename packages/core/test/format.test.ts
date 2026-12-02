@@ -5,6 +5,7 @@ import {
   formatRialAsToman,
   formatToman,
   normalizeDigits,
+  parseJalaliNumeric,
   toPersianDigits,
 } from '../src/index.ts';
 
@@ -56,6 +57,13 @@ describe('formatRialAsToman', () => {
 
   it('rejects a rial amount that is not a whole toman', () => {
     expect(() => formatRialAsToman(15)).toThrow(/divisible by 10/);
+  });
+});
+
+describe('parseJalaliNumeric', () => {
+  it('parses latin digits', () => {
+    const date = parseJalaliNumeric('1404/09/01');
+    expect(date).not.toBeNull();
   });
 });
 

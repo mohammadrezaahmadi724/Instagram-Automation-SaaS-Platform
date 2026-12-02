@@ -15,7 +15,7 @@ import {
   toast,
 } from '@directora/ui';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 type Plan = {
   id: string;
@@ -102,8 +102,43 @@ export function BillingPanel({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [tierFilter, setTierFilter] = useState<'ALL' | 'UNDER_25K' | 'OVER_25K' | 'AGENCY'>('ALL');
+  const [promoCode, setPromoCode] = useState('');
+  const [quote, setQuote] = useState<{
+    amountRial: string;
+    prorateCreditRial: string;
+    percentOff: number;
+    listPriceRial: string;
+  } | null>(null);
   const span = subscription ? subscription.plan.durationDays : 1;
   const progress = Math.min(100, Math.max(0, ((span - daysLeft) / span) * 100));
+
+  const planTierKey = useCallback((item: Plan) => {
+    if (item.code === 'AGENCY') return 'AGENCY';
+    if (item.maxFollowers !== null && item.maxFollowers < 25000) return 'UNDER_25K';
+    if (item.minFollowers >= 25000) return 'OVER_25K';
+    return 'ALL';
+  }, []);
+
+  const visiblePlans = useMemo(
+    () =>
+      plans.filter(
+        (item) =>
+          tierFilter === 'ALL' || planTierKey(item) === tierFilter || item.code === 'FREE_TRIAL',
+      ),
+    [planTierKey, plans, tierFilter],
+  );
+
+  async function loadQuote(planId: string, promo?: string) {
+    const params = new URLSearchParams({ planId });
+    if (promo?.trim()) params.set('promo', promo.trim());
+    const response = await fetch(`/api/billing/quote?${params}`);
+    if (!response.ok) {
+      setQuote(null);
+      return;
+    }
+    setQuote((await response.json()) as NonNullable<typeof quote>);
+  }
 
   async function copy(value: string) {
     if (!value) return;
@@ -123,6 +158,7 @@ export function BillingPanel({
         referenceCode,
         payerCardLast4: last4 || undefined,
         note: note || undefined,
+        promoCode: promoCode.trim() || undefined,
       }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string };
@@ -164,8 +200,28 @@ export function BillingPanel({
           description="پس از واریز کارت‌به‌کارت و تأیید فیش، اشتراک این فضای کاری فعال می‌شود."
         />
       )}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['ALL', 'همهٔ پلن‌ها'],
+            ['UNDER_25K', 'زیر ۲۵هزار فالوور'],
+            ['OVER_25K', '۲۵هزار به بالا'],
+            ['AGENCY', 'آژانس'],
+          ] as const
+        ).map(([id, label]) => (
+          <Button
+            key={id}
+            type="button"
+            size="sm"
+            variant={tierFilter === id ? 'primary' : 'outline'}
+            onClick={() => setTierFilter(id)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
-        {plans.map((item) => (
+        {visiblePlans.map((item) => (
           <article
             key={item.id}
             className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
@@ -189,7 +245,14 @@ export function BillingPanel({
               ))}
             </ul>
             {canPay && BigInt(item.priceRial) > 0n ? (
-              <Button type="button" onClick={() => setPlan(item)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  setPlan(item);
+                  setPromoCode('');
+                  void loadQuote(item.id);
+                }}
+              >
                 پرداخت کارت‌به‌کارت
               </Button>
             ) : (
@@ -262,7 +325,30 @@ export function BillingPanel({
         >
           {plan ? (
             <div className="flex flex-col gap-3">
-              <p className="tabular-nums font-bold">{formatRialAsToman(BigInt(plan.priceRial))}</p>
+              <p className="tabular-nums font-bold">
+                قابل پرداخت:{' '}
+                {formatRialAsToman(BigInt(quote?.amountRial ?? plan.priceRial))}
+              </p>
+              {quote && BigInt(quote.prorateCreditRial) > 0n ? (
+                <p className="text-sm text-muted">
+                  اعتبار prorate: {formatRialAsToman(BigInt(quote.prorateCreditRial))}
+                </p>
+              ) : null}
+              {quote && quote.percentOff > 0 ? (
+                <p className="text-sm text-muted">تخفیف: {toPersianDigits(String(quote.percentOff))}٪</p>
+              ) : null}
+              <Label htmlFor="promo">کد تخفیف</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="promo"
+                  value={promoCode}
+                  onChange={(event) => setPromoCode(event.target.value)}
+                  placeholder="مثلاً DIRECTAM10"
+                />
+                <Button type="button" variant="outline" onClick={() => void loadQuote(plan.id, promoCode)}>
+                  اعمال
+                </Button>
+              </div>
               <p>
                 صاحب حساب:{' '}
                 {cardToCard.accountHolderName || 'نام صاحب حساب هنوز در تنظیمات ثبت نشده است'}

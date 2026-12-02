@@ -565,6 +565,8 @@ export async function dashboardStats(workspaceId: string) {
     success30: success,
     successRate: finished === 0 ? 0 : Math.round((success / finished) * 100),
     planName: subscription?.plan.nameFa ?? 'بدون اشتراک',
+    planCode: subscription?.plan.code ?? null,
+    subscriptionStatus: subscription?.status ?? null,
     remainingDays,
     progress: Math.min(100, Math.round(((duration - remainingDays) / duration) * 100)),
     recent,

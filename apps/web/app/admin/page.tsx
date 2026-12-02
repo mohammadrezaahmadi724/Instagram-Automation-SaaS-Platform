@@ -30,6 +30,22 @@ export default async function AdminHomePage() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader title="داشبورد مدیریت" description="آمار کاربران، پرداخت‌ها و وضعیت یکپارچه‌سازی‌ها" />
+      <nav className="flex flex-wrap gap-2 text-sm">
+        {[
+          { href: '/admin/users', label: 'کاربران' },
+          { href: '/admin/receipts', label: 'فیش‌ها' },
+          { href: '/admin/integrations/meta', label: 'Meta' },
+          { href: '/admin/settings', label: 'تنظیمات' },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="inline-flex min-h-10 items-center rounded-md border border-border px-3 hover:bg-surface-sunken"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map(({ label, value, icon, trend }) => {
           const spark =

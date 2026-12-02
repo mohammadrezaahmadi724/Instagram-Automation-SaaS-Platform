@@ -58,6 +58,26 @@ test('demo page, comment rule, webhook simulator and logs', async ({ page }) => 
     )
     .toBeGreaterThan(0);
   await expect(page.getByRole('cell', { name: 'موفق' })).toBeVisible();
+
+  await page.goto('/app/contacts');
+  await expect(page.getByTestId('data-table')).toBeVisible();
+  await expect
+    .poll(async () => page.getByRole('cell', { name: 'DM' }).count(), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+
+  await page.goto('/app/automations/faq');
+  await expect(page.getByTestId('ice-breaker-editor')).toBeVisible();
+  await page.getByPlaceholder('مثلاً ساعات کاری؟').first().fill('چطور سفارش بدهم؟');
+  const iceBreakerSave = page.waitForResponse(
+    (res) =>
+      res.url().includes('/api/instagram/ice-breakers') && res.request().method() === 'PUT' && res.ok(),
+  );
+  await page.getByRole('button', { name: 'ذخیره Ice Breaker' }).click();
+  await iceBreakerSave;
+  await expect
+    .poll(async () => page.getByPlaceholder('مثلاً ساعات کاری؟').first().inputValue())
+    .toBe('چطور سفارش بدهم؟');
+
   await expectNoSeriousAxe(page);
   await page.screenshot({ path: 'test-results/screenshots/logs-1440-light.png', fullPage: true });
   await page.goto('/app');

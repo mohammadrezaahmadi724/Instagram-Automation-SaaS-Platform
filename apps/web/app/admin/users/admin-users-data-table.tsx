@@ -5,32 +5,54 @@ import {
   Badge,
   Button,
   DataTable,
+  Dialog,
+  DialogContent,
   EmptyState,
   Input,
   Pagination,
+  Select,
+  SelectItem,
+  Textarea,
   toast,
   type DataColumn,
 } from '@directora/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fetchCsrfToken } from '../../../src/auth/client-auth';
+
+type SubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'NONE';
 
 type UserRow = {
   id: string;
   phoneE164: string | null;
   email?: string | null;
   displayName: string | null;
+  adminInternalNote: string | null;
   isActive: boolean;
-  workspaces: { id: string; name: string }[];
+  workspaces: {
+    id: string;
+    name: string;
+    subscription: { status: string; planName: string } | null;
+  }[];
 };
 
 export function AdminUsersDataTable() {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
+  const [subFilter, setSubFilter] = useState<SubscriptionFilter>('ALL');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [rows, setRows] = useState<UserRow[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteUser, setNoteUser] = useState<UserRow | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [walletOpen, setWalletOpen] = useState(false);
+  const [walletUser, setWalletUser] = useState<UserRow | null>(null);
+  const [walletWorkspaceId, setWalletWorkspaceId] = useState('');
+  const [walletToman, setWalletToman] = useState('');
+  const [walletReason, setWalletReason] = useState('شارژ دستی توسط مدیر سیستم');
   const pageSize = 15;
 
   const load = useCallback(async () => {
@@ -41,6 +63,7 @@ export function AdminUsersDataTable() {
       q: search,
       sort: 'createdAt',
       direction: 'desc',
+      sub: subFilter,
     });
     const response = await fetch(`/api/admin/users?${params.toString()}`);
     const body = (await response.json().catch(() => null)) as {
@@ -55,7 +78,7 @@ export function AdminUsersDataTable() {
     setTotal(body.total ?? 0);
     setRows(body.users);
     setStatus(body.users.length === 0 ? 'empty' : 'ready');
-  }, [page, search]);
+  }, [page, search, subFilter]);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -64,6 +87,54 @@ export function AdminUsersDataTable() {
   }, [load]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
+  async function saveNote() {
+    if (!noteUser) return;
+    const response = await fetch(`/api/admin/users/${noteUser.id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ adminInternalNote: noteDraft.trim() || null }),
+    });
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) {
+      toast.error(payload.error ?? 'ذخیره یادداشت ممکن نشد');
+      return;
+    }
+    toast.success('یادداشت ذخیره شد');
+    setNoteOpen(false);
+    void load();
+  }
+
+  async function submitWalletCredit() {
+    if (!walletUser || !walletWorkspaceId) return;
+    const toman = walletToman.replace(/[^\d]/g, '');
+    if (!toman || BigInt(toman) <= 0n) {
+      toast.error('مبلغ (تومان) نامعتبر است');
+      return;
+    }
+    const amountRial = BigInt(toman) * 10n;
+    const csrf = await fetchCsrfToken();
+    if (!csrf) {
+      toast.error('توکن امنیتی در دسترس نیست');
+      return;
+    }
+    const response = await fetch('/api/admin/wallet/credit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({
+        workspaceId: walletWorkspaceId,
+        amountRial: amountRial.toString(),
+        reason: walletReason.trim(),
+      }),
+    });
+    const payload = (await response.json().catch(() => ({}))) as { error?: string; balanceRial?: string };
+    if (!response.ok) {
+      toast.error(payload.error ?? 'شارژ کیف ممکن نشد');
+      return;
+    }
+    toast.success('کیف پول شارژ شد');
+    setWalletOpen(false);
+  }
 
   const columns = useMemo<DataColumn<UserRow>[]>(
     () => [
@@ -82,6 +153,15 @@ export function AdminUsersDataTable() {
         ),
       },
       {
+        id: 'subscription',
+        header: 'اشتراک',
+        cell: ({ row }) => {
+          const sub = row.original.workspaces[0]?.subscription;
+          if (!sub) return <span className="text-muted">—</span>;
+          return <Badge variant="neutral">{sub.planName}</Badge>;
+        },
+      },
+      {
         id: 'workspaces',
         header: 'فضاها',
         cell: ({ row }) => toPersianDigits(String(row.original.workspaces.length)),
@@ -96,10 +176,45 @@ export function AdminUsersDataTable() {
         ),
       },
       {
+        id: 'note',
+        header: 'یادداشت CRM',
+        cell: ({ row }) => (
+          <Button
+            type="button"
+            size="sm"
+            variant={row.original.adminInternalNote ? 'primary' : 'outline'}
+            onClick={() => {
+              setNoteUser(row.original);
+              setNoteDraft(row.original.adminInternalNote ?? '');
+              setNoteOpen(true);
+            }}
+          >
+            {row.original.adminInternalNote ? 'ویرایش' : 'افزودن'}
+          </Button>
+        ),
+      },
+      {
         id: 'actions',
         header: 'عملیات',
         enableSorting: false,
         cell: ({ row }) => (
+          <div className="flex flex-wrap gap-2">
+          {row.original.workspaces.length > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setWalletUser(row.original);
+                setWalletWorkspaceId(row.original.workspaces[0]?.id ?? '');
+                setWalletToman('');
+                setWalletReason('شارژ دستی توسط مدیر سیستم');
+                setWalletOpen(true);
+              }}
+            >
+              شارژ کیف
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"
@@ -123,6 +238,7 @@ export function AdminUsersDataTable() {
           >
             {row.original.isActive ? 'تعلیق' : 'فعال‌سازی'}
           </Button>
+          </div>
         ),
       },
     ],
@@ -132,7 +248,7 @@ export function AdminUsersDataTable() {
   return (
     <div className="flex flex-col gap-4">
       <form
-        className="flex flex-wrap gap-2"
+        className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
           setPage(1);
@@ -146,8 +262,32 @@ export function AdminUsersDataTable() {
           placeholder="نام، موبایل یا ایمیل"
           className="min-w-[12rem] flex-1"
         />
+        <Select
+          label="فیلتر اشتراک"
+          value={subFilter}
+          onValueChange={(value) => {
+            setSubFilter(value as SubscriptionFilter);
+            setPage(1);
+          }}
+        >
+          <SelectItem value="ALL">همه</SelectItem>
+          <SelectItem value="TRIAL">آزمایشی</SelectItem>
+          <SelectItem value="ACTIVE">فعال</SelectItem>
+          <SelectItem value="NONE">بدون اشتراک زنده</SelectItem>
+        </Select>
         <Button type="submit" variant="outline">
           جستجو
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            const params = new URLSearchParams();
+            if (search) params.set('q', search);
+            window.location.href = `/api/admin/users/export?${params.toString()}`;
+          }}
+        >
+          خروجی CSV
         </Button>
       </form>
       {status === 'empty' && rows.length === 0 ? (
@@ -160,6 +300,73 @@ export function AdminUsersDataTable() {
           ) : null}
         </>
       )}
+
+      <Dialog open={walletOpen} onOpenChange={setWalletOpen}>
+        <DialogContent
+          title="شارژ کیف پول"
+          description={
+            walletUser
+              ? `فضای پیش‌فرض: ${walletUser.workspaces.find((w) => w.id === walletWorkspaceId)?.name ?? '—'} (درگاه آنلاین تا ADR-007 غیرفعال است)`
+              : 'درگاه آنلاین تا ADR-007 غیرفعال است.'
+          }
+        >
+          {walletUser && walletUser.workspaces.length > 1 ? (
+            <Select
+              label="فضای کاری"
+              value={walletWorkspaceId}
+              onValueChange={setWalletWorkspaceId}
+            >
+              {walletUser.workspaces.map((ws) => (
+                <SelectItem key={ws.id} value={ws.id}>
+                  {ws.name}
+                </SelectItem>
+              ))}
+            </Select>
+          ) : null}
+          <Input
+            value={walletToman}
+            onChange={(e) => setWalletToman(e.target.value)}
+            inputMode="numeric"
+            aria-label="مبلغ به تومان"
+            placeholder="مبلغ (تومان)"
+          />
+          <Textarea
+            value={walletReason}
+            onChange={(e) => setWalletReason(e.target.value)}
+            maxLength={200}
+            rows={2}
+            aria-label="شرح"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setWalletOpen(false)}>
+              انصراف
+            </Button>
+            <Button type="button" onClick={() => void submitWalletCredit()}>
+              تأیید شارژ
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={noteOpen} onOpenChange={setNoteOpen}>
+        <DialogContent title="یادداشت داخلی CRM" description="فقط برای مدیر پلتفرم؛ کاربر آن را نمی‌بیند.">
+          <Textarea
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            maxLength={2000}
+            rows={5}
+            aria-label="یادداشت داخلی"
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setNoteOpen(false)}>
+              انصراف
+            </Button>
+            <Button type="button" onClick={() => void saveNote()}>
+              ذخیره
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

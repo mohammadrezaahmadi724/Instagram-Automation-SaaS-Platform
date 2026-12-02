@@ -41,3 +41,45 @@ export function messageBody(text: string, buttons: ReplyButton[] = []) {
     },
   };
 }
+
+export function genericMessageBody(input: {
+  title: string;
+  subtitle?: string;
+  imageUrl?: string;
+  buttons: { title: string; url: string }[];
+}) {
+  const title = input.title.trim();
+  if (!title || Buffer.byteLength(title, 'utf8') > 80) throw new InstagramApiError('REJECTED', false);
+  const subtitle = input.subtitle?.trim();
+  if (subtitle && Buffer.byteLength(subtitle, 'utf8') > 80) throw new InstagramApiError('REJECTED', false);
+  if (input.imageUrl) {
+    try {
+      const url = new URL(input.imageUrl);
+      if (url.protocol !== 'https:') throw new InstagramApiError('REJECTED', false);
+    } catch (error) {
+      if (error instanceof InstagramApiError) throw error;
+      throw new InstagramApiError('REJECTED', false);
+    }
+  }
+  const buttons = input.buttons.slice(0, 3).map((button) => {
+    if (!button.title.trim() || Buffer.byteLength(button.title, 'utf8') > 80) {
+      throw new InstagramApiError('REJECTED', false);
+    }
+    const url = new URL(button.url);
+    if (url.protocol !== 'https:') throw new InstagramApiError('REJECTED', false);
+    return { type: 'web_url' as const, title: button.title.trim(), url: button.url.trim() };
+  });
+  const element: Record<string, unknown> = { title };
+  if (subtitle) element.subtitle = subtitle;
+  if (input.imageUrl) element.image_url = input.imageUrl.trim();
+  if (buttons.length) element.buttons = buttons;
+  return {
+    attachment: {
+      type: 'template',
+      payload: {
+        template_type: 'generic',
+        elements: [element],
+      },
+    },
+  };
+}

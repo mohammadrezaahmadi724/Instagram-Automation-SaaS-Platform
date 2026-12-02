@@ -1,6 +1,6 @@
 # فاز 07c — برابری پنل کاربر (تقسیم زیرمرحله‌ای)
 
-وضعیت: **07c-1 و 07c-2 انجام‌شده** (commit محلی در انتظار)؛ 07c-3 تا 07c-4 برنامه
+وضعیت: **07c بسته‌شده** (فالوآپ worker + ورودی شمسی گزارش + rule kinds در worker). شارژ کیف از درگاه: بدهی ADR-007.
 
 ## 07c-1 (انجام‌شده در این commit)
 
@@ -19,17 +19,17 @@
 - Ice Breaker تا ۴ سوال (`/app/automations/faq` + `PUT /api/instagram/ice-breakers`).
 - Command Palette: `GET /api/panel/search` برای مخاطب و دستور.
 - تست integration: `contacts.integration.test.ts` (tenant leak).
-- **باقی برای 07c-3+:** worker اجرای FORM/SHOWCASE/PAYMENT، Graph Ice Breaker واقعی، SMS داخلی.
+- worker: `resolveRuleOutbound` برای FORM/SHOWCASE/PAYMENT؛ **باقی:** Graph Ice Breaker واقعی، SMS داخلی.
 
-## 07c-3 (برنامه)
+## 07c-3 (انجام‌شده)
 
-- خرید اشتراک: طبقه فالوور، کد تخفیف، prorate.
-- سفارش‌ها با تب وضعیت؛ کیف پول + migration.
-- گزارش تعاملات بازه‌ای شمسی؛ `/app/reports`.
-- پیگیری فالوآپ داخل پنجره ۲۴س در worker.
+- migration کیف پول، پرومو، متای فیش؛ تب پلن فالوور، کد تخفیف `DIRECTAM10`، prorate در quote.
+- `/app/orders` (تب وضعیت)، `/app/wallet`، `/app/reports`.
+- داشبورد: ردیف «مسیر سریع»؛ هدر کیف پول؛ ظاهر صفحهٔ اصلی و ادمین.
+- فالوآپ: `ruleConfigJson.followUp` + صف `messages-outbound`؛ گزارش: `parseJalaliNumeric`؛ شارژ کیف: دستی ADR-022؛ درگاه ADR-007.
 
-## 07c-4 (برنامه)
+## 07c-4 (انجام‌شده)
 
-- اعلان‌های هدر؛ `/app/notifications`.
-- حساب‌های متصل و امنیت دستگاه‌ها در مسیرهای جدا.
-- تکمیل داشبورد Directam (کارت پیج/اشتراک، ردیف آموزش).
+- زنگ اعلان در هدر + `/app/notifications` + API خواندن/علامت‌گذاری.
+- `/app/settings/accounts` و `/app/settings/security`؛ hub تنظیمات.
+- کارت اشتراک داشبورد (badge وضعیت/کد پلن)؛ آیکون `notifications` در UI kit.
