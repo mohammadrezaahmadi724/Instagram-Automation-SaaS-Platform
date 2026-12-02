@@ -9,6 +9,7 @@ import {
 } from '@directora/messaging';
 import { appEnv, nonProductionRuntime } from '../auth/runtime-env';
 import { rememberEmailTestLink } from '../auth/email-console';
+import { resolvePublicAppUrl } from '../config/app-url';
 import { enqueueEmailOutbound } from './email-queue';
 
 export class EmailNotConfiguredError extends Error {
@@ -84,6 +85,32 @@ function extractFirstHref(html: string) {
   return match?.[1] ?? null;
 }
 
+function envSmtpEmailProvider(): { row: EmailProviderRow; credentials: EmailCredentials } | null {
+  if (process.env.EMAIL_PROVIDER?.trim() !== 'smtp') return null;
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
+  if (!user || !pass) return null;
+  const host = process.env.SMTP_HOST?.trim() || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT?.trim() || '587');
+  const secure = process.env.SMTP_SECURE === '1' || port === 465;
+  const fromEmail = process.env.EMAIL_FROM?.trim() || user;
+  return {
+    row: {
+      id: 'env-smtp',
+      adapter: 'smtp',
+      label: 'env:smtp',
+      isActive: true,
+      priority: 0,
+      useAsFallback: false,
+      fromEmail,
+      fromName: process.env.EMAIL_FROM_NAME?.trim() || 'Directora',
+      replyTo: process.env.EMAIL_REPLY_TO?.trim() || null,
+      settingsJson: { host, port, secure },
+    },
+    credentials: { user, pass },
+  };
+}
+
 async function consoleEmailProvider(): Promise<EmailProviderRow | null> {
   if (isProduction()) return null;
   const explicit = process.env.EMAIL_PROVIDER?.trim();
@@ -111,21 +138,23 @@ export async function hasActiveEmailProvider() {
 }
 
 export async function resolveEmailProvider(): Promise<{ row: EmailProviderRow; credentials: EmailCredentials }> {
+  const client = db();
+  if (client) {
+    const rows = await client.emailProviderConfig.findMany({
+      where: { isActive: true },
+      orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
+    });
+    for (const raw of rows) {
+      if (!emailAdapterImplemented(raw.adapter)) continue;
+      return { row: toProviderRow(raw), credentials: decryptCredentials(raw) };
+    }
+  }
+  const envSmtp = envSmtpEmailProvider();
+  if (envSmtp) return envSmtp;
   const envConsole = await consoleEmailProvider();
   if (envConsole) {
     return { row: envConsole, credentials: {} };
   }
-  const client = db();
-  if (!client) throw new EmailNotConfiguredError();
-  const rows = await client.emailProviderConfig.findMany({
-    where: { isActive: true },
-    orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
-  });
-  for (const raw of rows) {
-    if (!emailAdapterImplemented(raw.adapter)) continue;
-    return { row: toProviderRow(raw), credentials: decryptCredentials(raw) };
-  }
-  if (isProduction()) throw new EmailNotConfiguredError();
   throw new EmailNotConfiguredError();
 }
 
@@ -142,9 +171,10 @@ export async function sendTestEmail(toEmail: string, actorUserId: string) {
   } catch {
     return { ok: false as const, status: 503, error: 'ارسال ایمیل تنظیم نشده است' };
   }
+  const appUrl = resolvePublicAppUrl();
   const subject = 'تست درگاه ایمیل — دایرکتورا';
-  const html = '<p>این یک پیام تست است.</p>';
-  const text = 'این یک پیام تست است.';
+  const html = `<p>این یک پیام تست است.</p><p><a href="${appUrl}">بازگشت به ${appUrl}</a></p>`;
+  const text = `این یک پیام تست است.\n${appUrl}`;
   const message = await client.emailMessage.create({
     data: {
       providerId: provider.row.id.startsWith('env-') ? null : provider.row.id,

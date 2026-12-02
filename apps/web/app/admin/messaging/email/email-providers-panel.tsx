@@ -33,8 +33,8 @@ export function EmailProvidersPanel({
   const [adapter, setAdapter] = useState('smtp');
   const [label, setLabel] = useState('SMTP');
   const [fromEmail, setFromEmail] = useState('');
-  const [host, setHost] = useState('127.0.0.1');
-  const [port, setPort] = useState('1025');
+  const [host, setHost] = useState('smtp.gmail.com');
+  const [port, setPort] = useState('587');
   const [smtpUser, setSmtpUser] = useState('');
   const [smtpPass, setSmtpPass] = useState('');
   const [testEmail, setTestEmail] = useState('');
@@ -180,7 +180,7 @@ export function EmailProvidersPanel({
               <div className="flex items-center gap-3">
                 <Switch checked={item.isActive} onCheckedChange={(v) => void toggleActive(item, v)} />
                 <Button variant="secondary" disabled={pending || !testEmail} onClick={() => void sendTest(item.id)}>
-                  تست
+                  ارسال ایمیل تست
                 </Button>
               </div>
             </li>

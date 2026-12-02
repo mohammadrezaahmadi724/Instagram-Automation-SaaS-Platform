@@ -1,9 +1,10 @@
 import { createGenericHttpAdapter, type GenericHttpSettings } from './generic-http';
+import { createIppanelAdapter, type IppanelSettings } from './ippanel';
 import { createKavenegarAdapter } from './kavenegar';
 import type { SmsAdapter, SmsAdapterId, SmsCredentials, SmsProviderRow } from '../types';
 import { SmsSendError } from '../types';
 
-const implemented: SmsAdapterId[] = ['kavenegar', 'generic_http'];
+const implemented: SmsAdapterId[] = ['kavenegar', 'ippanel', 'generic_http'];
 
 export function smsAdapterImplemented(id: string): id is SmsAdapterId {
   return implemented.includes(id as SmsAdapterId);
@@ -19,6 +20,12 @@ export function buildSmsAdapter(
     const apiKey = credentials.apiKey?.trim();
     if (!apiKey) throw new SmsSendError('کلید API کاوه‌نگار تنظیم نشده است');
     return createKavenegarAdapter({ apiKey }, verified);
+  }
+  if (row.adapter === 'ippanel') {
+    const token = credentials.apiKey?.trim() || credentials.token?.trim();
+    if (!token) throw new SmsSendError('توکن IPPanel تنظیم نشده است');
+    const settings = row.settingsJson as IppanelSettings;
+    return createIppanelAdapter({ apiKey: token }, verified, settings ?? {});
   }
   if (row.adapter === 'generic_http') {
     const settings = row.settingsJson as GenericHttpSettings;
@@ -38,7 +45,7 @@ export const adapterCatalog: { id: SmsAdapterId; label: string; implemented: boo
   { id: 'kavenegar', label: 'کاوه‌نگار', implemented: true },
   { id: 'melipayamak', label: 'ملی‌پیامک', implemented: false },
   { id: 'smsir', label: 'SMS.ir', implemented: false },
-  { id: 'ippanel', label: 'فراز اس‌ام‌اس (IPPanel)', implemented: false },
+  { id: 'ippanel', label: 'فراز اس‌ام‌اس (IPPanel)', implemented: true },
   { id: 'ghasedak', label: 'قاصدک', implemented: false },
   { id: 'generic_http', label: 'HTTP عمومی', implemented: true },
 ];

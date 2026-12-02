@@ -21,8 +21,9 @@ type Provider = {
   implemented: boolean;
 };
 
-const otpTemplateHint =
+const kavenegarOtpHint =
   'دایرکتورا؛ کد ورود شما: %code%؛ اعتبار ۲ دقیقه؛ این کد را به کسی ندهید.';
+const ippanelOtpHint = 'کد پترن تأییدشده در IPPanel (فیلد code پترن از نوع عدد). متن پترن در پنل فراز تنظیم می‌شود.';
 
 export function SmsProvidersPanel({
   initial,
@@ -56,7 +57,7 @@ export function SmsProvidersPanel({
         isActive: true,
         serviceLine: serviceLine || null,
         otpTemplate: otpTemplate || null,
-        credentials: adapter === 'kavenegar' ? { apiKey } : { token: apiKey },
+        credentials: adapter === 'kavenegar' || adapter === 'ippanel' ? { apiKey } : { token: apiKey },
       }),
     });
     setPending(false);
@@ -143,7 +144,11 @@ export function SmsProvidersPanel({
           <FormField id="serviceLine" label="خط خدماتی (OTP)">
             {(field) => <Input {...field} value={serviceLine} onChange={(e) => setServiceLine(e.target.value)} />}
           </FormField>
-          <FormField id="otpTemplate" label="نام الگوی OTP" description={otpTemplateHint}>
+          <FormField
+            id="otpTemplate"
+            label={adapter === 'ippanel' ? 'کد پترن OTP' : 'نام الگوی OTP'}
+            description={adapter === 'ippanel' ? ippanelOtpHint : kavenegarOtpHint}
+          >
             {(field) => <Input {...field} value={otpTemplate} onChange={(e) => setOtpTemplate(e.target.value)} />}
           </FormField>
         </div>
@@ -210,7 +215,7 @@ function ProviderList({
           <div className="flex flex-wrap items-center gap-3">
             <Switch checked={item.isActive} onCheckedChange={(checked) => void onToggle(item, checked)} aria-label="فعال" />
             <Button type="button" variant="secondary" loading={pending} onClick={() => void onTest(item.id)}>
-              ارسال آزمایشی
+              ارسال پیامک تست
             </Button>
           </div>
         </div>

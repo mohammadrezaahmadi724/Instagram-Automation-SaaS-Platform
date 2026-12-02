@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.
+
 ### Fixed
 
 - فاز 07f: حذف `content-visibility` / `home-below-fold` از لندینگ؛ اسکرول `primeFullPagePaint` و assert `#features` در capture؛ اسکرین‌شات‌های `07f-after` به‌روز.

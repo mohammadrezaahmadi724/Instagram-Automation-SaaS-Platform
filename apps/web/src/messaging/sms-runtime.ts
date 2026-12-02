@@ -93,6 +93,8 @@ function envProviderChain(): DispatchTarget[] {
   const provider = process.env.SMS_PROVIDER?.trim();
   if (!provider || provider === 'console') return [];
   const apiKey = process.env.SMS_API_KEY?.trim() || process.env.KAVENEGAR_API_KEY?.trim();
+  const otpTemplate = process.env.SMS_OTP_TEMPLATE?.trim() || null;
+  const serviceLine = process.env.SMS_SENDER?.trim() || null;
   if (provider === 'kavenegar' && apiKey) {
     const adapter = buildSmsAdapter(
       {
@@ -102,8 +104,8 @@ function envProviderChain(): DispatchTarget[] {
         isActive: true,
         priority: 0,
         useAsFallback: false,
-        serviceLine: process.env.SMS_SENDER?.trim() || null,
-        otpTemplate: process.env.SMS_OTP_TEMPLATE?.trim() || null,
+        serviceLine,
+        otpTemplate,
         settingsJson: {},
       },
       { apiKey },
@@ -113,8 +115,34 @@ function envProviderChain(): DispatchTarget[] {
       {
         providerId: 'env-kavenegar',
         adapter,
-        serviceLine: process.env.SMS_SENDER?.trim() || null,
-        otpTemplate: process.env.SMS_OTP_TEMPLATE?.trim() || null,
+        serviceLine,
+        otpTemplate,
+        isPrimary: true,
+      },
+    ];
+  }
+  if (provider === 'ippanel' && apiKey) {
+    const adapter = buildSmsAdapter(
+      {
+        id: 'env-ippanel',
+        adapter: 'ippanel',
+        label: 'env:ippanel',
+        isActive: true,
+        priority: 0,
+        useAsFallback: false,
+        serviceLine,
+        otpTemplate,
+        settingsJson: {},
+      },
+      { apiKey },
+      { isProduction: isProduction(), verifiedAt: new Date() },
+    );
+    return [
+      {
+        providerId: 'env-ippanel',
+        adapter,
+        serviceLine,
+        otpTemplate,
         isPrimary: true,
       },
     ];
@@ -191,7 +219,7 @@ export async function sendOtpThroughDispatcher(phoneE164: string, code: string) 
   try {
     const { result, providerId } = await dispatchOtp(chain, phoneE164, code);
     await writeSmsLog({
-      providerId: providerId === 'env-kavenegar' ? null : providerId,
+      providerId: providerId.startsWith('env-') ? null : providerId,
       kind: 'OTP',
       toE164: phoneE164,
       status: 'SENT',
@@ -296,7 +324,7 @@ export async function sendMarketingSms(
   try {
     const { result, providerId } = await dispatchMarketingText(chain, phoneE164, text);
     await writeSmsLog({
-      providerId: providerId === 'env-kavenegar' ? null : providerId,
+      providerId: providerId.startsWith('env-') ? null : providerId,
       kind: meta?.kind ?? 'MARKETING',
       toE164: phoneE164,
       status: 'SENT',
