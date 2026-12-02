@@ -3,12 +3,13 @@
 import { Badge, AppShell, Icon, type ShellNavItem } from '@directora/ui';
 import { ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { userContactLabel } from '../../src/auth/phone';
 import { BfcacheGuard } from '../../src/components/bfcache-guard';
 import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
+import { ShellBrand } from '../../src/components/shell-brand';
 
 const nav: ShellNavItem[] = [
   { href: '/admin', label: 'داشبورد', group: 'نمای کلی', icon: <Icon name="dashboard" size={20} /> },
@@ -58,10 +59,16 @@ const nav: ShellNavItem[] = [
     icon: <Icon name="authMethods" size={20} />,
   },
   {
-    href: '/admin/settings/meta',
+    href: '/admin/integrations/meta',
     label: 'اتصال Meta',
-    group: 'تنظیمات',
+    group: 'یکپارچه‌سازی‌ها',
     icon: <Icon name="meta" size={20} />,
+  },
+  {
+    href: '/admin/settings/meta',
+    label: 'راهنمای Meta',
+    group: 'یکپارچه‌سازی‌ها',
+    icon: <Icon name="help" size={20} />,
   },
   {
     href: '/admin/settings',
@@ -87,14 +94,16 @@ export function AdminShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const label = userContactLabel(user);
 
   return (
     <>
-      <BfcacheGuard />
+      {process.env.NEXT_PUBLIC_DISABLE_BFCACHE_GUARD === '1' ? null : <BfcacheGuard />}
       <AppShell
         shellVariant="admin"
         title="مدیریت دایرکتورا"
+        brand={<ShellBrand href="/admin" compact />}
         nav={nav}
         currentPath={pathname}
         breadcrumb={[{ label: 'مدیریت' }]}
@@ -115,7 +124,8 @@ export function AdminShell({
             مدیر سیستم
           </Badge>
         }
-        userControl={<ShellUserMenu label={label} settingsHref="/app/settings" />}
+        userControl={<ShellUserMenu label={label} settingsHref="/app/settings" subtitle={null} />}
+        onNavigate={(href) => router.push(href)}
       >
         {children}
       </AppShell>

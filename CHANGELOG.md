@@ -10,6 +10,18 @@
 
 ### Added
 
+- فاز 07b (شروع): گروه جمع‌شونده در سایدبار، flyout ریل آیکون، Command Palette (⌘K)، لوگو در shell، `e2e/07-before-screenshots.spec.ts`، `docs/15-ui-overhaul-07.md`.
+- فاز 07b: elevation/radius کارت، StatCard با آیکون گرادیان، `PageHeader` داشبوردها، منوی کاربر ۴ آیتمی، e2e `shell-command-palette.spec.ts`.
+- فاز 07b: `ShellQuickCreate` در هدر پنل کاربر، `?trigger=` برای `/app/automations/new`، تریگر `LIVE_COMMENT` در فرم، بهبود `e2e/login.ts`.
+- رفع حلقهٔ ریدایرست `/login` بعد از `clear-session` (query `session=cleared`)؛ ورود e2e از API OTP.
+- e2e: `next build`+`start` پیش‌فرض (`E2E_USE_PROD_SERVER`)، `APP_ENV=staging`، env جدا برای worker؛ `shell-command-palette.spec.ts` **pass**.
+- فاز 07-0: سیاههٔ مسیرهای `app`/`admin`، جدول شکاف برابری Directam در `docs/16-directam-parity-gap.md` (بدون کد ویژگی).
+- فاز 07a: مدل `IntegrationSetting`، `getMetaConfig()` (اولویت DB بر env)، APIهای `/api/admin/integrations/meta`، صفحهٔ `/admin/integrations/meta`، اتصال OAuth/webhook به config مرکزی، UX `/app/instagram` بدون نام env.
+- تست‌های integration برای GET/PUT تنظیمات Meta (بدون نشت secret، رمزنگاری DB، اولویت DB در webhook verify، 403 غیرادمین).
+- پایداری `instagram.integration.test.ts`: پاک‌سازی `IntegrationSetting`، `ENCRYPTION_KEY` ثابت integration، `senderId` یکتا.
+
+### Added
+
 - فاز 06-0: دکمهٔ «خروج از حساب» در سایدبار و منوی کاربر (پنل کاربر و مدیر)، CSRF روی `POST /api/auth/logout`، `logout-all` و مدیریت نشست‌ها در `/app/settings`.
 - `GET /api/auth/csrf`، `GET/DELETE /api/auth/sessions` و job روزانهٔ `session.purge` در worker برای پاک‌سازی نشست‌های قدیمی.
 - `sidebarFooter` در `AppShell`، هدر `Cache-Control: no-store` برای `/app` و `/admin`، و `BfcacheGuard` برای جلوگیری از بازگشت پنل بعد از خروج.

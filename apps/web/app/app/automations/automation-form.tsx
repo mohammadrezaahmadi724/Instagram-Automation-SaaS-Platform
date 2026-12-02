@@ -10,9 +10,11 @@ export function AutomationForm({
   accounts,
   initial,
   ruleId,
+  defaultTrigger,
 }: {
   accounts: AccountOption[];
   ruleId?: string;
+  defaultTrigger?: string;
   initial?: {
     name: string;
     instagramAccountId: string;
@@ -30,7 +32,9 @@ export function AutomationForm({
   const [error, setError] = useState('');
   const [name, setName] = useState(initial?.name ?? '');
   const [accountId, setAccountId] = useState(initial?.instagramAccountId ?? accounts[0]?.id ?? '');
-  const [triggerType, setTriggerType] = useState(initial?.triggerType ?? 'POST_COMMENT');
+  const [triggerType, setTriggerType] = useState(
+    initial?.triggerType ?? defaultTrigger ?? 'POST_COMMENT',
+  );
   const [mediaScope, setMediaScope] = useState(initial?.mediaScope ?? 'ALL');
   const [mediaId, setMediaId] = useState(initial?.mediaId ?? '');
   const [matchType, setMatchType] = useState(initial?.matchType ?? 'CONTAINS');
@@ -98,6 +102,7 @@ export function AutomationForm({
         </Select>
         <Select label="تریگر" value={triggerType} onValueChange={setTriggerType}>
           <SelectItem value="POST_COMMENT">کامنت پست یا ریلز</SelectItem>
+          <SelectItem value="LIVE_COMMENT">کامنت لایو</SelectItem>
           <SelectItem value="DM">دایرکت</SelectItem>
           <SelectItem value="STORY_REPLY">ریپلای استوری</SelectItem>
         </Select>

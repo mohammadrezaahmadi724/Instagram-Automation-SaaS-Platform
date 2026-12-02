@@ -5,10 +5,14 @@
 
 ## اجرا
 
+Playwright به‌طور پیش‌فرض `next build` + `next start` را از طریق `scripts/e2e-server.mjs` اجرا می‌کند (`E2E_USE_PROD_SERVER=1`). برای `next dev`: `E2E_USE_PROD_SERVER=0`.
+
 ```bash
 pnpm test:qa-ui          # اسکن دکمه/لینک جعلی در سورس
 pnpm --filter @directora/web test:e2e -- e2e/qa-crawl.spec.ts
+pnpm --filter @directora/web test:e2e -- e2e/shell-command-palette.spec.ts
 PLAYWRIGHT_VISUAL_REVIEW=1 pnpm --filter @directora/web test:e2e -- e2e/visual.spec.ts
+CAPTURE_07_BEFORE=1 pnpm --filter @directora/web test:e2e -- e2e/07-before-screenshots.spec.ts
 ```
 
 پیش‌نیاز e2e: `DATABASE_URL`، `REDIS_URL` در `.env`، Docker سرویس‌ها بالا.

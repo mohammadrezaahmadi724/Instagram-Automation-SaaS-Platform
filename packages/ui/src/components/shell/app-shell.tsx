@@ -1,13 +1,21 @@
 'use client';
 
-import { Menu, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { Fragment, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ChevronDown, Menu, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Popover } from 'radix-ui';
+import { Fragment, useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { popupClass } from '../../lib/controls';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { Sheet, SheetContent, SheetBody } from '../sheet';
 import { ThemeToggle } from '../theme-toggle';
 import { Tooltip, TooltipProvider } from '../tooltip';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
+import {
+  CommandPalette,
+  CommandPaletteTrigger,
+  useCommandPaletteShortcut,
+  type CommandPaletteItem,
+} from './command-palette';
 
 export type ShellNavItem = {
   href: string;
@@ -17,6 +25,16 @@ export type ShellNavItem = {
 };
 
 const storageKey = 'directora.sidebar.collapsed';
+const groupsStorageKey = 'directora.sidebar.groups.v1';
+
+function readGroupFolded(): Record<string, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
+    return JSON.parse(localStorage.getItem(groupsStorageKey) ?? '{}') as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
 
 export function AppShell({
   title,
@@ -27,6 +45,10 @@ export function AppShell({
   userControl,
   sidebarFooter,
   shellVariant = 'user',
+  brand,
+  commandItems,
+  headerActions,
+  onNavigate,
   children,
 }: {
   title: string;
@@ -36,20 +58,46 @@ export function AppShell({
   workspaceControl?: ReactNode;
   userControl?: ReactNode;
   sidebarFooter?: ReactNode;
+  brand?: ReactNode;
+  commandItems?: CommandPaletteItem[];
+  /** Extra controls in top bar (e.g. quick-create) before search */
+  headerActions?: ReactNode;
+  onNavigate?: (href: string) => void;
   /** Admin shell: ink sidebar + cyan active rail */
   shellVariant?: 'user' | 'admin';
   children: ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [groupFolded, setGroupFolded] = useState<Record<string, boolean>>({});
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(storageKey) === '1');
+    setGroupFolded(readGroupFolded());
   }, []);
+
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  useCommandPaletteShortcut(openPalette);
+
+  const paletteItems = commandItems ?? nav.map((item) => ({
+    href: item.href,
+    label: item.label,
+    group: item.group,
+  }));
 
   function toggleCollapsed() {
     setCollapsed((value) => {
       const next = !value;
       window.localStorage.setItem(storageKey, next ? '1' : '0');
+      return next;
+    });
+  }
+
+  function toggleGroup(group: string) {
+    setGroupFolded((prev) => {
+      const next = { ...prev, [group]: !prev[group] };
+      window.localStorage.setItem(groupsStorageKey, JSON.stringify(next));
       return next;
     });
   }
@@ -78,12 +126,25 @@ export function AppShell({
               collapsed ? 'w-shell' : 'w-64',
             )}
           >
+            {brand ? (
+              <div
+                className={cn(
+                  'flex min-h-14 items-center border-b px-3',
+                  shellVariant === 'admin' ? 'border-[color:var(--ink-800)]' : 'border-border',
+                )}
+                data-testid="sidebar-brand"
+              >
+                {brand}
+              </div>
+            ) : null}
             <SidebarNav
               groups={groups}
               nav={nav}
               currentPath={currentPath}
               collapsed={collapsed}
               shellVariant={shellVariant}
+              groupFolded={groupFolded}
+              onToggleGroup={toggleGroup}
               onNavigate={() => undefined}
             />
             {sidebarFooter ? (
@@ -134,6 +195,8 @@ export function AppShell({
                 <Menu className="size-5" aria-hidden="true" />
               </Button>
               <p className="min-w-0 flex-1 truncate text-base font-semibold">{title}</p>
+              {headerActions}
+              {paletteItems.length > 0 ? <CommandPaletteTrigger onClick={openPalette} /> : null}
               {workspaceControl}
               <ThemeToggle />
               {userControl}
@@ -152,15 +215,26 @@ export function AppShell({
             </main>
           </div>
         </div>
+        {paletteItems.length > 0 ? (
+          <CommandPalette
+            items={paletteItems}
+            open={paletteOpen}
+            onOpenChange={setPaletteOpen}
+            {...(onNavigate ? { onNavigate } : {})}
+          />
+        ) : null}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetContent title="منو">
             <SheetBody>
+              {brand ? <div className="mb-4">{brand}</div> : null}
               <SidebarNav
                 groups={groups}
                 nav={nav}
                 currentPath={currentPath}
                 collapsed={false}
                 shellVariant={shellVariant}
+                groupFolded={groupFolded}
+                onToggleGroup={toggleGroup}
                 onNavigate={() => setMobileOpen(false)}
               />
               {sidebarFooter ? (
@@ -174,12 +248,28 @@ export function AppShell({
   );
 }
 
+function navLinkClass(active: boolean, shellVariant: 'user' | 'admin', collapsed: boolean) {
+  return cn(
+    'relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    shellVariant === 'admin'
+      ? active
+        ? 'bg-[color:var(--ink-800)] text-[color:var(--cyan-200)] before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--cyan-400)]'
+        : 'text-[color:var(--ink-100)] hover:bg-[color:var(--ink-800)]/80'
+      : active
+        ? 'bg-primary-subtle text-primary-subtle-foreground before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-primary'
+        : 'text-foreground hover:bg-surface-sunken',
+    collapsed && 'justify-center px-0',
+  );
+}
+
 function SidebarNav({
   groups,
   nav,
   currentPath,
   collapsed,
   shellVariant,
+  groupFolded,
+  onToggleGroup,
   onNavigate,
 }: {
   groups: string[];
@@ -187,6 +277,8 @@ function SidebarNav({
   currentPath: string;
   collapsed: boolean;
   shellVariant: 'user' | 'admin';
+  groupFolded: Record<string, boolean>;
+  onToggleGroup: (group: string) => void;
   onNavigate: () => void;
 }) {
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -201,55 +293,141 @@ function SidebarNav({
 
   return (
     <nav aria-label="اصلی" className="flex flex-col gap-4 p-2" onKeyDown={onKeyDown}>
-      {groups.map((group) => (
-        <div key={group} className="flex flex-col gap-1">
-          {collapsed ? null : (
-            <p
+      {groups.map((group) => {
+        const items = nav.filter((item) => item.group === group);
+        const folded = Boolean(groupFolded[group]);
+        const groupActive = items.some((item) => item.href === currentPath);
+
+        if (collapsed) {
+          return (
+            <GroupFlyout
+              key={group}
+              group={group}
+              items={items}
+              currentPath={currentPath}
+              shellVariant={shellVariant}
+              onNavigate={onNavigate}
+              groupActive={groupActive}
+            />
+          );
+        }
+
+        return (
+          <div key={group} className="flex flex-col gap-1">
+            <button
+              type="button"
               className={cn(
-                'px-3 text-xs font-medium',
+                'flex min-h-9 w-full items-center justify-between gap-2 rounded-md px-3 text-start text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 shellVariant === 'admin' ? 'text-[color:var(--ink-300)]' : 'text-muted',
               )}
+              aria-expanded={!folded}
+              onClick={() => onToggleGroup(group)}
             >
-              {group}
-            </p>
+              <span>{group}</span>
+              <ChevronDown
+                className={cn(
+                  'size-4 shrink-0 transition-transform motion-reduce:transition-none rtl:-scale-x-100',
+                  folded && '-rotate-90',
+                )}
+                aria-hidden="true"
+              />
+            </button>
+            {folded
+              ? null
+              : items.map((item) => {
+                  const active = currentPath === item.href;
+                  const link = (
+                    <a
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={onNavigate}
+                      className={navLinkClass(active, shellVariant, false)}
+                    >
+                      <span aria-hidden="true">{item.icon}</span>
+                      {item.label}
+                    </a>
+                  );
+                  return <Fragment key={item.href}>{link}</Fragment>;
+                })}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
+function GroupFlyout({
+  group,
+  items,
+  currentPath,
+  shellVariant,
+  onNavigate,
+  groupActive,
+}: {
+  group: string;
+  items: ShellNavItem[];
+  currentPath: string;
+  shellVariant: 'user' | 'admin';
+  onNavigate: () => void;
+  groupActive: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const lead = items[0];
+  if (!lead) return null;
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          title={group}
+          aria-label={group}
+          aria-haspopup="menu"
+          className={cn(
+            navLinkClass(groupActive, shellVariant, true),
+            'w-full border-0 bg-transparent',
+            groupActive && shellVariant === 'user' && 'bg-primary-subtle',
           )}
-          {nav
-            .filter((item) => item.group === group)
-            .map((item) => {
+        >
+          <span aria-hidden="true">{lead.icon}</span>
+          <span className="sr-only">{group}</span>
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          className={cn(popupClass, 'z-50 min-w-48 p-2')}
+          side="left"
+          align="start"
+          sideOffset={8}
+        >
+          <p className="px-2 pb-1 text-xs font-medium text-muted">{group}</p>
+          <ul className="flex flex-col gap-0.5">
+            {items.map((item) => {
               const active = currentPath === item.href;
-              const link = (
-                <a
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  title={collapsed ? item.label : undefined}
-                  onClick={onNavigate}
-                  className={cn(
-                    'relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                    shellVariant === 'admin'
-                      ? active
-                        ? 'bg-[color:var(--ink-800)] text-[color:var(--cyan-200)] before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-[color:var(--cyan-400)]'
-                        : 'text-[color:var(--ink-100)] hover:bg-[color:var(--ink-800)]/80'
-                      : active
-                        ? 'bg-primary-subtle text-primary-subtle-foreground before:absolute before:inset-y-2 before:start-0 before:w-1 before:rounded-full before:bg-primary'
-                        : 'text-foreground hover:bg-surface-sunken',
-                    collapsed && 'justify-center px-0',
-                  )}
-                >
-                  <span aria-hidden="true">{item.icon}</span>
-                  {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
-                </a>
-              );
-              return collapsed ? (
-                <Tooltip key={item.href} content={item.label}>
-                  {link}
-                </Tooltip>
-              ) : (
-                <Fragment key={item.href}>{link}</Fragment>
+              return (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => {
+                      setOpen(false);
+                      onNavigate();
+                    }}
+                    className={cn(
+                      'flex min-h-10 items-center gap-2 rounded-md px-2 text-sm hover:bg-surface-sunken',
+                      active && 'bg-primary-subtle text-primary-subtle-foreground',
+                    )}
+                  >
+                    <span aria-hidden="true">{item.icon}</span>
+                    {item.label}
+                  </a>
+                </li>
               );
             })}
-        </div>
-      ))}
-    </nav>
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

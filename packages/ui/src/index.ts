@@ -30,6 +30,12 @@ export { RadioGroup, RadioItem } from './components/radio-group';
 export { Select, SelectItem } from './components/select';
 export { Sheet, SheetBody, SheetClose, SheetContent, SheetTrigger } from './components/sheet';
 export { AppShell, ShellSkeleton, type ShellNavItem } from './components/shell/app-shell';
+export {
+  CommandPalette,
+  CommandPaletteTrigger,
+  useCommandPaletteShortcut,
+  type CommandPaletteItem,
+} from './components/shell/command-palette';
 export { Breadcrumb, type BreadcrumbItem } from './components/shell/breadcrumb';
 export { PageHeader } from './components/shell/page-header';
 export { Skeleton } from './components/skeleton';

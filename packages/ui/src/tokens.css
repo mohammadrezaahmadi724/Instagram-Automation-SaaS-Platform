@@ -138,6 +138,7 @@
   --dr-radius-2xl: 1.75rem;
   --dr-radius-full: 9999px;
   --elevation-sm: 0 1px 3px rgb(11 27 63 / 0.08), 0 1px 2px rgb(11 27 63 / 0.04);
+  --elevation-md: 0 4px 14px rgb(11 27 63 / 0.1), 0 2px 6px rgb(11 27 63 / 0.06);
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --dr-ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -185,4 +186,5 @@
   --border-input: var(--ink-450);
   --brand-plate: var(--ink-0);
   --elevation-sm: 0 0 0 1px rgb(31 42 68 / 0.9);
+  --elevation-md: 0 8px 24px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(31 42 68 / 0.9);
 }

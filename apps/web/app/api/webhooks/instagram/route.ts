@@ -4,7 +4,7 @@ import {
 } from '../../../../src/instagram/gateway';
 
 export async function GET(request: Request) {
-  const challenge = verifyWebhookSubscription(new URL(request.url).searchParams);
+  const challenge = await verifyWebhookSubscription(new URL(request.url).searchParams);
   if (challenge === null) return new Response(null, { status: 403 });
   return new Response(challenge, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
 }

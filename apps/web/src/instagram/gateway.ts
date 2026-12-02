@@ -17,6 +17,7 @@ import {
 } from '@directora/instagram';
 import { getRedis } from '../auth/redis';
 import { requireRole, type AuthResult } from '../auth/service';
+import { getMetaConfig } from '../integrations/meta-config';
 
 const webhookQueueName = 'instagram.webhook';
 let queue: Queue | null = null;
@@ -34,10 +35,9 @@ function encryption() {
   return { key, keyId };
 }
 
-function redirectUri() {
-  return (
-    process.env.META_OAUTH_REDIRECT_URI || 'http://127.0.0.1:3000/api/instagram/oauth/callback'
-  );
+async function redirectUri() {
+  const config = await getMetaConfig();
+  return config.oauthRedirectUri;
 }
 
 async function webhookQueue() {
@@ -82,7 +82,8 @@ export async function startInstagramOauth(token: string) {
   if (used >= subscription.plan.maxInstagramAccounts) {
     return fail(403, 'سقف حساب اینستاگرام این پلن پر شده است');
   }
-  if (!process.env.META_APP_ID || !process.env.META_APP_SECRET) {
+  const meta = await getMetaConfig();
+  if (!meta.appId || !meta.appSecret) {
     return fail(503, 'شناسهٔ اپ Meta هنوز تنظیم نشده است');
   }
   const state = randomBytes(24).toString('base64url');
@@ -93,8 +94,8 @@ export async function startInstagramOauth(token: string) {
     600,
   );
   const url = buildInstagramAuthUrl({
-    clientId: process.env.META_APP_ID,
-    redirectUri: redirectUri(),
+    clientId: meta.appId,
+    redirectUri: await redirectUri(),
     scopes: instagramScopes,
     state,
   });
@@ -105,7 +106,8 @@ export async function finishInstagramOauth(state: string, code: string) {
   const db = database();
   const redis = await getRedis().catch(() => null);
   const keys = encryption();
-  if (!db || !redis || !keys || !process.env.META_APP_ID || !process.env.META_APP_SECRET) {
+  const meta = await getMetaConfig();
+  if (!db || !redis || !keys || !meta.appId || !meta.appSecret) {
     return fail(503, 'اتصال موقتاً در دسترس نیست');
   }
   const raw = await redis.getdel(`oauth:ig:${state}`);
@@ -113,13 +115,13 @@ export async function finishInstagramOauth(state: string, code: string) {
   const saved = JSON.parse(raw) as { workspaceId: string; userId: string };
   const api = createInstagramApi({ mode: resolveInstagramMode(process.env) });
   const shortLived = await api.exchangeCodeForShortLivedToken({
-    clientId: process.env.META_APP_ID,
-    clientSecret: process.env.META_APP_SECRET,
-    redirectUri: redirectUri(),
+    clientId: meta.appId,
+    clientSecret: meta.appSecret,
+    redirectUri: await redirectUri(),
     code,
   });
   const longLived = await api.exchangeShortLivedForLongLivedToken({
-    clientSecret: process.env.META_APP_SECRET,
+    clientSecret: meta.appSecret,
     accessToken: shortLived.accessToken,
   });
   const profile = await api.fetchInstagramProfile(longLived.accessToken);
@@ -219,7 +221,8 @@ export async function listRecentMedia(token: string, accountId: string) {
 }
 
 export async function ingestInstagramWebhook(raw: Buffer, signature: string | null) {
-  const secret = process.env.META_APP_SECRET ?? '';
+  const meta = await getMetaConfig();
+  const secret = meta.appSecret ?? '';
   if (!secret || !signature || !verifyMetaSignature(raw, signature, secret)) return 401;
   let payload: unknown;
   try {
@@ -269,8 +272,9 @@ function tokensEqual(left: string, right: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function verifyWebhookSubscription(params: URLSearchParams) {
-  const expected = process.env.META_WEBHOOK_VERIFY_TOKEN ?? '';
+export async function verifyWebhookSubscription(params: URLSearchParams) {
+  const meta = await getMetaConfig();
+  const expected = meta.webhookVerifyToken ?? '';
   const mode = params.get('hub.mode');
   const token = params.get('hub.verify_token') ?? '';
   const challenge = params.get('hub.challenge') ?? '';
@@ -303,7 +307,8 @@ async function revokeInstagramUser(igUserId: string) {
 }
 
 export async function deauthorizeInstagram(signedRequest: string) {
-  const secret = process.env.META_APP_SECRET ?? '';
+  const meta = await getMetaConfig();
+  const secret = meta.appSecret ?? '';
   const data = readSignedRequest(signedRequest, secret);
   if (!data) return 401;
   await revokeInstagramUser(data.user_id);
@@ -311,7 +316,8 @@ export async function deauthorizeInstagram(signedRequest: string) {
 }
 
 export async function startDataDeletion(signedRequest: string, statusUrl: string) {
-  const secret = process.env.META_APP_SECRET ?? '';
+  const meta = await getMetaConfig();
+  const secret = meta.appSecret ?? '';
   const data = readSignedRequest(signedRequest, secret);
   if (!data) return null;
   const db = database();
@@ -394,7 +400,8 @@ export async function simulateWebhook(
   if (!profile.ok) return profile;
   const workspaceId = profile.data.workspace?.id;
   const db = database();
-  const secret = process.env.META_APP_SECRET;
+  const meta = await getMetaConfig();
+  const secret = meta.appSecret;
   if (!workspaceId || !db || !secret) return fail(503, 'شبیه‌ساز به META_APP_SECRET نیاز دارد');
   const account = await db.instagramAccount.findFirst({
     where: { workspaceId, status: 'ACTIVE' },

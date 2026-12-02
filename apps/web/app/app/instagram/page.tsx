@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
 import { loadSession } from '../../../src/auth/service';
 import { roleAtLeast } from '../../../src/auth/roles';
-import { metaOAuthConfigured } from '../../../src/admin/meta-status';
+import { appUrlUsesHttps, resolveAppUrl } from '../../../src/admin/meta-status';
+import { metaOAuthReady } from '../../../src/integrations/meta-config';
 import { listAccounts } from '../../../src/instagram/queries';
 import { requireProfile } from '../../../src/panel/queries';
 import { InstagramPanel } from './instagram-panel';
@@ -25,6 +26,9 @@ export default async function InstagramPage({
   const token = (await cookies()).get('directora_session')?.value ?? '';
   const session = await loadSession(token);
   const showMetaGuideLink = Boolean(session?.user.isSuperAdmin);
+  const oauthReady = await metaOAuthReady();
+  const https = appUrlUsesHttps(resolveAppUrl());
+  const connectReady = oauthReady && https;
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <h1 className="text-3xl font-bold">حساب‌های اینستاگرام</h1>
@@ -37,7 +41,8 @@ export default async function InstagramPage({
           status: account.status,
           tokenExpiresAt: account.tokenExpiresAt?.toISOString() ?? null,
         }))}
-        metaConfigured={metaOAuthConfigured()}
+        metaConfigured={connectReady}
+        metaPending={oauthReady && !https}
         mockMode={
           process.env.NODE_ENV !== 'production' && process.env.INSTAGRAM_API_MODE !== 'live'
         }

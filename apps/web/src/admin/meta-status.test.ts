@@ -33,7 +33,7 @@ describe('meta-status', () => {
     expect(appUrlUsesHttps('http://directora.ir')).toBe(false);
   });
 
-  it('classifies env values without exposing secrets in status JSON', () => {
+  it('classifies env values without exposing secrets in status JSON', async () => {
     const env = {
       APP_URL: 'https://example.com',
       META_APP_ID: 'sentinel-app-id',
@@ -55,7 +55,7 @@ describe('meta-status', () => {
       compareOAuthRedirectUri(env.META_OAUTH_REDIRECT_URI, buildMetaUrls(appUrl).oauthRedirect),
     ).toBe('match');
 
-    const json = JSON.stringify(readMetaAdminStatus(env));
+    const json = JSON.stringify(await readMetaAdminStatus(env));
     expect(json).not.toContain('sentinel-app-id');
     expect(json).not.toContain('sentinel-app-secret');
     expect(json).not.toContain('sentinel-verify');

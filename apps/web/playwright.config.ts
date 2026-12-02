@@ -17,12 +17,15 @@ export default defineConfig({
     command: 'node ../../scripts/e2e-server.mjs',
     url: 'http://127.0.0.1:3000/api/health',
     reuseExistingServer: false,
-    timeout: 180000,
+    timeout: 600_000,
     env: {
       ...process.env,
+      E2E_USE_PROD_SERVER: process.env.E2E_USE_PROD_SERVER ?? '1',
+      APP_ENV: 'staging',
       DESIGN_CATALOG: '1',
       SMS_PROVIDER: 'console',
       OTP_TEST_HELPER: '1',
+      NEXT_PUBLIC_DISABLE_BFCACHE_GUARD: '1',
       AUTH_SECRET:
         process.env.AUTH_SECRET && process.env.AUTH_SECRET.length >= 16
           ? process.env.AUTH_SECRET

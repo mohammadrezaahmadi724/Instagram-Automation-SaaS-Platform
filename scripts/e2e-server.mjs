@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,17 +19,40 @@ if (!process.env.META_WEBHOOK_VERIFY_TOKEN) {
 if (!process.env.ENCRYPTION_KEY) process.env.ENCRYPTION_KEY = '11'.repeat(32);
 if (!process.env.ENCRYPTION_KEY_ID) process.env.ENCRYPTION_KEY_ID = 'v1';
 
-function start(command) {
+const useProd = process.env.E2E_USE_PROD_SERVER !== '0';
+
+function start(command, cwd = root, env = process.env) {
   return spawn(command, {
-    cwd: command.includes('next') ? web : root,
+    cwd,
     stdio: 'inherit',
     shell: true,
-    env: process.env,
+    env,
   });
 }
 
-const worker = start('pnpm --filter @directora/worker exec tsx src/index.ts');
-const next = start('pnpm exec next dev --port 3000');
+const nextRuntimeEnv = {
+  ...process.env,
+  NODE_ENV: 'production',
+  APP_ENV: 'staging',
+  INSTAGRAM_API_MODE: process.env.INSTAGRAM_API_MODE || 'mock',
+};
+
+/** Worker must not run with NODE_ENV=production + mock (resolveInstagramMode rejects). */
+const workerEnv = {
+  ...process.env,
+  NODE_ENV: 'development',
+  INSTAGRAM_API_MODE: process.env.INSTAGRAM_API_MODE || 'mock',
+};
+
+if (useProd) {
+  console.log('e2e-server: next build (E2E_USE_PROD_SERVER)');
+  execSync('pnpm exec next build', { cwd: web, stdio: 'inherit', env: nextRuntimeEnv });
+}
+
+const worker = start('pnpm --filter @directora/worker exec tsx src/index.ts', root, workerEnv);
+const next = useProd
+  ? start('pnpm exec next start --port 3000', web, nextRuntimeEnv)
+  : start('pnpm exec next dev --port 3000', web, process.env);
 
 function stop() {
   worker.kill();

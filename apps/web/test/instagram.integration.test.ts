@@ -11,8 +11,10 @@ import { POST as webhook } from '../app/api/webhooks/instagram/route';
 import { POST as createRule } from '../app/api/automations/route';
 import { GET as me } from '../app/api/auth/me/route';
 import { processWebhookJob } from '../../apps/worker/src/process-event';
+import { invalidateMetaConfigCache } from '../src/integrations/meta-config';
+import { META_INTEGRATION_PROVIDER } from '../src/integrations/meta-keys';
 
-beforeAll(() => {
+beforeAll(async () => {
   if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
     throw new Error('DATABASE_URL and REDIS_URL are required');
   }
@@ -22,9 +24,12 @@ beforeAll(() => {
   if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 16) {
     process.env.AUTH_SECRET = 'integration-auth-secret';
   }
-  if (!process.env.ENCRYPTION_KEY) process.env.ENCRYPTION_KEY = '11'.repeat(32);
-  if (!process.env.ENCRYPTION_KEY_ID) process.env.ENCRYPTION_KEY_ID = 'v1';
+  process.env.ENCRYPTION_KEY = '11'.repeat(32);
+  process.env.ENCRYPTION_KEY_ID = 'v1';
   if (!process.env.META_APP_SECRET) process.env.META_APP_SECRET = 'integration-meta-app-secret';
+  const db = getPrisma(process.env.DATABASE_URL);
+  await db.integrationSetting.deleteMany({ where: { provider: META_INTEGRATION_PROVIDER } });
+  invalidateMetaConfigCache();
 });
 
 function phone() {
@@ -77,6 +82,9 @@ function cookieRequest(url: string, token: string, body: unknown) {
 }
 
 test('signed webhook runs the real processor once and honors cooldown', async () => {
+  process.env.ENCRYPTION_KEY = '11'.repeat(32);
+  process.env.ENCRYPTION_KEY_ID = 'v1';
+  invalidateMetaConfigCache();
   const token = await login();
   const connected = await connectMock(
     cookieRequest('http://127.0.0.1:3000/api/dev/instagram/connect-mock', token, {}),
@@ -109,6 +117,7 @@ test('signed webhook runs the real processor once and honors cooldown', async ()
   expect(created.status).toBe(201);
 
   const commentId = `c-${randomInt(0, 1_000_000)}`;
+  const senderId = `igsid-${randomInt(0, 1_000_000)}`;
   const payload = {
     object: 'instagram',
     entry: [
@@ -120,7 +129,7 @@ test('signed webhook runs the real processor once and honors cooldown', async ()
             value: {
               id: commentId,
               text: 'قيمت',
-              from: { id: 'igsid-test' },
+              from: { id: senderId },
               media: { id: 'media-1' },
               timestamp: Math.floor(Date.now() / 1000),
             },
@@ -189,11 +198,14 @@ test('signed webhook runs the real processor once and honors cooldown', async ()
   const secondEvent = await database.webhookEvent.findUniqueOrThrow({
     where: { externalEventId: `comments:${secondId}` },
   });
+  const cooldownKey = `cooldown:${rule.id}:${senderId}`;
+  const cooldownSet = await redis.get(cooldownKey);
+  expect(cooldownSet, 'اولین اجرا باید cooldown Redis را ست کند').toBe('1');
   await processWebhookJob({ eventId: secondEvent.id, attemptsMade: 1, maxAttempts: 3, redis });
   const cooled = await database.automationLog.findFirst({
     where: { webhookEventId: secondEvent.id },
   });
-  expect(cooled?.status).toBe('SKIPPED_COOLDOWN');
+  expect(cooled?.status, `log errorCode=${cooled?.errorCode ?? 'none'}`).toBe('SKIPPED_COOLDOWN');
   await redis.quit();
 });
 

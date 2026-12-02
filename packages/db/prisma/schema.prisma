@@ -163,8 +163,27 @@ model User {
   reviewedReceipts      PaymentReceipt[] @relation("ReceiptReviewer")
   submittedReceipts     PaymentReceipt[] @relation("ReceiptSubmitter")
   settingsTouched       SystemSetting[]
+  integrationSettings   IntegrationSetting[] @relation("IntegrationSettingUpdatedBy")
 
   @@map("users")
+}
+
+/// Encrypted integration credentials (Meta, etc.). Secrets never in valuePlain.
+model IntegrationSetting {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  provider        String
+  key             String
+  valuePlain      String?  @map("value_plain")
+  valueEncrypted  String?  @map("value_encrypted")
+  encryptionKeyId String?  @map("encryption_key_id")
+  last4           String?  @map("last4")
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedBy       User?    @relation("IntegrationSettingUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, key])
+  @@map("integration_settings")
 }
 
 model Membership {

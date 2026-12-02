@@ -25,6 +25,7 @@ const statusLabel: Record<string, string> = {
 export function InstagramPanel({
   accounts,
   metaConfigured,
+  metaPending,
   mockMode,
   canManage,
   showMetaGuideLink,
@@ -32,6 +33,7 @@ export function InstagramPanel({
 }: {
   accounts: AccountCard[];
   metaConfigured: boolean;
+  metaPending?: boolean;
   mockMode: boolean;
   canManage: boolean;
   showMetaGuideLink: boolean;
@@ -70,13 +72,15 @@ export function InstagramPanel({
       {message ? <p className="text-sm text-subtle">{message}</p> : null}
       {!metaConfigured ? (
         <div className="rounded-lg border border-border bg-surface p-4 text-sm text-subtle">
-          <p>
-            اتصال رسمی اینستاگرام هنوز از سمت پلتفرم فعال نشده است. اگر مشتری هستید با پشتیبانی تماس
-            بگیرید.
+          <p className="font-medium text-foreground">اتصال اینستاگرام به‌زودی فعال می‌شود</p>
+          <p className="mt-2">
+            {metaPending
+              ? 'تنظیمات Meta ثبت شده است؛ پس از فعال‌شدن HTTPS روی دامنه، دکمهٔ اتصال رسمی اینجا ظاهر می‌شود.'
+              : 'تیم دایرکتورا در حال آماده‌سازی اتصال رسمی Meta است. نیازی به تنظیم دستی در سرور نیست.'}
           </p>
           {showMetaGuideLink ? (
-            <Link href="/admin/settings/meta" className="mt-3 inline-flex text-link">
-              راهنمای اتصال Meta (مدیر پلتفرم)
+            <Link href="/admin/integrations/meta" className="mt-3 inline-flex text-link">
+              تنظیم اتصال Meta (مدیر پلتفرم)
             </Link>
           ) : null}
         </div>

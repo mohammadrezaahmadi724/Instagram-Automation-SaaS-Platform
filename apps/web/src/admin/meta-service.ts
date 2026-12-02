@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { instagramScopes, resolveInstagramMode } from '@directora/instagram';
+import { getMetaConfig } from '../integrations/meta-config';
 import {
   appUrlUsesHttps,
   buildMetaUrls,
   compareOAuthRedirectUri,
   hostKindFromAppUrl,
   metaConnectionComplete,
-  metaOAuthConfigured,
   resolveAppUrl,
   sensitiveVarStates,
   type HostKind,
@@ -36,26 +36,31 @@ export type MetaAdminStatus = {
   webhookFields: readonly string[];
 };
 
-export function readMetaAdminStatus(env: NodeJS.ProcessEnv = process.env): MetaAdminStatus {
+export async function readMetaAdminStatus(env: NodeJS.ProcessEnv = process.env): Promise<MetaAdminStatus> {
+  const config = await getMetaConfig(env);
   const appUrl = resolveAppUrl(env);
   const urls = buildMetaUrls(appUrl);
   const vars = sensitiveVarStates(env);
-  const redirectRaw = env.META_OAUTH_REDIRECT_URI?.trim() ?? '';
-  const redirectCompare = compareOAuthRedirectUri(env.META_OAUTH_REDIRECT_URI, urls.oauthRedirect);
-  const oauthRedirectConfigured =
-    redirectCompare === 'missing' ? null : trimDisplayUrl(redirectRaw);
+  const mergedVars = {
+    ...vars,
+    META_APP_ID: config.appId ? ('set' as const) : vars.META_APP_ID,
+    META_APP_SECRET: config.appSecret ? ('set' as const) : vars.META_APP_SECRET,
+    META_WEBHOOK_VERIFY_TOKEN: config.webhookVerifyToken ? ('set' as const) : vars.META_WEBHOOK_VERIFY_TOKEN,
+  };
+  const redirectCompare = compareOAuthRedirectUri(config.oauthRedirectUri, urls.oauthRedirect);
+  const oauthRedirectConfigured = trimDisplayUrl(config.oauthRedirectUri);
   let instagramApi: 'live' | 'mock' = 'mock';
   try {
     instagramApi = resolveInstagramMode(env);
   } catch {
     instagramApi = 'mock';
   }
-  const webhookToken = vars.META_WEBHOOK_VERIFY_TOKEN;
+  const webhookToken = mergedVars.META_WEBHOOK_VERIFY_TOKEN;
   return {
     appUrl,
     https: appUrlUsesHttps(appUrl),
     hostKind: hostKindFromAppUrl(appUrl),
-    vars,
+    vars: mergedVars,
     oauthRedirectConfigured,
     oauthRedirectCompare: redirectCompare,
     urls,
@@ -63,9 +68,9 @@ export function readMetaAdminStatus(env: NodeJS.ProcessEnv = process.env): MetaA
       instagramApi,
       metaLoginMode: vars.META_LOGIN_MODE,
     },
-    oauthReady: metaOAuthConfigured(env),
+    oauthReady: Boolean(config.appId && config.appSecret),
     connectionComplete: metaConnectionComplete({
-      vars,
+      vars: mergedVars,
       redirectCompare,
       webhookToken,
     }),
@@ -100,19 +105,20 @@ export async function runMetaWebhookVerifyTest(options?: {
   fetchImpl?: FetchLike;
 }): Promise<WebhookVerifyResult> {
   const env = options?.env ?? process.env;
-  const status = readMetaAdminStatus(env);
-  const token = env.META_WEBHOOK_VERIFY_TOKEN?.trim() ?? '';
+  const status = await readMetaAdminStatus(env);
+  const config = await getMetaConfig(env);
+  const token = config.webhookVerifyToken?.trim() ?? '';
   const steps: WebhookVerifyStep[] = [];
 
   if (status.vars.META_WEBHOOK_VERIFY_TOKEN !== 'set') {
     steps.push({
       id: 'env',
       ok: false,
-      detail: 'META_WEBHOOK_VERIFY_TOKEN تنظیم نشده یا placeholder است.',
+      detail: 'توکن تأیید webhook تنظیم نشده است.',
     });
     return { ok: false, steps };
   }
-  steps.push({ id: 'env', ok: true, detail: 'توکن تأیید webhook در env موجود است.' });
+  steps.push({ id: 'env', ok: true, detail: 'توکن تأیید webhook موجود است.' });
 
   let warning: string | undefined;
   if (!status.https || status.hostKind !== 'domain') {

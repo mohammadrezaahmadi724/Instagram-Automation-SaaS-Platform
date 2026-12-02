@@ -1,5 +1,5 @@
 import { formatRialAsToman, toPersianDigits } from '@directora/core';
-import { Badge, Icon, StatCard, type StatTrend } from '@directora/ui';
+import { Badge, Icon, PageHeader, StatCard, type StatTrend } from '@directora/ui';
 import Link from 'next/link';
 import { adminAttentionItems } from '../../src/admin/admin-attention';
 import { readMetaAdminStatus } from '../../src/admin/meta-service';
@@ -9,7 +9,7 @@ import { AdminDashboardChartsLoader } from './admin-dashboard-charts-loader';
 
 export default async function AdminHomePage() {
   const stats = await adminStats();
-  const meta = readMetaAdminStatus();
+  const meta = await readMetaAdminStatus();
   const trends = await loadTrends();
   const attention = await adminAttentionItems();
   if (!stats) return <p>داده در دسترس نیست</p>;
@@ -29,7 +29,7 @@ export default async function AdminHomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <h1 className="text-3xl font-bold">داشبورد مدیریت</h1>
+      <PageHeader title="داشبورد مدیریت" description="آمار کاربران، پرداخت‌ها و وضعیت یکپارچه‌سازی‌ها" />
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map(({ label, value, icon, trend }) => {
           const spark =

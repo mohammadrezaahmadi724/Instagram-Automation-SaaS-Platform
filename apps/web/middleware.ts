@@ -14,7 +14,11 @@ export function middleware(request: NextRequest) {
     url.searchParams.set('callback', safeCallback(pathname));
     return NextResponse.redirect(url);
   }
-  if (pathname === '/login' && token) {
+  if (
+    pathname === '/login' &&
+    token &&
+    request.nextUrl.searchParams.get('session') !== 'cleared'
+  ) {
     return NextResponse.redirect(new URL('/app', request.url));
   }
   return NextResponse.next();

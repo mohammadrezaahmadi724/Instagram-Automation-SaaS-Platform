@@ -19,13 +19,13 @@ export type AdminAttentionItem = {
 export async function adminAttentionItems(): Promise<AdminAttentionItem[]> {
   const client = db();
   const items: AdminAttentionItem[] = [];
-  const meta = readMetaAdminStatus();
+  const meta = await readMetaAdminStatus();
   if (!meta.connectionComplete) {
     items.push({
       id: 'meta',
       title: 'اتصال Meta ناقص است',
-      description: 'راهنما و env را قبل از اتصال زنده تکمیل کنید.',
-      href: '/admin/settings/meta',
+      description: 'مقادیر اتصال را در پنل یکپارچه‌سازی تکمیل کنید.',
+      href: '/admin/integrations/meta',
       severity: 'warning',
     });
   }

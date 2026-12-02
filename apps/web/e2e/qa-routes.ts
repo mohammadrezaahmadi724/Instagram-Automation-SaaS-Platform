@@ -64,6 +64,7 @@ export const QA_ROUTES: QaRoute[] = [
   { path: '/admin/settings', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/settings/auth', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/settings/meta', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
+  { path: '/admin/integrations/meta', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/messaging/sms', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/messaging/sms/logs', role: 'admin', status: 'implemented', group: 'پنل مدیر' },
   { path: '/admin/messaging/email', role: 'admin', status: 'implemented', group: 'پنل مدیر' },

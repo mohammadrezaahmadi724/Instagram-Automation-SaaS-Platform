@@ -22,6 +22,20 @@ export async function postWithCsrf(url: string, init?: { body?: unknown }) {
   return fetch(url, request);
 }
 
+export async function putWithCsrf(url: string, body?: unknown) {
+  const token = await fetchCsrfToken();
+  const init: RequestInit = {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'content-type': 'application/json',
+      'x-csrf-token': token,
+    },
+  };
+  if (body !== undefined) init.body = JSON.stringify(body);
+  return fetch(url, init);
+}
+
 export async function deleteWithCsrf(url: string) {
   const token = await fetchCsrfToken();
   return fetch(url, {

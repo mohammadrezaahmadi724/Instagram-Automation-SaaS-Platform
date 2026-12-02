@@ -22,6 +22,8 @@ import type { PublicUser, PublicWorkspace } from '../../src/auth/service';
 import { BfcacheGuard } from '../../src/components/bfcache-guard';
 import { ShellUserMenu } from '../../src/components/shell-user-menu';
 import { SidebarLogoutButton } from '../../src/components/shell-logout';
+import { ShellBrand } from '../../src/components/shell-brand';
+import { ShellQuickCreate } from '../../src/components/shell-quick-create';
 
 const nav: ShellNavItem[] = [
   { href: '/app', label: 'داشبورد', group: 'کار', icon: <Icon name="dashboard" size={20} /> },
@@ -75,6 +77,7 @@ export function PanelShell({
   workspaces,
   isSuperAdmin = false,
   planBadge = null,
+  instagramUsername = null,
   children,
 }: {
   user: PublicUser;
@@ -82,6 +85,7 @@ export function PanelShell({
   workspaces: PublicWorkspace[];
   isSuperAdmin?: boolean;
   planBadge?: PanelPlanBadge | null;
+  instagramUsername?: string | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -111,9 +115,10 @@ export function PanelShell({
 
   return (
     <>
-      <BfcacheGuard />
+      {process.env.NEXT_PUBLIC_DISABLE_BFCACHE_GUARD === '1' ? null : <BfcacheGuard />}
       <AppShell
         title={workspace.name}
+        brand={<ShellBrand href="/app" />}
         nav={
           isSuperAdmin
             ? [
@@ -173,7 +178,14 @@ export function PanelShell({
             </DropdownMenu>
           </>
         }
-        userControl={<ShellUserMenu label={label} />}
+        userControl={
+          <ShellUserMenu
+            label={label}
+            subtitle={instagramUsername ? `@${instagramUsername}` : null}
+          />
+        }
+        headerActions={<ShellQuickCreate />}
+        onNavigate={(href) => router.push(href)}
       >
         {children}
       </AppShell>

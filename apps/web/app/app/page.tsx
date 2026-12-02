@@ -1,7 +1,7 @@
 import { formatJalali, toPersianDigits } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import Link from 'next/link';
-import { EmptyState, Icon, StatCard, type StatTrend } from '@directora/ui';
+import { EmptyState, Icon, PageHeader, StatCard, type StatTrend } from '@directora/ui';
 import { dashboardStats } from '../../src/instagram/gateway';
 import { listAccounts } from '../../src/instagram/queries';
 import { workspaceDashboardAnalytics } from '../../src/panel/dashboard-analytics';
@@ -77,7 +77,10 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 overflow-x-clip">
-      <h1 className="text-3xl font-bold">{profile.workspace.name}</h1>
+      <PageHeader
+        title={profile.workspace.name}
+        description="خلاصهٔ اتصال، اجراها و اشتراک فضای کاری"
+      />
       <OnboardingChecklist
         steps={onboarding.steps}
         percent={onboarding.percent}

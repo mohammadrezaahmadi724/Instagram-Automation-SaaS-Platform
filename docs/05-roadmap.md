@@ -67,7 +67,7 @@
 
 ### در حال انجام
 
-- پرامت ۰۶: بسته شد (06e QA crawl). App Review و دامنه همچنان تصمیم مالک‌اند
+- پرامت ۰۷: **07b** در حال انجام (shell، ایجاد سریع، e2e palette pass با `next start`)؛ `CAPTURE_07_BEFORE=1`؛ KPI/DataTable/07-after
 - App Review و دامنه همچنان تصمیم مالک‌اند
 
 ### باقی‌مانده

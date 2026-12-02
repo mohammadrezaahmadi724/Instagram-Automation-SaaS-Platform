@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { getPrisma } from '@directora/db';
 import { trialDaysLeft } from '../../src/panel/plan-badge';
+import { listAccounts } from '../../src/instagram/queries';
 import { billingData, requireProfile } from '../../src/panel/queries';
 import { PanelShell, type PanelPlanBadge } from './panel-shell';
 
@@ -20,12 +21,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     };
   }
   const url = process.env.DATABASE_URL;
-  const row = url
-    ? await getPrisma(url).user.findUnique({
-        where: { id: profile.user.id },
-        select: { isSuperAdmin: true },
-      })
-    : null;
+  const [row, accounts] = await Promise.all([
+    url
+      ? getPrisma(url).user.findUnique({
+          where: { id: profile.user.id },
+          select: { isSuperAdmin: true },
+        })
+      : null,
+    listAccounts(profile.workspace.id),
+  ]);
+  const instagramUsername = accounts.find((a) => a.status === 'ACTIVE')?.username ?? null;
   return (
     <PanelShell
       user={profile.user}
@@ -33,6 +38,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       workspaces={profile.workspaces}
       isSuperAdmin={row?.isSuperAdmin === true}
       planBadge={planBadge}
+      instagramUsername={instagramUsername}
     >
       {children}
     </PanelShell>

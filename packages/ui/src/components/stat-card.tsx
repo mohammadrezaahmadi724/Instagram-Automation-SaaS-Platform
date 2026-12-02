@@ -36,11 +36,18 @@ export function StatCard({
   const item = trend ? trendStyles[trend.direction] : null;
   const TrendIcon = item?.icon;
   return (
-    <Card data-testid="stat-card" className="shadow-sm">
+    <Card data-testid="stat-card">
       <CardContent className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-sm text-subtle">{label}</p>
-          {icon ? <span className="text-primary">{icon}</span> : null}
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-medium text-subtle">{label}</p>
+          {icon ? (
+            <span
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[color:var(--cyan-500)] text-primary-foreground shadow-sm"
+              aria-hidden="true"
+            >
+              {icon}
+            </span>
+          ) : null}
         </div>
         {loading ? (
           <Skeleton className="h-8 w-24" />
