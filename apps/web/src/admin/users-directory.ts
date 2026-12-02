@@ -1,7 +1,9 @@
 import {
   acquisitionChannelLabelFa,
+  formatJalali,
   parseAcquisitionChannel,
   parseSupportContactChannel,
+  subscriptionStatusLabelFa,
   type AdminUserSubscriptionFilter,
   type SupportContactChannel,
   type UserAcquisitionChannel,
@@ -452,6 +454,8 @@ export async function exportAdminUsersCsv(input: Omit<AdminUsersListInput, 'page
     orderBy: { createdAt: 'desc' },
     take: 5000,
     include: {
+      _count: { select: { supportContacts: true } },
+      supportContacts: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
       memberships: {
         include: {
           workspace: {
@@ -478,26 +482,35 @@ export async function exportAdminUsersCsv(input: Omit<AdminUsersListInput, 'page
     'subscriptionStatus',
     'subscriptionEndsAt',
     'instagramAccountCount',
+    'supportContactCount',
+    'lastSupportContactAt',
     'isActive',
     'createdAt',
   ];
   const lines = [header.join(',')];
   const esc = (value: string) => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
-  for (const row of rows) {
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    const source = users[index];
+    if (!row || !source) continue;
     const sub = row.subscription;
+    const contactCount = source._count.supportContacts;
+    const lastContact = source.supportContacts[0]?.createdAt;
     lines.push(
       [
         esc(row.id),
         esc(row.displayName ?? ''),
         esc(row.phoneE164 ?? ''),
         esc(row.email ?? ''),
-        esc(row.acquisitionChannel ?? ''),
+        esc(acquisitionChannelLabelFa(row.acquisitionChannel)),
         esc(row.workspaces[0]?.subscription?.planCode ?? ''),
-        esc(sub?.status ?? ''),
-        esc(sub?.endsAt ?? ''),
+        esc(sub?.status ? subscriptionStatusLabelFa(sub.status) : ''),
+        esc(sub?.endsAt ? formatJalali(new Date(sub.endsAt), 'numeric') : ''),
         String(row.instagramAccountCount),
+        String(contactCount),
+        esc(lastContact ? formatJalali(lastContact, 'numeric') : ''),
         row.isActive ? 'true' : 'false',
-        esc(row.createdAt),
+        esc(formatJalali(new Date(row.createdAt), 'numeric')),
       ].join(','),
     );
   }

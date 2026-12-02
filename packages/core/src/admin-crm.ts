@@ -56,3 +56,93 @@ export function acquisitionChannelLabelFa(channel: UserAcquisitionChannel | null
       return '—';
   }
 }
+
+export function supportContactChannelLabelFa(channel: SupportContactChannel | null | undefined) {
+  switch (channel) {
+    case 'PHONE':
+      return 'تلفن';
+    case 'TELEGRAM':
+      return 'تلگرام';
+    case 'INSTAGRAM':
+      return 'اینستاگرام';
+    case 'EMAIL':
+      return 'ایمیل';
+    case 'IN_APP':
+      return 'داخل برنامه';
+    case 'OTHER':
+      return 'سایر';
+    default:
+      return '—';
+  }
+}
+
+export function subscriptionStatusLabelFa(status: string | null | undefined) {
+  switch (status) {
+    case 'ACTIVE':
+      return 'فعال';
+    case 'TRIAL':
+      return 'آزمایشی';
+    case 'EXPIRED':
+      return 'منقضی';
+    case 'CANCELED':
+      return 'لغوشده';
+    case 'PAST_DUE':
+      return 'معوق';
+    default:
+      return status?.trim() ? status : '—';
+  }
+}
+
+export function paymentReceiptKindLabelFa(kind: string | null | undefined) {
+  switch (kind) {
+    case 'SUPPORT':
+      return 'حمایت';
+    case 'SUBSCRIPTION':
+      return 'اشتراک';
+    default:
+      return kind?.trim() ? kind : '—';
+  }
+}
+
+export function paymentReceiptStatusLabelFa(status: string | null | undefined) {
+  switch (status) {
+    case 'PENDING':
+      return 'در انتظار';
+    case 'APPROVED':
+      return 'تأییدشده';
+    case 'REJECTED':
+      return 'ردشده';
+    default:
+      return status?.trim() ? status : '—';
+  }
+}
+
+export function instagramAccountStatusLabelFa(status: string | null | undefined) {
+  switch (status) {
+    case 'CONNECTED':
+      return 'متصل';
+    case 'DISCONNECTED':
+      return 'قطع';
+    case 'ERROR':
+      return 'خطا';
+    default:
+      return status?.trim() ? status : '—';
+  }
+}
+
+export function adminUserSubscriptionFilterLabelFa(filter: AdminUserSubscriptionFilter) {
+  switch (filter) {
+    case 'ALL':
+      return 'همه';
+    case 'ACTIVE':
+      return 'فعال';
+    case 'TRIAL':
+      return 'آزمایشی';
+    case 'EXPIRED':
+      return 'منقضی';
+    case 'NONE':
+      return 'بدون اشتراک';
+    default:
+      return filter;
+  }
+}

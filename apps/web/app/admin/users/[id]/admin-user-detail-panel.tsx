@@ -4,9 +4,15 @@ import {
   USER_ACQUISITION_CHANNELS,
   SUPPORT_CONTACT_CHANNELS,
   acquisitionChannelLabelFa,
+  formatJalali,
   formatRialAsToman,
+  instagramAccountStatusLabelFa,
+  paymentReceiptKindLabelFa,
+  paymentReceiptStatusLabelFa,
+  subscriptionStatusLabelFa,
+  supportContactChannelLabelFa,
 } from '@directora/core';
-import { Badge, Button, Input, Select, SelectItem, Switch, Textarea, toast } from '@directora/ui';
+import { Badge, Button, EmptyState, Input, Select, SelectItem, Switch, Textarea, toast } from '@directora/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -23,6 +29,10 @@ export function AdminUserDetailPanel({ initial }: { initial: NonNullable<Detail>
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const workspaceId = initial.currentSubscription?.workspaceId ?? initial.workspaces[0]?.id ?? '';
+
+  const instagramAccounts = initial.workspaces.flatMap((ws) => ws.instagramAccounts);
+  const subscriptions = initial.workspaces.flatMap((ws) => ws.subscriptions);
+  const receipts = initial.workspaces.flatMap((ws) => ws.receipts);
 
   async function saveChannel() {
     const response = await fetch(`/api/admin/users/${initial.user.id}`, {
@@ -94,10 +104,12 @@ export function AdminUserDetailPanel({ initial }: { initial: NonNullable<Detail>
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
+      <nav aria-label="بازگشت">
         <Link href="/admin/users" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-sm">
           بازگشت به فهرست
         </Link>
+      </nav>
+      <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold">{initial.user.displayName ?? 'کاربر'}</h1>
         <Badge variant={initial.user.isActive ? 'success' : 'danger'}>
           {initial.user.isActive ? 'فعال' : 'معطل'}
@@ -114,8 +126,11 @@ export function AdminUserDetailPanel({ initial }: { initial: NonNullable<Detail>
         <p>کانال جذب: {acquisitionChannelLabelFa(initial.user.acquisitionChannel)}</p>
         {initial.currentSubscription ? (
           <p>
-            اشتراک: {initial.currentSubscription.planName} — پایان{' '}
-            <bdi dir="ltr">{initial.currentSubscription.endsAt.slice(0, 10)}</bdi>
+            اشتراک: {initial.currentSubscription.planName} ({subscriptionStatusLabelFa(initial.currentSubscription.status)})
+            — پایان{' '}
+            <span className="tabular-nums">
+              {formatJalali(new Date(initial.currentSubscription.endsAt), 'numeric')}
+            </span>
           </p>
         ) : (
           <p className="text-muted">بدون اشتراک فعال</p>
@@ -166,7 +181,7 @@ export function AdminUserDetailPanel({ initial }: { initial: NonNullable<Detail>
         <Select label="کانال تماس" value={contactChannel} onValueChange={setContactChannel}>
           {SUPPORT_CONTACT_CHANNELS.map((value) => (
             <SelectItem key={value} value={value}>
-              {value}
+              {supportContactChannelLabelFa(value)}
             </SelectItem>
           ))}
         </Select>
@@ -178,54 +193,71 @@ export function AdminUserDetailPanel({ initial }: { initial: NonNullable<Detail>
         <Button type="button" onClick={() => void addContact()}>
           ثبت تماس
         </Button>
-        <ul className="mt-2 flex flex-col gap-2 text-sm">
-          {initial.supportContacts.map((row) => (
-            <li key={row.id} className="rounded border border-border p-2">
-              <span className="text-muted">{row.createdAt.slice(0, 16).replace('T', ' ')}</span> · {row.channel} ·{' '}
-              {row.actorName}: {row.summary}
-            </li>
-          ))}
-        </ul>
+        {initial.supportContacts.length === 0 ? (
+          <EmptyState
+            kind="first-use"
+            title="تماس پشتیبانی ثبت نشده"
+            description="اولین تماس با این کاربر را از فرم بالا ثبت کنید."
+          />
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2 text-sm">
+            {initial.supportContacts.map((row) => (
+              <li key={row.id} className="rounded border border-border p-2">
+                <span className="text-muted tabular-nums">{formatJalali(new Date(row.createdAt), 'numeric')}</span> ·{' '}
+                {supportContactChannelLabelFa(row.channel)} · {row.actorName}: {row.summary}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">پیج‌های متصل</h2>
-        <ul className="text-sm">
-          {initial.workspaces.flatMap((ws) =>
-            ws.instagramAccounts.map((a) => (
+        {instagramAccounts.length === 0 ? (
+          <EmptyState kind="first-use" title="پیج اینستاگرام متصل نیست" description="هنوز حسابی به فضای کار متصل نشده است." />
+        ) : (
+          <ul className="text-sm">
+            {instagramAccounts.map((a) => (
               <li key={a.id}>
-                <bdi dir="ltr">@{a.username}</bdi> ({a.status})
+                <bdi dir="ltr">@{a.username}</bdi> ({instagramAccountStatusLabelFa(a.status)})
               </li>
-            )),
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">تاریخچهٔ اشتراک</h2>
-        <ul className="text-sm">
-          {initial.workspaces.flatMap((ws) =>
-            ws.subscriptions.map((s) => (
+        {subscriptions.length === 0 ? (
+          <EmptyState kind="first-use" title="تاریخچهٔ اشتراکی نیست" description="برای این کاربر رکورد اشتراکی ثبت نشده است." />
+        ) : (
+          <ul className="text-sm">
+            {subscriptions.map((s) => (
               <li key={s.id}>
-                {s.planName} — {s.status} — <bdi dir="ltr">{s.startsAt.slice(0, 10)}</bdi> →{' '}
-                <bdi dir="ltr">{s.endsAt.slice(0, 10)}</bdi>
+                {s.planName} — {subscriptionStatusLabelFa(s.status)} —{' '}
+                <span className="tabular-nums">{formatJalali(new Date(s.startsAt), 'numeric')}</span> →{' '}
+                <span className="tabular-nums">{formatJalali(new Date(s.endsAt), 'numeric')}</span>
               </li>
-            )),
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">پرداخت‌ها</h2>
-        <ul className="text-sm">
-          {initial.workspaces.flatMap((ws) =>
-            ws.receipts.map((r) => (
+        {receipts.length === 0 ? (
+          <EmptyState kind="first-use" title="پرداختی ثبت نشده" description="فیش یا حمایتی برای این کاربر یافت نشد." />
+        ) : (
+          <ul className="text-sm">
+            {receipts.map((r) => (
               <li key={r.id}>
-                {r.kind === 'SUPPORT' ? 'حمایت' : r.planName} — {formatRialAsToman(BigInt(r.amountRial))} — {r.status}
+                {paymentReceiptKindLabelFa(r.kind)}
+                {r.kind !== 'SUPPORT' ? ` — ${r.planName}` : ''} — {formatRialAsToman(BigInt(r.amountRial))} —{' '}
+                {paymentReceiptStatusLabelFa(r.status)}
               </li>
-            )),
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

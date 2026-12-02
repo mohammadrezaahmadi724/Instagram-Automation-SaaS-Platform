@@ -57,7 +57,8 @@ export function HeaderCmsPanel({
       </p>
       {!publishedHasSupportLink ? (
         <p className="rounded-lg border border-warning bg-warning/10 px-3 py-2 text-sm text-warning-foreground" role="status">
-          نسخهٔ <strong>منتشرشده</strong> هنوز لینک «حمایت» (<code dir="ltr">/support-us</code>) ندارد. پیش‌نویس را ذخیره و
+          نسخهٔ <strong>منتشرشده</strong> هنوز لینک «حمایت از سازنده» (<code dir="ltr">/support-us</code>) ندارد. پیش‌نویس را
+          ذخیره و
           انتشار دهید، یا seed/migration بک‌فیل را اجرا کنید.
         </p>
       ) : null}

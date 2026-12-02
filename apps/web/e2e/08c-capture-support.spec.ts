@@ -13,6 +13,7 @@ test.describe('08c support capture', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/support-us');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'حمایت از سازنده' })).toBeVisible();
     await page.screenshot({ path: path.join(outDir, 'support-us-desktop-light.png'), fullPage: true });
 
     await page.setViewportSize({ width: 390, height: 844 });

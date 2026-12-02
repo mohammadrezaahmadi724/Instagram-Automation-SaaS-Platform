@@ -37,6 +37,23 @@ export function jalaliYear(date: Date = new Date()): string {
 }
 
 /** Parse `1404/09/01` or Persian-digit variant; returns UTC midnight for that Jalali day in Tehran. */
+/** Accept Jalali `1404/09/01` or ISO string; optional end-of-day for inclusive filters. */
+export function parseFilterDateParam(
+  raw: string | null | undefined,
+  mode: 'start' | 'end' = 'start',
+): Date | undefined {
+  if (!raw?.trim()) return undefined;
+  const jalali = parseJalaliNumeric(raw.trim());
+  if (jalali) {
+    if (mode === 'end') return new Date(jalali.getTime() + 86_400_000 - 1);
+    return jalali;
+  }
+  const iso = new Date(raw);
+  if (Number.isNaN(iso.getTime())) return undefined;
+  if (mode === 'end') return new Date(iso.getTime() + 86_400_000 - 1);
+  return iso;
+}
+
 export function parseJalaliNumeric(input: string): Date | null {
   const normalized = normalizeDigits(input.trim());
   if (!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(normalized)) return null;

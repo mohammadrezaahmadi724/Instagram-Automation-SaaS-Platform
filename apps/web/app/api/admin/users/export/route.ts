@@ -1,13 +1,7 @@
-import { parseAcquisitionChannel, parseAdminUserSubscriptionFilter } from '@directora/core';
+import { parseAcquisitionChannel, parseAdminUserSubscriptionFilter, parseFilterDateParam } from '@directora/core';
 import { guardAdmin } from '../../../../../src/admin/http';
 import { exportAdminUsersCsv } from '../../../../../src/admin/service';
 import { jsonError } from '../../../../../src/auth/http';
-
-function parseOptionalDate(raw: string | null) {
-  if (!raw) return undefined;
-  const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-}
 
 export async function GET(request: Request) {
   const guard = await guardAdmin(request);
@@ -17,8 +11,8 @@ export async function GET(request: Request) {
   const subscriptionFilter = parseAdminUserSubscriptionFilter(params.get('sub'));
   const planId = params.get('planId')?.trim() || undefined;
   const acquisitionChannel = parseAcquisitionChannel(params.get('channel') ?? undefined);
-  const endsAtFrom = parseOptionalDate(params.get('endsFrom'));
-  const endsAtTo = parseOptionalDate(params.get('endsTo'));
+  const endsAtFrom = parseFilterDateParam(params.get('endsFrom'), 'start');
+  const endsAtTo = parseFilterDateParam(params.get('endsTo'), 'end');
   const igMinRaw = params.get('igMin');
   const igMaxRaw = params.get('igMax');
   const igMin = igMinRaw && /^\d+$/.test(igMinRaw) ? Number(igMinRaw) : undefined;

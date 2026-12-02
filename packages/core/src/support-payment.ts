@@ -1,3 +1,5 @@
+import { parseJalaliNumeric } from './format/date.js';
+
 export type SupportPaymentSettings = {
   enabled?: boolean;
   cardNumber?: string;
@@ -68,7 +70,8 @@ export function normalizeSupportPaidAt(
   if (typeof input !== 'string' || !input.trim()) {
     return { ok: false, error: 'تاریخ پرداخت لازم است' };
   }
-  const paidAt = new Date(input);
+  const jalali = parseJalaliNumeric(input.trim());
+  const paidAt = jalali ?? new Date(input);
   if (Number.isNaN(paidAt.getTime())) return { ok: false, error: 'تاریخ پرداخت معتبر نیست' };
   const now = new Date();
   if (paidAt.getTime() > now.getTime() + 86_400_000) {

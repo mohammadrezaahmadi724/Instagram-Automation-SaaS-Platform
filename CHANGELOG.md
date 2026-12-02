@@ -14,6 +14,7 @@
 - فاز 08b: CMS `site.header` (منو + CTA)، پیش‌نویس/انتشار و پیش‌نمایش `site.home`؛ پنل `/admin/site/header`.
 - فاز 08c: صفحهٔ `/support-us` (کارت‌به‌کارت)، `PaymentReceipt.kind=SUPPORT`، تنظیم `payment.support`، ادغام در `/admin/receipts`.
 - فاز 08d: CRM ادمین (`acquisitionChannel`, `SupportContactLog`)، فیلتر/صفحه‌بندی کاربران، جزئیات کاربر، تعدیل روز اشتراک با audit، CSV با فیلترها، فیش یکجا با `kind`/تاریخ؛ مسیر production رسید حمایت؛ backfill لینک حمایت در هدر CMS.
+- اصلاح 08b–08d: لینک «حمایت از سازنده» در DB/رندر، تومان/شمسی/فارسی‌سازی UI، CSV تماس پشتیبانی، صفحهٔ کاربران فشرده، EmptyStateهای CRM.
 
 ### Changed
 

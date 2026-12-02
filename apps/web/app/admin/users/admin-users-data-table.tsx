@@ -1,6 +1,11 @@
 'use client';
 
-import { toPersianDigits } from '@directora/core';
+import {
+  acquisitionChannelLabelFa,
+  formatJalali,
+  subscriptionStatusLabelFa,
+  toPersianDigits,
+} from '@directora/core';
 import {
   Badge,
   Button,
@@ -9,6 +14,7 @@ import {
   DialogContent,
   EmptyState,
   Input,
+  Label,
   Pagination,
   Select,
   SelectItem,
@@ -19,6 +25,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchCsrfToken } from '../../../src/auth/client-auth';
+import { JalaliDateInput, jalaliToIsoParam } from '../../../src/components/jalali-date-input';
 
 type SubscriptionFilter = 'ALL' | 'ACTIVE' | 'TRIAL' | 'EXPIRED' | 'NONE';
 
@@ -34,7 +41,7 @@ type UserRow = {
   workspaces: {
     id: string;
     name: string;
-    subscription: { status: string; planName: string; endsAt?: string } | null;
+    subscription: { status: string; planName: string; endsAt: string } | null;
   }[];
 };
 
@@ -74,8 +81,8 @@ export function AdminUsersDataTable() {
       sub: subFilter,
     });
     if (channel) params.set('channel', channel);
-    if (endsFrom) params.set('endsFrom', endsFrom);
-    if (endsTo) params.set('endsTo', endsTo);
+    if (endsFrom) params.set('endsFrom', jalaliToIsoParam(endsFrom) || endsFrom);
+    if (endsTo) params.set('endsTo', jalaliToIsoParam(endsTo) || endsTo);
     if (igMin) params.set('igMin', igMin);
     if (planId) params.set('planId', planId);
     const response = await fetch(`/api/admin/users?${params.toString()}`);
@@ -182,7 +189,21 @@ export function AdminUsersDataTable() {
         cell: ({ row }) => {
           const sub = row.original.workspaces[0]?.subscription;
           if (!sub) return <span className="text-muted">—</span>;
-          return <Badge variant="neutral">{sub.planName}</Badge>;
+          return (
+            <div className="flex flex-col gap-0.5">
+              <Badge variant="neutral">{sub.planName}</Badge>
+              <span className="text-xs text-muted">{subscriptionStatusLabelFa(sub.status)}</span>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'endsAt',
+        header: 'پایان اشتراک',
+        cell: ({ row }) => {
+          const endsAt = row.original.workspaces[0]?.subscription?.endsAt;
+          if (!endsAt) return <span className="text-muted">—</span>;
+          return <span className="tabular-nums">{formatJalali(new Date(endsAt), 'numeric')}</span>;
         },
       },
       {
@@ -282,25 +303,33 @@ export function AdminUsersDataTable() {
     [load, router],
   );
 
+  const acquisitionOptions = (
+    ['INSTAGRAM', 'TELEGRAM', 'OFFICE_PHONE', 'WEBSITE', 'OTHER'] as const
+  ).map((value) => ({ value, label: acquisitionChannelLabelFa(value) }));
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
+      <h1 className="text-xl font-bold">کاربران و فضاها</h1>
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           setPage(1);
           setSearch(query.trim());
         }}
       >
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label="جستجوی کاربر"
-          placeholder="نام، موبایل یا ایمیل"
-          className="min-w-[12rem] flex-1"
-        />
+        <div className="flex min-w-[12rem] flex-1 flex-col gap-1">
+          <Label htmlFor="admin-users-search">جستجو</Label>
+          <Input
+            id="admin-users-search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="جستجوی کاربر"
+            placeholder="نام، موبایل یا ایمیل"
+          />
+        </div>
         <Select
-          label="فیلتر اشتراک"
+          label="وضعیت اشتراک"
           value={subFilter}
           onValueChange={(value) => {
             setSubFilter(value as SubscriptionFilter);
@@ -330,22 +359,35 @@ export function AdminUsersDataTable() {
         </Select>
         <Select label="کانال جذب" value={channel || 'ALL'} onValueChange={(v) => setChannel(v === 'ALL' ? '' : v)}>
           <SelectItem value="ALL">همه</SelectItem>
-          <SelectItem value="INSTAGRAM">اینستاگرام</SelectItem>
-          <SelectItem value="TELEGRAM">تلگرام</SelectItem>
-          <SelectItem value="OFFICE_PHONE">تلفن دفتر</SelectItem>
-          <SelectItem value="WEBSITE">سایت</SelectItem>
-          <SelectItem value="OTHER">سایر</SelectItem>
+          {acquisitionOptions.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
         </Select>
-        <Input type="date" value={endsFrom} onChange={(e) => setEndsFrom(e.target.value)} aria-label="پایان از" />
-        <Input type="date" value={endsTo} onChange={(e) => setEndsTo(e.target.value)} aria-label="پایان تا" />
-        <Input
-          value={igMin}
-          onChange={(e) => setIgMin(e.target.value.replace(/\D/g, ''))}
-          aria-label="حداقل تعداد پیج"
-          placeholder="حداقل پیج"
-          dir="ltr"
-          className="w-28"
+        <JalaliDateInput
+          label="تاریخ پایان از"
+          value={endsFrom}
+          onChange={setEndsFrom}
+          className="w-36"
         />
+        <JalaliDateInput
+          label="تاریخ پایان تا"
+          value={endsTo}
+          onChange={setEndsTo}
+          className="w-36"
+        />
+        <div className="flex w-28 flex-col gap-1">
+          <Label htmlFor="admin-users-ig-min">حداقل پیج</Label>
+          <Input
+            id="admin-users-ig-min"
+            value={igMin}
+            onChange={(e) => setIgMin(e.target.value.replace(/\D/g, ''))}
+            aria-label="حداقل تعداد پیج"
+            placeholder="۰"
+            dir="ltr"
+          />
+        </div>
         <Button type="submit" variant="outline">
           جستجو
         </Button>

@@ -1,12 +1,12 @@
 import type { PrismaClient } from './client.ts';
 
-const SUPPORT_NAV = {
-  label: 'حمایت',
+export const SITE_HEADER_SUPPORT_NAV = {
+  label: 'حمایت از سازنده',
   href: '/support-us',
   enabled: true,
   showOnMobile: true,
   sortOrder: 99,
-};
+} as const;
 
 function asEnvelope(value: unknown): { published?: unknown; draft?: unknown } | null {
   if (!value || typeof value !== 'object') return null;
@@ -15,27 +15,59 @@ function asEnvelope(value: unknown): { published?: unknown; draft?: unknown } | 
   return { published: value, draft: value };
 }
 
-function appendSupportNav(content: unknown): unknown {
-  if (!content || typeof content !== 'object') return content;
-  const doc = content as { navItems?: unknown[] };
-  const navItems = Array.isArray(doc.navItems) ? [...doc.navItems] : [];
-  if (navItems.some((item) => item && typeof item === 'object' && (item as { href?: string }).href === '/support-us')) {
-    return content;
-  }
-  return { ...doc, navItems: [...navItems, SUPPORT_NAV] };
+function isValidSupportNav(item: unknown) {
+  if (!item || typeof item !== 'object') return false;
+  const row = item as { href?: string; label?: string; enabled?: boolean };
+  return row.href === '/support-us' && Boolean(row.label?.trim()) && row.enabled !== false;
 }
 
-/** Idempotent: add /support-us to published (and draft) site.header CMS. */
-export async function backfillSiteHeaderSupportLink(prisma: PrismaClient) {
+function patchNavItems(navItems: unknown[]): { next: unknown[]; changed: boolean } {
+  const list = Array.isArray(navItems) ? [...navItems] : [];
+  const index = list.findIndex(
+    (item) => item && typeof item === 'object' && (item as { href?: string }).href === '/support-us',
+  );
+  if (index === -1) {
+    return { next: [...list, { ...SITE_HEADER_SUPPORT_NAV }], changed: true };
+  }
+  const current = list[index];
+  if (isValidSupportNav(current)) {
+    const label = (current as { label?: string }).label?.trim();
+    if (label === SITE_HEADER_SUPPORT_NAV.label) return { next: list, changed: false };
+  }
+  const sortOrder =
+    current && typeof current === 'object' && typeof (current as { sortOrder?: number }).sortOrder === 'number'
+      ? (current as { sortOrder: number }).sortOrder
+      : SITE_HEADER_SUPPORT_NAV.sortOrder;
+  const next = [...list];
+  next[index] = { ...SITE_HEADER_SUPPORT_NAV, sortOrder };
+  return { next, changed: true };
+}
+
+function patchHeaderDoc(content: unknown): { next: unknown; changed: boolean } {
+  if (!content || typeof content !== 'object') return { next: content, changed: false };
+  const doc = content as { navItems?: unknown[] };
+  const patched = patchNavItems(doc.navItems ?? []);
+  if (!patched.changed) return { next: content, changed: false };
+  return { next: { ...doc, navItems: patched.next }, changed: true };
+}
+
+/** Idempotent: ensure /support-us nav in published and draft site.header CMS. */
+export async function backfillSiteHeaderSupportLink(prisma: PrismaClient): Promise<boolean> {
   const row = await prisma.systemSetting.findUnique({ where: { key: 'site.header' } });
-  if (!row?.valueJson) return;
+  if (!row?.valueJson) return false;
   const envelope = asEnvelope(row.valueJson);
-  if (!envelope) return;
-  const published = appendSupportNav(envelope.published);
-  const draft = appendSupportNav(envelope.draft ?? envelope.published);
-  const next = { published, draft };
+  if (!envelope) return false;
+  const publishedPatch = patchHeaderDoc(envelope.published);
+  const draftSource = envelope.draft ?? envelope.published;
+  const draftPatch = patchHeaderDoc(draftSource);
+  if (!publishedPatch.changed && !draftPatch.changed) return false;
+  const next = {
+    published: publishedPatch.changed ? publishedPatch.next : envelope.published,
+    draft: draftPatch.changed ? draftPatch.next : envelope.draft,
+  };
   await prisma.systemSetting.update({
     where: { key: 'site.header' },
     data: { valueJson: next as object },
   });
+  return true;
 }

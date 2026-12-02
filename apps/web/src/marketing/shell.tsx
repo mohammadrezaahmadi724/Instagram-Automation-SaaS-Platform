@@ -186,8 +186,8 @@ export function MarketingShell({
   siteHeader?: SiteHeaderContent | null;
   previewBanner?: boolean;
 }) {
-  const onHome = homeCms !== undefined;
-  const header = onHome ? resolveMarketingHeader(siteHeader, loggedIn) : null;
+  const showSiteChrome = homeCms !== undefined || siteHeader !== undefined;
+  const header = showSiteChrome ? resolveMarketingHeader(siteHeader, loggedIn) : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -202,13 +202,13 @@ export function MarketingShell({
           حالت پیش‌نمایش — پیش‌نویس CMS (فقط برای مدیر)
         </div>
       ) : null}
-      {onHome ? <HomePromoBar cms={homeCms ?? null} /> : null}
+      {homeCms !== undefined ? <HomePromoBar cms={homeCms ?? null} /> : null}
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 md:py-4">
           <Link href="/" aria-label="دایرکتورا" className="shrink-0">
             <BrandMark />
           </Link>
-          {onHome && header ? (
+          {showSiteChrome && header ? (
             <HomeMobileMenu
               links={header.mobileLinks}
               loginHref={header.loginMobile?.href ?? (loggedIn ? '/app' : '/login')}
@@ -216,13 +216,13 @@ export function MarketingShell({
             />
           ) : null}
           <nav className="hidden items-center gap-3 text-sm md:flex">
-            {onHome && header ? (
+            {showSiteChrome && header ? (
               header.navLinks.map((link) => (
                 <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center">
                   {link.label}
                 </Link>
               ))
-            ) : !onHome ? (
+            ) : !showSiteChrome ? (
               <>
                 <Link href="/#features" className="inline-flex min-h-11 items-center">
                   امکانات
@@ -235,13 +235,13 @@ export function MarketingShell({
                 </Link>
               </>
             ) : null}
-            {!onHome ? (
+            {!showSiteChrome ? (
               <Link href={loggedIn ? '/app/help' : '/login'} className="inline-flex min-h-11 items-center">
                 راهنما
               </Link>
             ) : null}
             <ThemeToggle />
-            {onHome && header
+            {showSiteChrome && header
               ? header.extraDesktop.map((cta) => (
                   <Link
                     key={`${cta.href}-${cta.label}`}
@@ -256,14 +256,14 @@ export function MarketingShell({
                   </Link>
                 ))
               : null}
-            {onHome && header?.loginDesktop ? (
+            {showSiteChrome && header?.loginDesktop ? (
               <Link
                 href={header.loginDesktop.href}
                 className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
               >
                 {header.loginDesktop.label}
               </Link>
-            ) : !onHome ? (
+            ) : !showSiteChrome ? (
               <Link
                 href={loggedIn ? '/app' : '/login'}
                 className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-primary-foreground"
@@ -275,7 +275,7 @@ export function MarketingShell({
         </div>
       </header>
       <main id="content">{children}</main>
-      {onHome ? (
+      {homeCms !== undefined ? (
         <RichFooter cms={homeCms ?? null} useDefaults />
       ) : (
         <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-subtle">

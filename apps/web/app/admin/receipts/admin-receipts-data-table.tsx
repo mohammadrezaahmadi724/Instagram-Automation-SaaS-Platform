@@ -1,6 +1,6 @@
 'use client';
 
-import { formatRialAsToman } from '@directora/core';
+import { formatRialAsToman, paymentReceiptKindLabelFa, paymentReceiptStatusLabelFa } from '@directora/core';
 import {
   Badge,
   Button,
@@ -19,6 +19,7 @@ import {
   type DataColumn,
 } from '@directora/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { JalaliDateInput, jalaliToIsoParam } from '../../../src/components/jalali-date-input';
 
 type Receipt = {
   id: string;
@@ -62,8 +63,8 @@ export function AdminReceiptsDataTable() {
     });
     if (statusFilter !== 'ALL') params.set('status', statusFilter);
     if (kindFilter !== 'ALL') params.set('kind', kindFilter);
-    if (fromDate) params.set('from', fromDate);
-    if (toDate) params.set('to', toDate);
+    if (fromDate) params.set('from', jalaliToIsoParam(fromDate) || fromDate);
+    if (toDate) params.set('to', jalaliToIsoParam(toDate) || toDate);
     const response = await fetch(`/api/admin/receipts?${params.toString()}`);
     const body = (await response.json().catch(() => null)) as {
       receipts?: Receipt[];
@@ -134,7 +135,7 @@ export function AdminReceiptsDataTable() {
       {
         id: 'kind',
         header: 'نوع',
-        cell: ({ row }) => (row.original.kind === 'SUPPORT' ? 'حمایت' : 'اشتراک'),
+        cell: ({ row }) => paymentReceiptKindLabelFa(row.original.kind),
       },
       { accessorKey: 'workspaceName', header: 'فضا' },
       {
@@ -175,11 +176,7 @@ export function AdminReceiptsDataTable() {
                   : 'warning'
             }
           >
-            {row.original.status === 'PENDING'
-              ? 'در انتظار'
-              : row.original.status === 'APPROVED'
-                ? 'تأیید'
-                : 'رد'}
+            {paymentReceiptStatusLabelFa(row.original.status)}
           </Badge>
         ),
       },
@@ -273,8 +270,24 @@ export function AdminReceiptsDataTable() {
           <SelectItem value="SUBSCRIPTION">اشتراک</SelectItem>
           <SelectItem value="SUPPORT">حمایت</SelectItem>
         </Select>
-        <Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} aria-label="از تاریخ" />
-        <Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(1); }} aria-label="تا تاریخ" />
+        <JalaliDateInput
+          label="از تاریخ"
+          value={fromDate}
+          onChange={(value) => {
+            setFromDate(value);
+            setPage(1);
+          }}
+          className="w-36"
+        />
+        <JalaliDateInput
+          label="تا تاریخ"
+          value={toDate}
+          onChange={(value) => {
+            setToDate(value);
+            setPage(1);
+          }}
+          className="w-36"
+        />
       </div>
       {status === 'empty' && rows.length === 0 && search === '' && statusFilter === 'PENDING' ? (
         <EmptyState

@@ -1,12 +1,7 @@
+import { parseFilterDateParam } from '@directora/core';
 import { guardAdmin } from '../../../../src/admin/http';
 import { listReceipts } from '../../../../src/admin/service';
 import { jsonError } from '../../../../src/auth/http';
-
-function parseOptionalDate(raw: string | null) {
-  if (!raw) return null;
-  const date = new Date(raw);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
 
 export async function GET(request: Request) {
   const guard = await guardAdmin(request);
@@ -19,8 +14,8 @@ export async function GET(request: Request) {
     status: url.searchParams.get('status'),
     page,
     kind,
-    from: parseOptionalDate(url.searchParams.get('from')),
-    to: parseOptionalDate(url.searchParams.get('to')),
+    from: parseFilterDateParam(url.searchParams.get('from'), 'start') ?? null,
+    to: parseFilterDateParam(url.searchParams.get('to'), 'end') ?? null,
   });
   if (!data) return jsonError('داده در دسترس نیست', 500);
   return Response.json(data);

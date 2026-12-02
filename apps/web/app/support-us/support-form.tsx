@@ -1,9 +1,11 @@
 'use client';
 
-import { formatRialAsToman } from '@directora/core';
+import { formatRialAsToman, formatToman } from '@directora/core';
 import { Button, FieldError, Input, Switch, Textarea, toast } from '@directora/ui';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { JalaliDateInput } from '../../src/components/jalali-date-input';
+import { PersianFileInput } from '../../src/components/persian-file-input';
 
 type Props = {
   cardNumber: string;
@@ -17,10 +19,10 @@ type Props = {
 export function SupportContributionForm(props: Props) {
   const router = useRouter();
   const [amountRial, setAmountRial] = useState(props.suggestedAmountsRial[0] ?? '');
-  const [customAmount, setCustomAmount] = useState('');
+  const [customAmountToman, setCustomAmountToman] = useState('');
   const [referenceCode, setReferenceCode] = useState('');
   const [payerCardLast4, setPayerCardLast4] = useState('');
-  const [paidAt, setPaidAt] = useState('');
+  const [paidAtJalali, setPaidAtJalali] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [note, setNote] = useState('');
@@ -28,11 +30,18 @@ export function SupportContributionForm(props: Props) {
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 
-  const usingCustom = props.customAmountEnabled && customAmount.trim().length > 0;
-  const effectiveAmount = useMemo(
-    () => (usingCustom ? customAmount.trim() : amountRial),
-    [amountRial, customAmount, usingCustom],
-  );
+  const usingCustom = props.customAmountEnabled && customAmountToman.trim().length > 0;
+  const effectiveAmountRial = useMemo(() => {
+    if (usingCustom) {
+      const toman = customAmountToman.replace(/\D/g, '');
+      if (!toman) return '';
+      return (BigInt(toman) * 10n).toString();
+    }
+    return amountRial;
+  }, [amountRial, customAmountToman, usingCustom]);
+
+  const minToman = props.minAmountRial ? Number(BigInt(props.minAmountRial) / 10n) : 0;
+  const maxToman = props.maxAmountRial ? Number(BigInt(props.maxAmountRial) / 10n) : 0;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -41,12 +50,16 @@ export function SupportContributionForm(props: Props) {
       setError('تصویر رسید را انتخاب کنید');
       return;
     }
+    if (!paidAtJalali.trim()) {
+      setError('تاریخ پرداخت را وارد کنید');
+      return;
+    }
     setPending(true);
     const body = new FormData();
-    body.set('amountRial', effectiveAmount);
+    body.set('amountRial', effectiveAmountRial);
     body.set('referenceCode', referenceCode);
     body.set('payerCardLast4', payerCardLast4);
-    body.set('paidAt', paidAt);
+    body.set('paidAt', paidAtJalali.trim());
     body.set('displayName', displayName);
     body.set('anonymous', anonymous ? 'true' : 'false');
     if (note.trim()) body.set('note', note.trim());
@@ -74,7 +87,7 @@ export function SupportContributionForm(props: Props) {
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">مبلغ</legend>
+        <legend className="text-sm font-medium">مبلغ (تومان)</legend>
         <div className="flex flex-wrap gap-2">
           {props.suggestedAmountsRial.map((value) => (
             <Button
@@ -84,7 +97,7 @@ export function SupportContributionForm(props: Props) {
               variant={!usingCustom && amountRial === value ? 'primary' : 'outline'}
               onClick={() => {
                 setAmountRial(value);
-                setCustomAmount('');
+                setCustomAmountToman('');
               }}
             >
               {formatRialAsToman(BigInt(value))}
@@ -93,14 +106,18 @@ export function SupportContributionForm(props: Props) {
         </div>
         {props.customAmountEnabled ? (
           <label className="flex flex-col gap-1 text-sm">
-            مبلغ دلخواه (ریال)
+            مبلغ دلخواه (تومان)
             <Input
-              value={customAmount}
-              onChange={(event) => setCustomAmount(event.target.value.replace(/\D/g, ''))}
+              value={customAmountToman}
+              onChange={(event) => setCustomAmountToman(event.target.value.replace(/\D/g, ''))}
               inputMode="numeric"
               dir="ltr"
-              aria-label="مبلغ دلخواه به ریال"
-              placeholder={`بین ${props.minAmountRial} و ${props.maxAmountRial}`}
+              aria-label="مبلغ دلخواه به تومان"
+              placeholder={
+                minToman && maxToman
+                  ? `بین ${formatToman(minToman)} و ${formatToman(maxToman)}`
+                  : 'مبلغ به تومان'
+              }
             />
           </label>
         ) : null}
@@ -127,26 +144,14 @@ export function SupportContributionForm(props: Props) {
           required
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        تاریخ پرداخت
-        <Input
-          type="date"
-          value={paidAt}
-          onChange={(event) => setPaidAt(event.target.value)}
-          aria-label="تاریخ پرداخت"
-          required
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        تصویر رسید (حداکثر ۵ مگابایت، JPG/PNG/WebP)
-        <Input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="تصویر رسید"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-          required
-        />
-      </label>
+      <JalaliDateInput label="تاریخ پرداخت" value={paidAtJalali} onChange={setPaidAtJalali} />
+      <PersianFileInput
+        label="تصویر رسید (حداکثر ۵ مگابایت، JPG/PNG/WebP)"
+        accept="image/jpeg,image/png,image/webp"
+        required
+        onFile={setFile}
+        fileName={file?.name ?? null}
+      />
       <label className="flex flex-col gap-1 text-sm">
         نام نمایشی (اختیاری)
         <Input

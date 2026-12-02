@@ -4,15 +4,27 @@ import {
   type SiteCmsEnvelope,
   type SiteHeaderContent,
 } from '@directora/core';
-import { getPrisma } from '@directora/db';
+import { backfillSiteHeaderSupportLink, getPrisma } from '@directora/db';
 import { mergeSiteHeader } from './header-defaults';
 import { parseSiteHeaderContent, siteHeaderContentSchema, siteHeaderEnvelopeSchema } from './header-cms-schema';
 
 export const SITE_HEADER_SETTING_KEY = 'site.header';
 
+let headerSupportBackfillAttempted = false;
+
 function client(url: string | undefined) {
   if (!url) return null;
   return getPrisma(url);
+}
+
+async function maybeBackfillHeaderSupport(db: NonNullable<ReturnType<typeof client>>) {
+  if (headerSupportBackfillAttempted) return;
+  headerSupportBackfillAttempted = true;
+  try {
+    await backfillSiteHeaderSupportLink(db);
+  } catch {
+    /* ignore — mergeSiteHeader still repairs render */
+  }
 }
 
 export async function readSiteHeaderEnvelope(
@@ -20,6 +32,7 @@ export async function readSiteHeaderEnvelope(
 ): Promise<SiteCmsEnvelope<SiteHeaderContent>> {
   const db = client(databaseUrl);
   if (!db) return { published: null, draft: null };
+  await maybeBackfillHeaderSupport(db);
   try {
     const row = await db.systemSetting.findUnique({ where: { key: SITE_HEADER_SETTING_KEY } });
     if (!row?.valueJson) return { published: null, draft: null };

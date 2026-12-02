@@ -72,12 +72,16 @@ export async function saveSupportReceiptImage(
   return { ok: true, value: { storageKey, absolutePath, mime } };
 }
 
+function isPathInsideRoot(root: string, absolutePath: string): boolean {
+  const normalizedRoot = path.resolve(/* turbopackIgnore: true */ root);
+  const normalizedFile = path.resolve(/* turbopackIgnore: true */ absolutePath);
+  return normalizedFile.startsWith(`${normalizedRoot}${path.sep}`);
+}
+
 export function resolveSupportReceiptImagePath(storageKey: string): string | null {
   if (!/^[a-f0-9-]+\.(jpg|png|webp)$/i.test(storageKey)) return null;
   const root = supportReceiptUploadRoot();
   const absolutePath = path.join(/* turbopackIgnore: true */ root, storageKey);
-  const normalizedRoot = path.resolve(root);
-  const normalizedFile = path.resolve(absolutePath);
-  if (!normalizedFile.startsWith(`${normalizedRoot}${path.sep}`)) return null;
-  return normalizedFile;
+  if (!isPathInsideRoot(root, absolutePath)) return null;
+  return absolutePath;
 }
