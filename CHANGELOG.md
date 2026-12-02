@@ -10,6 +10,7 @@
 
 ### Added
 
+- فاز 07b (تکمیل): پالت `#056FDF`/`#09C7FF`/`#021739`، KPI/sparkline، `AdminUsersDataTable` و `AdminReceiptsDataTable`، منوی کاربر (۳ آیتم + تم)، اسکرین‌شات `07-before`/`07-after`، جدول `docs/15-ui-overhaul-07.md`، cache `.next/cache` در CI e2e، `mockInstagramToolsEnabled()` برای staging e2e با `next start`.
 - فاز 07b (شروع): گروه جمع‌شونده در سایدبار، flyout ریل آیکون، Command Palette (⌘K)، لوگو در shell، `e2e/07-before-screenshots.spec.ts`، `docs/15-ui-overhaul-07.md`.
 - فاز 07b: elevation/radius کارت، StatCard با آیکون گرادیان، `PageHeader` داشبوردها، منوی کاربر ۴ آیتمی، e2e `shell-command-palette.spec.ts`.
 - فاز 07b: `ShellQuickCreate` در هدر پنل کاربر، `?trigger=` برای `/app/automations/new`، تریگر `LIVE_COMMENT` در فرم، بهبود `e2e/login.ts`.

@@ -12,10 +12,15 @@ pnpm test:qa-ui          # اسکن دکمه/لینک جعلی در سورس
 pnpm --filter @directora/web test:e2e -- e2e/qa-crawl.spec.ts
 pnpm --filter @directora/web test:e2e -- e2e/shell-command-palette.spec.ts
 PLAYWRIGHT_VISUAL_REVIEW=1 pnpm --filter @directora/web test:e2e -- e2e/visual.spec.ts
-CAPTURE_07_BEFORE=1 pnpm --filter @directora/web test:e2e -- e2e/07-before-screenshots.spec.ts
+CAPTURE_07_BEFORE=1 pnpm --filter @directora/web test:e2e -- e2e/07-capture-parity.spec.ts
+CAPTURE_07_AFTER=1 pnpm --filter @directora/web test:e2e -- e2e/07-capture-parity.spec.ts
 ```
 
 پیش‌نیاز e2e: `DATABASE_URL`، `REDIS_URL` در `.env`، Docker سرویس‌ها بالا.
+
+CI: هر اجرای e2e `next build` دارد؛ کش `apps/web/.next/cache` با کلید `pnpm-lock.yaml` + سورس `apps/web` (و `packages/ui`/`core`).
+
+Staging e2e: `APP_ENV=staging` + `OTP_TEST_HELPER=1` ابزار mock اینستاگرام را با `next start` نگه می‌دارد (`mockInstagramToolsEnabled`). جزئیات OAuth در `docs/15-ui-overhaul-07.md`.
 
 ## خروجی
 

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { loginWithOtp } from './login';
+import { loginViaUi } from './login';
 
 async function expectNoSeriousAxe(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
@@ -24,8 +24,8 @@ test('login, settings, and logout', async ({ page }) => {
   await page.screenshot({ path: 'test-results/screenshots/login-1440-dark.png', fullPage: true });
   await page.getByRole('button', { name: 'روشن' }).click();
 
-  await loginWithOtp(page);
-  await expect(page.getByRole('heading', { name: 'فضای کاری من' })).toBeVisible();
+  await loginViaUi(page);
+  await expect(page.getByTestId('app-topbar')).toBeVisible();
   await expectNoSeriousAxe(page);
   await page.screenshot({
     path: 'test-results/screenshots/app-dashboard-1440-light.png',

@@ -65,7 +65,7 @@ const nav: ShellNavItem[] = [
     icon: <Icon name="meta" size={20} />,
   },
   {
-    href: '/admin/settings/meta',
+    href: '/admin/integrations/meta',
     label: 'راهنمای Meta',
     group: 'یکپارچه‌سازی‌ها',
     icon: <Icon name="help" size={20} />,

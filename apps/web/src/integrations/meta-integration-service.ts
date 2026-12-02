@@ -135,18 +135,18 @@ export async function readMetaIntegrationAdminDto(
       appSecret: {
         configured: Boolean(config.appSecret),
         source: config.sources.appSecret,
-        ...(maskLast4(config.sources.appSecret, secretRow?.last4 ?? null)
-          ? { last4: maskLast4(config.sources.appSecret, secretRow?.last4 ?? null)! }
-          : {}),
+        ...((): Record<string, string> => {
+          const last4 = maskLast4(config.sources.appSecret, secretRow?.last4 ?? null);
+          return last4 ? { last4 } : {};
+        })(),
       },
       webhookVerifyToken: {
         configured: Boolean(config.webhookVerifyToken),
         source: config.sources.webhookVerifyToken,
-        ...(maskLast4(config.sources.webhookVerifyToken, webhookRow?.last4 ?? null)
-          ? {
-              last4: maskLast4(config.sources.webhookVerifyToken, webhookRow?.last4 ?? null)!,
-            }
-          : {}),
+        ...((): Record<string, string> => {
+          const last4 = maskLast4(config.sources.webhookVerifyToken, webhookRow?.last4 ?? null);
+          return last4 ? { last4 } : {};
+        })(),
       },
       oauthRedirectUri: {
         configured: true,
@@ -349,7 +349,7 @@ export async function testMetaGraphConnection(
       redirect: 'manual',
       signal: AbortSignal.timeout(8_000),
     });
-    const text = await response.text();
+    await response.text();
     const ok = response.ok;
     await writeAudit({
       actorUserId,

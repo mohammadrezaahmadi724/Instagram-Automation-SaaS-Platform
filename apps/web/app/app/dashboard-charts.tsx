@@ -1,6 +1,7 @@
 'use client';
 
 import { toPersianDigits } from '@directora/core';
+import { EmptyState } from '@directora/ui';
 import {
   Bar,
   BarChart,
@@ -69,9 +70,13 @@ export function DashboardCharts({
             </table>
           </>
         ) : (
-          <p className="mt-3 text-sm text-subtle">
-            هنوز داده‌ای نیست؛ بعد از اولین دستور فعال اینجا پر می‌شود.
-          </p>
+          <div className="mt-4">
+            <EmptyState
+              kind="logs"
+              title="هنوز پاسخ موفقی ثبت نشده"
+              description="با فعال‌کردن دستور و دریافت رویداد، روند ۳۰ روز اینجا نمایش داده می‌شود."
+            />
+          </div>
         )}
       </section>
 

@@ -131,11 +131,12 @@ export function CommandPaletteTrigger({
       type="button"
       onClick={onClick}
       className="hidden min-h-10 items-center gap-2 rounded-md border border-border bg-surface-sunken px-3 text-sm text-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex"
-      aria-label="جستجوی صفحه‌ها (کنترل+کی)"
     >
       <Search className="size-4" aria-hidden="true" />
       <span className="text-muted">جستجو…</span>
-      <kbd className="rounded border border-border px-1.5 py-0.5 text-xs">⌘K</kbd>
+      <kbd className="rounded border border-border px-1.5 py-0.5 text-xs" aria-hidden="true">
+        ⌘K
+      </kbd>
     </button>
   );
 }

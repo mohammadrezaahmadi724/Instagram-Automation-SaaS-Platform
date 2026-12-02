@@ -11,7 +11,7 @@ export default async function AdminMetaGuidePage() {
       <h1 className="text-3xl font-bold">راهنمای اتصال Meta</h1>
       <p className="text-sm text-subtle">
         وارد کردن App ID و Secret از{' '}
-        <a href="/admin/integrations/meta" className="text-link">
+        <a href="/admin/integrations/meta" className="text-link underline underline-offset-2">
           تنظیمات یکپارچه‌سازی Meta
         </a>{' '}
         انجام می‌شود.

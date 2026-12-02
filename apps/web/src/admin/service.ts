@@ -368,35 +368,39 @@ export async function savePlan(actorUserId: string, id: string | null, body: unk
   return { ok: true as const, data: { id: plan.id } };
 }
 
-export async function listUsers(query: string) {
-  const client = db();
-  if (!client) return null;
-  const users = await client.user.findMany({
-    ...(query
-      ? {
-          where: {
-            OR: [
-              { displayName: { contains: query, mode: 'insensitive' as const } },
-              { phoneE164: { contains: query } },
-              { email: { contains: query, mode: 'insensitive' as const } },
-            ],
-          },
-        }
-      : {}),
-    orderBy: { createdAt: 'desc' },
-    take: 50,
-    include: {
-      memberships: {
-        include: {
-          workspace: {
-            include: {
-              subscriptions: { orderBy: { endsAt: 'desc' }, take: 1, include: { plan: true } },
-            },
-          },
-        },
-      },
-    },
-  });
+function userSearchWhere(query: string) {
+  if (!query) return {};
+  return {
+    OR: [
+      { displayName: { contains: query, mode: 'insensitive' as const } },
+      { phoneE164: { contains: query } },
+      { email: { contains: query, mode: 'insensitive' as const } },
+    ],
+  };
+}
+
+type UserWithMemberships = {
+  id: string;
+  phoneE164: string | null;
+  email: string | null;
+  displayName: string | null;
+  isActive: boolean;
+  isSuperAdmin: boolean;
+  memberships: {
+    workspace: {
+      id: string;
+      name: string;
+      subscriptions: {
+        status: string;
+        endsAt: Date;
+        plan: { nameFa: string };
+      }[];
+    };
+    role: string;
+  }[];
+};
+
+function mapUserRows(users: UserWithMemberships[]) {
   return users.map((user) => ({
     id: user.id,
     phoneE164: user.phoneE164,
@@ -417,6 +421,63 @@ export async function listUsers(query: string) {
         : null,
     })),
   }));
+}
+
+export async function listUsersPaged(input: {
+  query: string;
+  page: number;
+  pageSize: number;
+  sort: 'createdAt' | 'displayName';
+  direction: 'asc' | 'desc';
+}) {
+  const client = db();
+  if (!client) return null;
+  const page = Math.max(1, input.page);
+  const pageSize = Math.min(50, Math.max(5, input.pageSize));
+  const where = userSearchWhere(input.query);
+  const [total, users] = await Promise.all([
+    client.user.count({ where }),
+    client.user.findMany({
+      where,
+      orderBy: { [input.sort]: input.direction },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: {
+        memberships: {
+          include: {
+            workspace: {
+              include: {
+                subscriptions: { orderBy: { endsAt: 'desc' }, take: 1, include: { plan: true } },
+              },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+  return { total, page, pageSize, users: mapUserRows(users) };
+}
+
+export async function listUsers(query: string) {
+  const client = db();
+  if (!client) return null;
+  const users = await client.user.findMany({
+    where: userSearchWhere(query),
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+    include: {
+      memberships: {
+        include: {
+          workspace: {
+            include: {
+              subscriptions: { orderBy: { endsAt: 'desc' }, take: 1, include: { plan: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  return mapUserRows(users);
 }
 
 export async function setUserActive(actorId: string, userId: string, isActive: boolean) {

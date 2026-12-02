@@ -31,3 +31,12 @@ export function otpConsoleLogIncludesCode() {
   const env = appEnv();
   return env === 'development' || env === 'staging';
 }
+
+/** Mock Instagram connect/webhook tools — staging e2e with `next start`, never real production. */
+export function mockInstagramToolsEnabled() {
+  return (
+    nonProductionRuntime() &&
+    process.env.INSTAGRAM_API_MODE !== 'live' &&
+    process.env.OTP_TEST_HELPER === '1'
+  );
+}

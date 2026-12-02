@@ -15,6 +15,7 @@ import {
   verifyMetaSignature,
   type AutomationInput,
 } from '@directora/instagram';
+import { mockInstagramToolsEnabled } from '../auth/runtime-env';
 import { getRedis } from '../auth/redis';
 import { requireRole, type AuthResult } from '../auth/service';
 import { getMetaConfig } from '../integrations/meta-config';
@@ -347,7 +348,7 @@ export async function dataDeletionStatus(code: string) {
 }
 
 export async function connectMockAccount(token: string) {
-  if (process.env.NODE_ENV === 'production') return fail(404, 'پیدا نشد');
+  if (!mockInstagramToolsEnabled()) return fail(404, 'پیدا نشد');
   const profile = await requireRole(token, 'ADMIN');
   if (!profile.ok) return profile;
   const workspaceId = profile.data.workspace?.id;
@@ -395,7 +396,7 @@ export async function simulateWebhook(
   token: string,
   body: { kind: 'comment' | 'dm'; text: string },
 ) {
-  if (process.env.NODE_ENV === 'production') return fail(404, 'پیدا نشد');
+  if (!mockInstagramToolsEnabled()) return fail(404, 'پیدا نشد');
   const profile = await requireRole(token, 'AGENT');
   if (!profile.ok) return profile;
   const workspaceId = profile.data.workspace?.id;

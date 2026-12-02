@@ -77,14 +77,25 @@ test('landing, receipt, help and admin approval', async ({ page }) => {
   });
 
   await page.goto('/admin/receipts');
-  await expect(page.getByText('E2E12345')).toBeVisible();
+  await expect(page.getByTestId('data-table')).toBeVisible();
+  await expect(
+    page.locator('[data-testid="data-table"] table').getByText('E2E12345').first(),
+  ).toBeVisible();
   await axe(page);
   await shot(page, 'admin-receipts-1440-light.png');
   await page.getByRole('button', { name: 'تیره' }).click();
   await axe(page);
   await page.getByRole('button', { name: 'روشن' }).click();
-  await page.getByRole('button', { name: 'تأیید' }).click();
-  await expect(page.getByText('فیش در انتظاری نیست')).toBeVisible();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'E2E12345' })
+    .first()
+    .getByRole('button', { name: 'تأیید', exact: true })
+    .click();
+  await expect(page.getByText('فیش تأیید شد')).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'E2E12345' }).first().getByText('تأیید'),
+  ).toBeVisible();
 
   await page.goto('/admin/plans');
   await expect(page.getByText('حرفه‌ای').first()).toBeVisible();

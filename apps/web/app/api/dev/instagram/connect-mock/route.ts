@@ -1,8 +1,9 @@
 import { jsonError, readCookie, rejectCrossSite } from '../../../../../src/auth/http';
+import { mockInstagramToolsEnabled } from '../../../../../src/auth/runtime-env';
 import { connectMockAccount } from '../../../../../src/instagram/gateway';
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV === 'production') return new Response(null, { status: 404 });
+  if (!mockInstagramToolsEnabled()) return new Response(null, { status: 404 });
   const blocked = rejectCrossSite(request);
   if (blocked) return blocked;
   const token = readCookie(request.headers.get('cookie'), 'directora_session');

@@ -28,7 +28,7 @@ export default async function AdminHomePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <PageHeader title="داشبورد مدیریت" description="آمار کاربران، پرداخت‌ها و وضعیت یکپارچه‌سازی‌ها" />
       <div className="grid gap-4 md:grid-cols-3">
         {cards.map(({ label, value, icon, trend }) => {
@@ -42,6 +42,9 @@ export default async function AdminHomePage() {
               label={label}
               value={toPersianDigits(String(value))}
               icon={<Icon name={icon} size={20} />}
+              iconTone={
+                label === 'فیش در انتظار' ? 'warning' : label === 'کاربران' ? 'brand' : 'info'
+              }
               trend={toTrend(trend)}
               {...(spark ? { sparkline: spark, sparklineSummary: 'ثبت‌نام ۳۰ روز' } : {})}
             />
@@ -82,7 +85,7 @@ export default async function AdminHomePage() {
         </section>
       ) : null}
       <Link
-        href="/admin/settings/meta"
+        href="/admin/integrations/meta"
         className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 shadow-sm"
       >
         <div className="flex items-center justify-between gap-2">

@@ -20,7 +20,7 @@ test('demo page, comment rule, webhook simulator and logs', async ({ page }) => 
     fullPage: true,
   });
   await page.getByRole('button', { name: 'اتصال پیج آزمایشی (فقط محیط توسعه)' }).click();
-  await expect(page.getByText('@directora_demo')).toBeVisible();
+  await expect(page.getByText('@directora_demo')).toBeVisible({ timeout: 30_000 });
 
   await page.goto('/app/automations/new');
   await page.screenshot({

@@ -5,7 +5,7 @@
   --blue-300: #8bb9fe;
   --blue-400: #5596f8;
   --blue-500: #2b76ee;
-  --blue-600: #0b5bd3;
+  --blue-600: #056fdf;
   --blue-700: #0a48ab;
   --blue-800: #0e3d8a;
   --blue-900: #11346f;
@@ -15,7 +15,7 @@
   --cyan-200: #a9e6fd;
   --cyan-300: #6dd5fb;
   --cyan-400: #2bc0f7;
-  --cyan-500: #12b5f5;
+  --cyan-500: #09c7ff;
   --cyan-600: #008ccb;
   --cyan-700: #0170a4;
   --cyan-800: #065d87;
@@ -34,7 +34,7 @@
   --ink-700: #343f57;
   --ink-800: #1f2a44;
   --ink-850: #15213d;
-  --ink-900: #0b1b3f;
+  --ink-900: #021739;
   --ink-950: #06122c;
   --orange-50: #fff5ec;
   --orange-100: #ffe7d1;
@@ -84,7 +84,7 @@
   --chart-2: #12b5f5;
   --chart-3: #ff7a1a;
   --chart-4: #14a660;
-  --chart-5: #7c5ce0;
+  --chart-5: #056fdf;
   --chart-6: #ffb000;
   --gradient-brand: linear-gradient(135deg, var(--blue-600), var(--cyan-500));
   --gradient-accent: linear-gradient(135deg, var(--orange-500), var(--amber-500));

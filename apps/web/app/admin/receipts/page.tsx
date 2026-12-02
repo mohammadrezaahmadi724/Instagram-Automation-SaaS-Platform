@@ -1,12 +1,11 @@
-import { listReceipts } from '../../../src/admin/service';
-import { ReceiptsTable } from './receipts-table';
+import { PageHeader } from '@directora/ui';
+import { AdminReceiptsDataTable } from './admin-receipts-data-table';
 
-export default async function AdminReceiptsPage() {
-  const data = await listReceipts('PENDING', 1);
+export default function AdminReceiptsPage() {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <h1 className="text-3xl font-bold">فیش‌های کارت‌به‌کارت</h1>
-      <ReceiptsTable rows={data?.receipts ?? []} />
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
+      <PageHeader title="سفارش‌ها و فیش‌ها" description="بررسی فیش‌های کارت‌به‌کارت" />
+      <AdminReceiptsDataTable />
     </div>
   );
 }

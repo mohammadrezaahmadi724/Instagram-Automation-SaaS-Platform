@@ -17,6 +17,7 @@ export {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   SoonMenuItem,
 } from './components/dropdown-menu';

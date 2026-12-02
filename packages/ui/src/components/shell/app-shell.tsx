@@ -8,7 +8,7 @@ import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { Sheet, SheetContent, SheetBody } from '../sheet';
 import { ThemeToggle } from '../theme-toggle';
-import { Tooltip, TooltipProvider } from '../tooltip';
+import { TooltipProvider } from '../tooltip';
 import { Breadcrumb, type BreadcrumbItem } from './breadcrumb';
 import {
   CommandPalette,
@@ -179,7 +179,7 @@ export function AppShell({
             <header
               data-testid="app-topbar"
               className={cn(
-                'flex min-h-16 flex-wrap items-center gap-3 border-b px-4 md:h-16 md:flex-nowrap',
+                'flex min-h-16 min-w-0 flex-1 flex-wrap items-center gap-3 overflow-x-clip border-b px-4 md:h-16 md:flex-nowrap',
                 shellVariant === 'admin' ? 'border-[color:var(--ink-200)] bg-surface' : 'border-border bg-surface',
               )}
             >

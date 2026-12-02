@@ -16,10 +16,18 @@ export type StatTrend = {
   delta: string;
 };
 
+const iconTones = {
+  brand: 'from-[#056FDF] to-[#09C7FF]',
+  success: 'from-[#0c8a4f] to-[#2ec177]',
+  warning: 'from-[#e85f05] to-[#ffad6b]',
+  info: 'from-[#0170a4] to-[#09C7FF]',
+} as const;
+
 export function StatCard({
   label,
   value,
   icon,
+  iconTone = 'brand',
   trend = null,
   sparkline,
   sparklineSummary,
@@ -28,6 +36,7 @@ export function StatCard({
   label: string;
   value: ReactNode;
   icon?: ReactNode;
+  iconTone?: keyof typeof iconTones;
   trend?: StatTrend | null;
   sparkline?: number[] | undefined;
   sparklineSummary?: string | undefined;
@@ -42,7 +51,10 @@ export function StatCard({
           <p className="text-sm font-medium text-subtle">{label}</p>
           {icon ? (
             <span
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[color:var(--cyan-500)] text-primary-foreground shadow-sm"
+              className={cn(
+                'flex size-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-primary-foreground shadow-md',
+                iconTones[iconTone],
+              )}
               aria-hidden="true"
             >
               {icon}
@@ -52,7 +64,7 @@ export function StatCard({
         {loading ? (
           <Skeleton className="h-8 w-24" />
         ) : (
-          <p className="text-3xl font-bold tabular-nums text-foreground">{value}</p>
+          <p className="text-4xl font-extrabold tracking-tight tabular-nums text-foreground">{value}</p>
         )}
         {sparkline && sparkline.length > 1 ? (
           <Sparkline values={sparkline} summary={sparklineSummary ?? label} />

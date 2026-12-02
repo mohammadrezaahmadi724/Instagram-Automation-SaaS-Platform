@@ -253,7 +253,7 @@ export function MetaIntegrationsPanel({ initial }: { initial: MetaIntegrationAdm
             <li key={step.id}>{step.title}</li>
           ))}
         </ol>
-        <Link href="/admin/settings/meta" className="mt-3 inline-flex text-sm text-link">
+        <Link href="/admin/integrations/meta" className="mt-3 inline-flex text-sm text-link">
           باز کردن نسخهٔ کامل راهنما با چک‌لیست
         </Link>
       </section>

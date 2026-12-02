@@ -7,6 +7,7 @@ import { cn } from '../lib/cn';
 
 export const DropdownMenu = RadixMenu.Root;
 export const DropdownMenuTrigger = RadixMenu.Trigger;
+export const DropdownMenuSeparator = RadixMenu.Separator;
 
 export function DropdownMenuContent({
   className,

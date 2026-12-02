@@ -170,6 +170,13 @@ jobs:
         run: pnpm --filter @directora/db exec prisma migrate deploy
       - name: seed
         run: pnpm --filter @directora/db db:seed
+      - name: cache next build
+        uses: actions/cache@d5a35aab914f8180566c7d99d61a173c39e8e89 # v5.0.1
+        with:
+          path: apps/web/.next/cache
+          key: next-cache-${{ hashFiles('pnpm-lock.yaml', 'apps/web/**', 'packages/ui/**', 'packages/core/**') }}
+          restore-keys: |
+            next-cache-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: e2e
         run: pnpm test:e2e
       - name: upload playwright artifacts

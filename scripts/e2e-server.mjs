@@ -34,6 +34,8 @@ const nextRuntimeEnv = {
   ...process.env,
   NODE_ENV: 'production',
   APP_ENV: 'staging',
+  SMS_PROVIDER: 'console',
+  OTP_TEST_HELPER: '1',
   INSTAGRAM_API_MODE: process.env.INSTAGRAM_API_MODE || 'mock',
 };
 

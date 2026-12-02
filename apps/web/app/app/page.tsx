@@ -76,7 +76,7 @@ export default async function DashboardPage() {
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 overflow-x-clip">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 overflow-x-clip">
       <PageHeader
         title={profile.workspace.name}
         description="خلاصهٔ اتصال، اجراها و اشتراک فضای کاری"
@@ -125,16 +125,18 @@ export default async function DashboardPage() {
           </div>
         </article>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="دستورهای فعال"
           value={toPersianDigits(String(stats.activeRules))}
           icon={<Icon name="automations" size={20} />}
+          iconTone="brand"
         />
         <StatCard
           label="پاسخ موفق ۳۰ روز"
           value={toPersianDigits(String(stats.success30))}
           icon={<Icon name="logs" size={20} />}
+          iconTone="success"
           trend={successTrend}
           sparkline={analytics.sparkline}
           sparklineSummary="روند ارسال موفق ۳۰ روز"
@@ -143,6 +145,13 @@ export default async function DashboardPage() {
           label="نرخ موفقیت"
           value={`${toPersianDigits(String(stats.successRate))}٪`}
           icon={<Icon name="chart" size={20} />}
+          iconTone="info"
+        />
+        <StatCard
+          label="کل اجراها"
+          value={toPersianDigits(String(executionCount))}
+          icon={<Icon name="send" size={20} />}
+          iconTone="warning"
         />
       </div>
       <DashboardChartsLoader

@@ -67,7 +67,7 @@
 
 ### در حال انجام
 
-- پرامت ۰۷: **07b** در حال انجام (shell، ایجاد سریع، e2e palette pass با `next start`)؛ `CAPTURE_07_BEFORE=1`؛ KPI/DataTable/07-after
+- پرامت ۰۷: **07b** تکمیل (KPI، DataTable کاربران/فیش، before/after، CI cache)؛ باقی: رفع `qa-crawl` overflow `/app` @768 و پایداری `auth.integration` محلی
 - App Review و دامنه همچنان تصمیم مالک‌اند
 
 ### باقی‌مانده

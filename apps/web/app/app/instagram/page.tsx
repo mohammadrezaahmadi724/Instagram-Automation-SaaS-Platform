@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { mockInstagramToolsEnabled } from '../../../src/auth/runtime-env';
 import { loadSession } from '../../../src/auth/service';
 import { roleAtLeast } from '../../../src/auth/roles';
 import { appUrlUsesHttps, resolveAppUrl } from '../../../src/admin/meta-status';
@@ -43,9 +44,7 @@ export default async function InstagramPage({
         }))}
         metaConfigured={connectReady}
         metaPending={oauthReady && !https}
-        mockMode={
-          process.env.NODE_ENV !== 'production' && process.env.INSTAGRAM_API_MODE !== 'live'
-        }
+        mockMode={mockInstagramToolsEnabled()}
         canManage={roleAtLeast(profile.workspace.role, 'ADMIN')}
         showMetaGuideLink={showMetaGuideLink}
         notice={notice ?? ''}
