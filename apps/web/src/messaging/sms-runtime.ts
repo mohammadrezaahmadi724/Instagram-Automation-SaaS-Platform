@@ -269,7 +269,7 @@ export async function hasActiveSmsProvider(): Promise<boolean> {
   return (await buildDispatchChain()).length > 0;
 }
 
-async function writeSmsLog(input: {
+export async function writeSmsLog(input: {
   providerId: string | null;
   kind: 'OTP' | 'TEST' | 'SERVICE' | 'MARKETING';
   toE164: string;
@@ -418,7 +418,7 @@ export async function sendTestSms(input: {
         ? await dispatchOtp([target], input.phoneE164, code, {
             templates: await loadProviderEventTemplates('auth.otp'),
             isProduction: isProduction(),
-            allowConsoleText: nonProductionRuntime(),
+            allowConsoleText: false,
           })
         : await dispatchText(
             [target],
@@ -427,7 +427,7 @@ export async function sendTestSms(input: {
           );
     await client.smsProviderConfig.update({
       where: { id: row.id },
-      data: { lastTestAt: new Date(), lastTestOk: true },
+      data: { lastTestAt: new Date(), lastTestOk: true, verifiedAt: new Date() },
     });
     await writeSmsLog({
       providerId: row.id,
@@ -445,7 +445,7 @@ export async function sendTestSms(input: {
       error instanceof SmsSendError ? sanitizeSmsErrorMessage(error.message) : 'ارسال آزمایشی ناموفق بود';
     await client.smsProviderConfig.update({
       where: { id: row.id },
-      data: { lastTestAt: new Date(), lastTestOk: false },
+      data: { lastTestAt: new Date(), lastTestOk: false, verifiedAt: null },
     });
     await writeSmsLog({
       providerId: row.id,

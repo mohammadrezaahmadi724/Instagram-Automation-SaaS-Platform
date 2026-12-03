@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, FormField, Input, Switch } from '@directora/ui';
+import { Button, ConfirmDialog, FormField, Input, Switch } from '@directora/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
@@ -31,6 +31,9 @@ const smsIrOtpHint =
 const smsIrLineHint = 'برای پیامک متنی آزمایشی شماره خط را از پنل SMS.ir بگیرید. OTP Verify به خط جدا نیاز ندارد.';
 const otpParamHint =
   'فقط نام متغیر خام (مثلاً code یا Code) بدون درصد، آکولاد یا #. برای IPPanel پیش‌فرض code و برای SMS.ir پیش‌فرض Code است.';
+const testPhoneHint =
+  'مثل 09128817343 یا ‎+989128817343. شمارهٔ خط را اینجا نزنید.';
+const saveBlockedHint = 'اول تست اتصال را با همین مقادیر بفرستید و بعد ذخیره کنید.';
 
 export function SmsProvidersPanel({
   initial,
@@ -51,6 +54,59 @@ export function SmsProvidersPanel({
   const [otpParamName, setOtpParamName] = useState('Code');
   const [testPhone, setTestPhone] = useState('');
   const [pending, setPending] = useState(false);
+  const [createDraftTestId, setCreateDraftTestId] = useState<string | null>(null);
+  const [createDraftFeedback, setCreateDraftFeedback] = useState('');
+  const [draftTestPending, setDraftTestPending] = useState(false);
+
+  function invalidateCreateDraft() {
+    setCreateDraftTestId(null);
+    setCreateDraftFeedback('');
+  }
+
+  async function testCreateDraft() {
+    setDraftTestPending(true);
+    setError('');
+    setCreateDraftFeedback('');
+    const csrf = await fetchCsrfToken();
+    const response = await fetch('/api/admin/sms/providers/test-draft', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({
+        adapter,
+        phone: testPhone,
+        mode: 'otp',
+        serviceLine: serviceLine || null,
+        adsLine: adapter === 'ippanel' ? adsLine || null : null,
+        otpTemplate: otpTemplate || null,
+        credentials:
+          adapter === 'kavenegar' || adapter === 'ippanel' || adapter === 'smsir'
+            ? { apiKey }
+            : { token: apiKey },
+        settingsJson:
+          adapter === 'ippanel' || adapter === 'smsir'
+            ? { otpParamName: otpParamName.trim() || (adapter === 'ippanel' ? 'code' : 'Code') }
+            : undefined,
+      }),
+    });
+    setDraftTestPending(false);
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      draftTestId?: string;
+      providerMessageId?: string;
+    };
+    if (!response.ok) {
+      setCreateDraftFeedback(body.error ?? 'تست اتصال ناموفق بود');
+      setCreateDraftTestId(null);
+      return;
+    }
+    setCreateDraftTestId(body.draftTestId ?? null);
+    setCreateDraftFeedback(
+      body.providerMessageId
+        ? `تست موفق؛ شناسه ارسال: ${body.providerMessageId}`
+        : 'تست اتصال موفق بود.',
+    );
+  }
 
   async function createProvider() {
     setPending(true);
@@ -75,6 +131,7 @@ export function SmsProvidersPanel({
           adapter === 'ippanel' || adapter === 'smsir'
             ? { otpParamName: otpParamName.trim() || (adapter === 'ippanel' ? 'code' : 'Code') }
             : undefined,
+        draftTestId: createDraftTestId,
       }),
     });
     setPending(false);
@@ -84,6 +141,7 @@ export function SmsProvidersPanel({
       return;
     }
     setApiKey('');
+    invalidateCreateDraft();
     router.refresh();
   }
 
@@ -108,6 +166,7 @@ export function SmsProvidersPanel({
       otpTemplate: string;
       otpParamName: string;
       apiKey: string;
+      draftTestId: string | null;
     },
   ) {
     setPending(true);
@@ -134,6 +193,7 @@ export function SmsProvidersPanel({
         otpTemplate: patch.otpTemplate || null,
         settingsJson,
         ...credPayload,
+        ...(patch.draftTestId ? { draftTestId: patch.draftTestId } : {}),
       }),
     });
     setPending(false);
@@ -197,6 +257,7 @@ export function SmsProvidersPanel({
                 value={adapter}
                 onChange={(e) => {
                   setAdapter(e.target.value);
+                  invalidateCreateDraft();
                   const entry = catalog.find((row) => row.id === e.target.value);
                   if (entry) setLabel(entry.label);
                   setOtpParamName(e.target.value === 'ippanel' ? 'code' : 'Code');
@@ -213,11 +274,28 @@ export function SmsProvidersPanel({
             }}
           </FormField>
           <FormField id="label" label="نام نمایشی">
-            {(field) => <Input {...field} value={label} onChange={(e) => setLabel(e.target.value)} />}
+            {(field) => (
+              <Input
+                {...field}
+                value={label}
+                onChange={(e) => {
+                  setLabel(e.target.value);
+                }}
+              />
+            )}
           </FormField>
           <FormField id="apiKey" label="کلید API / توکن">
             {(field) => (
-              <Input {...field} type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} />
+              <Input
+                {...field}
+                type="password"
+                autoComplete="off"
+                value={apiKey}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  invalidateCreateDraft();
+                }}
+              />
             )}
           </FormField>
           <FormField
@@ -225,7 +303,16 @@ export function SmsProvidersPanel({
             label={adapter === 'smsir' ? 'شماره خط (متن / تبلیغ)' : 'خط خدماتی (OTP)'}
             {...(adapter === 'smsir' ? { description: smsIrLineHint } : {})}
           >
-            {(field) => <Input {...field} value={serviceLine} onChange={(e) => setServiceLine(e.target.value)} />}
+            {(field) => (
+              <Input
+                {...field}
+                value={serviceLine}
+                onChange={(e) => {
+                  setServiceLine(e.target.value);
+                  invalidateCreateDraft();
+                }}
+              />
+            )}
           </FormField>
           {adapter === 'ippanel' ? (
             <FormField id="adsLine" label="خط تبلیغاتی (فراز)" description="اختیاری؛ نباید با خط خدماتی یکی باشد.">
@@ -264,7 +351,19 @@ export function SmsProvidersPanel({
                   : kavenegarOtpHint
             }
           >
-            {(field) => <Input {...field} value={otpTemplate} onChange={(e) => setOtpTemplate(e.target.value)} />}
+            {(field) => (
+              <Input
+                {...field}
+                value={otpTemplate}
+                onChange={(e) => {
+                  setOtpTemplate(e.target.value);
+                  invalidateCreateDraft();
+                }}
+              />
+            )}
+          </FormField>
+          <FormField id="create-test-phone" label="شماره برای ارسال آزمایشی" description={testPhoneHint}>
+            {(field) => <Input {...field} value={testPhone} onChange={(e) => setTestPhone(e.target.value)} />}
           </FormField>
         </div>
         {error ? (
@@ -272,13 +371,36 @@ export function SmsProvidersPanel({
             {error}
           </p>
         ) : null}
-        <Button type="button" className="mt-4" loading={pending} onClick={() => void createProvider()}>
-          ذخیره درگاه
-        </Button>
+        {createDraftFeedback ? (
+          <p className={`mt-3 text-sm ${createDraftTestId ? 'text-muted' : 'text-danger'}`}>{createDraftFeedback}</p>
+        ) : null}
+        {!createDraftTestId ? (
+          <p className="mt-2 text-xs text-muted">{saveBlockedHint}</p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            loading={draftTestPending}
+            disabled={!testPhone.trim()}
+            onClick={() => void testCreateDraft()}
+          >
+            ارسال تست اتصال
+          </Button>
+          <Button
+            type="button"
+            loading={pending}
+            disabled={!createDraftTestId}
+            onClick={() => void createProvider()}
+          >
+            ذخیره درگاه
+          </Button>
+        </div>
       </div>
 
       <ProviderList
         providers={providers}
+        router={router}
         onToggle={toggleActive}
         onTest={sendTest}
         onSaveEdit={saveProviderEdit}
@@ -296,8 +418,33 @@ export function SmsProvidersPanel({
   );
 }
 
+function editConnectionDirty(
+  item: Provider,
+  patch: {
+    serviceLine: string;
+    adsLine: string;
+    otpTemplate: string;
+    otpParamName: string;
+    apiKey: string;
+  },
+  paramFromDb: string,
+) {
+  if (patch.apiKey.trim()) return true;
+  if ((patch.serviceLine.trim() || null) !== (item.serviceLine ?? '')) return true;
+  if (item.adapter === 'ippanel' && (patch.adsLine.trim() || null) !== (item.adsLine ?? '')) return true;
+  if ((patch.otpTemplate.trim() || null) !== (item.otpTemplate ?? '')) return true;
+  if (
+    (item.adapter === 'ippanel' || item.adapter === 'smsir') &&
+    patch.otpParamName.trim() !== paramFromDb
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function ProviderList({
   providers,
+  router,
   onToggle,
   onTest,
   onSaveEdit,
@@ -308,6 +455,7 @@ function ProviderList({
   setError,
 }: {
   providers: Provider[];
+  router: ReturnType<typeof useRouter>;
   onToggle: (item: Provider, active: boolean) => void;
   onTest: (id: string) => void;
   onSaveEdit: (
@@ -319,6 +467,7 @@ function ProviderList({
       otpTemplate: string;
       otpParamName: string;
       apiKey: string;
+      draftTestId: string | null;
     },
   ) => Promise<void>;
   testPhone: string;
@@ -334,6 +483,83 @@ function ProviderList({
   const [editOtpTemplate, setEditOtpTemplate] = useState('');
   const [editOtpParamName, setEditOtpParamName] = useState('Code');
   const [editApiKey, setEditApiKey] = useState('');
+  const [editDraftTestId, setEditDraftTestId] = useState<string | null>(null);
+  const [editDraftFeedback, setEditDraftFeedback] = useState('');
+  const [editDraftPending, setEditDraftPending] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [deletePending, setDeletePending] = useState(false);
+
+  function invalidateEditDraft() {
+    setEditDraftTestId(null);
+    setEditDraftFeedback('');
+  }
+
+  async function deleteProvider(item: Provider) {
+    setDeletePending(true);
+    setDeleteError('');
+    const csrf = await fetchCsrfToken();
+    const response = await fetch(`/api/admin/sms/providers/${item.id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { 'x-csrf-token': csrf },
+    });
+    setDeletePending(false);
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) {
+      setDeleteError(body.error ?? 'حذف ممکن نشد');
+      return;
+    }
+    router.refresh();
+  }
+
+  async function testEditDraft(item: Provider) {
+    setEditDraftPending(true);
+    setEditDraftFeedback('');
+    const csrf = await fetchCsrfToken();
+    const credPayload =
+      editApiKey.trim() && (item.adapter === 'kavenegar' || item.adapter === 'ippanel' || item.adapter === 'smsir')
+        ? { credentials: { apiKey: editApiKey.trim() } }
+        : {};
+    const response = await fetch('/api/admin/sms/providers/test-draft', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({
+        adapter: item.adapter,
+        existingProviderId: item.id,
+        phone: testPhone,
+        mode: 'otp',
+        serviceLine: editServiceLine || null,
+        adsLine: item.adapter === 'ippanel' ? editAdsLine || null : null,
+        otpTemplate: editOtpTemplate || null,
+        ...credPayload,
+        settingsJson:
+          item.adapter === 'ippanel' || item.adapter === 'smsir'
+            ? {
+                otpParamName:
+                  editOtpParamName.trim() || (item.adapter === 'ippanel' ? 'code' : 'Code'),
+              }
+            : undefined,
+      }),
+    });
+    setEditDraftPending(false);
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      draftTestId?: string;
+      providerMessageId?: string;
+    };
+    if (!response.ok) {
+      setEditDraftFeedback(body.error ?? 'تست اتصال ناموفق بود');
+      setEditDraftTestId(null);
+      return;
+    }
+    setEditDraftTestId(body.draftTestId ?? null);
+    setEditDraftFeedback(
+      body.providerMessageId
+        ? `تست موفق؛ شناسه ارسال: ${body.providerMessageId}`
+        : 'تست اتصال موفق بود.',
+    );
+  }
   if (providers.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
@@ -343,7 +569,7 @@ function ProviderList({
   }
   return (
     <div className="flex flex-col gap-3">
-      <FormField id="test-phone" label="شماره برای ارسال آزمایشی">
+      <FormField id="test-phone" label="شماره برای ارسال آزمایشی" description={testPhoneHint}>
         {(field) => <Input {...field} value={testPhone} onChange={(e) => setTestPhone(e.target.value)} />}
       </FormField>
       {providers.map((item) => {
@@ -357,6 +583,28 @@ function ProviderList({
             ? settings.otpParamName.trim()
             : paramDefault;
         const editing = editingId === item.id;
+        const connectionDirty = editing
+          ? editConnectionDirty(
+              item,
+              {
+                serviceLine: editServiceLine,
+                adsLine: editAdsLine,
+                otpTemplate: editOtpTemplate,
+                otpParamName: editOtpParamName,
+                apiKey: editApiKey,
+              },
+              paramFromDb,
+            )
+          : false;
+        const deleteConsequence = [
+          `درگاه «${item.label}»`,
+          item.serviceLine ? `خط خدماتی: ${item.serviceLine}` : null,
+          'نگاشت قالب‌های ذخیره‌شدهٔ همین درگاه حذف می‌شود.',
+          'سابقهٔ پیامک‌های قبلی باقی می‌ماند.',
+          item.isActive ? 'با حذف، ارسال از این درگاه متوقف می‌شود.' : null,
+        ]
+          .filter(Boolean)
+          .join(' ');
         return (
           <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -394,6 +642,7 @@ function ProviderList({
                     setEditOtpTemplate(item.otpTemplate ?? '');
                     setEditOtpParamName(paramFromDb);
                     setEditApiKey('');
+                    invalidateEditDraft();
                     setError('');
                   }}
                 >
@@ -402,6 +651,19 @@ function ProviderList({
                 <Button type="button" variant="secondary" loading={pending} onClick={() => void onTest(item.id)}>
                   ارسال پیامک تست
                 </Button>
+                <ConfirmDialog
+                  title="حذف این درگاه؟"
+                  consequence={deleteConsequence}
+                  confirmLabel="حذف درگاه"
+                  loading={deletePending}
+                  error={deleteError}
+                  onConfirm={() => void deleteProvider(item)}
+                  trigger={
+                    <Button type="button" variant="destructive">
+                      حذف
+                    </Button>
+                  }
+                />
               </div>
             </div>
             {editing ? (
@@ -422,7 +684,10 @@ function ProviderList({
                       type="password"
                       autoComplete="off"
                       value={editApiKey}
-                      onChange={(e) => setEditApiKey(e.target.value)}
+                      onChange={(e) => {
+                        setEditApiKey(e.target.value);
+                        invalidateEditDraft();
+                      }}
                     />
                   )}
                 </FormField>
@@ -431,7 +696,10 @@ function ProviderList({
                     <Input
                       {...field}
                       value={editServiceLine}
-                      onChange={(e) => setEditServiceLine(e.target.value)}
+                      onChange={(e) => {
+                        setEditServiceLine(e.target.value);
+                        invalidateEditDraft();
+                      }}
                     />
                   )}
                 </FormField>
@@ -468,10 +736,30 @@ function ProviderList({
                     )}
                   </FormField>
                 ) : null}
-                <div className="md:col-span-2">
+                {editDraftFeedback ? (
+                  <p
+                    className={`md:col-span-2 text-sm ${editDraftTestId ? 'text-muted' : 'text-danger'}`}
+                  >
+                    {editDraftFeedback}
+                  </p>
+                ) : null}
+                {connectionDirty && !editDraftTestId ? (
+                  <p className="md:col-span-2 text-xs text-muted">{saveBlockedHint}</p>
+                ) : null}
+                <div className="md:col-span-2 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    loading={editDraftPending}
+                    disabled={!testPhone.trim()}
+                    onClick={() => void testEditDraft(item)}
+                  >
+                    ارسال تست اتصال
+                  </Button>
                   <Button
                     type="button"
                     loading={pending}
+                    disabled={connectionDirty && !editDraftTestId}
                     onClick={() =>
                       void onSaveEdit(item, {
                         label: editLabel,
@@ -480,7 +768,11 @@ function ProviderList({
                         otpTemplate: editOtpTemplate,
                         otpParamName: editOtpParamName,
                         apiKey: editApiKey,
-                      }).then(() => setEditingId(null))
+                        draftTestId: connectionDirty ? editDraftTestId : null,
+                      }).then(() => {
+                        setEditingId(null);
+                        invalidateEditDraft();
+                      })
                     }
                   >
                     ذخیرهٔ تغییرات

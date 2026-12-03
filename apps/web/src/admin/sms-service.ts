@@ -3,7 +3,14 @@ import { getPrisma } from '@directora/db';
 import { adapterCatalog, maskPhoneE164, smsAdapterImplemented } from '@directora/messaging';
 import { writeAudit } from './audit';
 import { sendTestSms } from '../messaging/sms-runtime';
+import { draftConnectionSnapshot, testSmsProviderDraft, type DraftProviderTestInput } from '../messaging/sms-draft-test';
 import { getRedis } from '../auth/redis';
+import {
+  SAVE_WITHOUT_TEST_ERROR,
+  smsConnectionFingerprint,
+  verifyDraftTestReceipt,
+  resolvedOtpParamName,
+} from './sms-provider-connection';
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -108,7 +115,122 @@ type ProviderInput = {
   settingsJson?: Record<string, unknown>;
   credentials?: Record<string, string>;
   markVerified?: boolean;
+  draftTestId?: string;
 };
+
+function mergedSettingsForSnapshot(
+  adapter: string,
+  existing: Record<string, unknown>,
+  incoming?: Record<string, unknown>,
+): Record<string, unknown> {
+  const merged = { ...existing, ...(incoming ?? {}) };
+  const otpResolved = resolvedOtpParamName(adapter, merged);
+  if ('error' in otpResolved) return merged;
+  if (adapter === 'ippanel' || adapter === 'smsir') {
+    merged.otpParamName = otpResolved.name;
+  }
+  return merged;
+}
+
+function resolveApiKeyForSnapshot(
+  adapter: string,
+  body: ProviderInput,
+  existing?: { credentialsEnc: string; credentialsKeyId: string },
+): string {
+  const incoming = body.credentials ? apiKeyFromCreds(body.credentials) : '';
+  if (incoming) return incoming;
+  if (existing) return apiKeyFromCreds(decryptStoredCredentials(existing));
+  return '';
+}
+
+function connectionSnapshotFromBody(
+  adapter: string,
+  body: ProviderInput,
+  existing?: {
+    adapter: string;
+    serviceLine: string | null;
+    adsLine: string | null;
+    otpTemplate: string | null;
+    settingsJson: unknown;
+    credentialsEnc: string;
+    credentialsKeyId: string;
+  },
+) {
+  const settingsExisting =
+    existing?.settingsJson && typeof existing.settingsJson === 'object'
+      ? (existing.settingsJson as Record<string, unknown>)
+      : {};
+  const settingsIncoming =
+    body.settingsJson && typeof body.settingsJson === 'object' ? body.settingsJson : {};
+  const settings = existing
+    ? mergedSettingsForSnapshot(adapter, settingsExisting, settingsIncoming)
+    : mergedSettingsForSnapshot(adapter, settingsIncoming, undefined);
+  return draftConnectionSnapshot({
+    adapter,
+    credentials: { apiKey: resolveApiKeyForSnapshot(adapter, body, existing) },
+    serviceLine:
+      body.serviceLine !== undefined ? body.serviceLine : (existing?.serviceLine ?? null),
+    adsLine: body.adsLine !== undefined ? body.adsLine : (existing?.adsLine ?? null),
+    otpTemplate:
+      body.otpTemplate !== undefined ? body.otpTemplate : (existing?.otpTemplate ?? null),
+    settingsJson: settings,
+    phone: '',
+  });
+}
+
+function connectionFieldsDirty(
+  existing: {
+    serviceLine: string | null;
+    adsLine: string | null;
+    otpTemplate: string | null;
+    settingsJson: unknown;
+    credentialsEnc: string;
+    credentialsKeyId: string;
+    adapter: string;
+  },
+  body: ProviderInput,
+): boolean {
+  if (body.credentials && apiKeyFromCreds(body.credentials)) return true;
+  if (body.serviceLine !== undefined && (body.serviceLine?.trim() || null) !== existing.serviceLine) {
+    return true;
+  }
+  if (body.adsLine !== undefined && (body.adsLine?.trim() || null) !== existing.adsLine) return true;
+  if (body.otpTemplate !== undefined && (body.otpTemplate?.trim() || null) !== existing.otpTemplate) {
+    return true;
+  }
+  if (body.settingsJson && typeof body.settingsJson === 'object') {
+    const incoming = body.settingsJson.otpParamName;
+    if (typeof incoming === 'string') {
+      const existingSettings =
+        existing.settingsJson && typeof existing.settingsJson === 'object'
+          ? (existing.settingsJson as Record<string, unknown>)
+          : {};
+      const before = resolvedOtpParamName(existing.adapter, existingSettings);
+      const after = resolvedOtpParamName(existing.adapter, {
+        ...existingSettings,
+        otpParamName: incoming,
+      });
+      if (!('error' in before) && !('error' in after) && before.name !== after.name) return true;
+    }
+  }
+  return false;
+}
+
+function assertDraftReceipt(
+  actorUserId: string,
+  body: ProviderInput,
+  snapshot: ReturnType<typeof connectionSnapshotFromBody>,
+) {
+  if (!snapshot) return { ok: false as const, status: 400, error: 'مقادیر اتصال نامعتبر است' };
+  if (!body.draftTestId) {
+    return { ok: false as const, status: 400, error: SAVE_WITHOUT_TEST_ERROR };
+  }
+  const fingerprint = smsConnectionFingerprint(snapshot);
+  if (!verifyDraftTestReceipt(actorUserId, body.draftTestId, fingerprint)) {
+    return { ok: false as const, status: 400, error: SAVE_WITHOUT_TEST_ERROR };
+  }
+  return { ok: true as const };
+}
 
 export async function createSmsProvider(actorUserId: string, body: ProviderInput) {
   if (!smsAdapterImplemented(body.adapter)) {
@@ -138,7 +260,11 @@ export async function createSmsProvider(actorUserId: string, body: ProviderInput
     typeof rawSettings.otpParamName === 'string' ? rawSettings.otpParamName : undefined;
   const settingsMerge = mergeOtpParamInSettings(body.adapter, rawSettings, otpParamRaw);
   if ('error' in settingsMerge) return { ok: false as const, status: 400, error: settingsMerge.error };
+  const snapshot = connectionSnapshotFromBody(body.adapter, body);
+  const receipt = assertDraftReceipt(actorUserId, body, snapshot);
+  if (!receipt.ok) return receipt;
   const encrypted = encryptSecret(JSON.stringify(creds), keys.key, keys.keyId);
+  const verifiedNow = new Date();
   const row = await client.smsProviderConfig.create({
     data: {
       adapter: body.adapter,
@@ -154,7 +280,9 @@ export async function createSmsProvider(actorUserId: string, body: ProviderInput
       settingsJson: settingsMerge.settings as object,
       credentialsEnc: encrypted.ciphertext,
       credentialsKeyId: encrypted.keyId,
-      verifiedAt: body.markVerified ? new Date() : null,
+      verifiedAt: verifiedNow,
+      lastTestAt: verifiedNow,
+      lastTestOk: true,
     },
   });
   await writeAudit({
@@ -222,6 +350,13 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
         : undefined;
   const settingsMerge = mergeOtpParamInSettings(adapter, { ...existingSettings, ...incomingSettings }, otpParamRaw);
   if ('error' in settingsMerge) return { ok: false as const, status: 400, error: settingsMerge.error };
+  const dirty = connectionFieldsDirty(existing, body);
+  const snapshot = connectionSnapshotFromBody(adapter, body, existing);
+  if (dirty) {
+    const receipt = assertDraftReceipt(actorUserId, body, snapshot);
+    if (!receipt.ok) return receipt;
+  }
+  const verifiedOnSave = dirty ? new Date() : undefined;
   const row = await client.smsProviderConfig.update({
     where: { id },
     data: {
@@ -237,7 +372,9 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
       settingsJson: settingsMerge.settings as object,
       credentialsEnc,
       credentialsKeyId,
-      verifiedAt: body.markVerified ? new Date() : existing.verifiedAt,
+      ...(verifiedOnSave
+        ? { verifiedAt: verifiedOnSave, lastTestAt: verifiedOnSave, lastTestOk: true }
+        : {}),
     },
   });
   await writeAudit({
@@ -252,6 +389,8 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
 export async function deleteSmsProvider(actorUserId: string, id: string) {
   const client = db();
   if (!client) return { ok: false as const, status: 503, error: 'حذف ممکن نشد' };
+  const existing = await client.smsProviderConfig.findUnique({ where: { id } });
+  if (!existing) return { ok: false as const, status: 404, error: 'درگاه پیدا نشد' };
   await client.smsProviderConfig.delete({ where: { id } });
   await writeAudit({
     actorUserId,
@@ -279,13 +418,32 @@ export async function reorderSmsProviders(actorUserId: string, orderedIds: strin
   return { ok: true as const, data: { saved: orderedIds.length } };
 }
 
-async function assertTestRateLimit(adminId: string) {
+export async function assertTestRateLimit(adminId: string) {
   const client = await getRedis().catch(() => null);
   if (!client) return;
   const key = `sms:test:admin:${adminId}`;
   const count = await client.incr(key);
   if (count === 1) await client.expire(key, 3600);
   if (count > 5) throw new Error('سقف تست پیامک در ساعت پر شده است');
+}
+
+export async function runSmsProviderDraftTest(actorUserId: string, input: DraftProviderTestInput) {
+  try {
+    await assertTestRateLimit(actorUserId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'سقف تست پر شده است';
+    return { ok: false as const, status: 429, error: message };
+  }
+  const result = await testSmsProviderDraft(actorUserId, input);
+  if (!result.ok) return result;
+  await writeAudit({
+    actorUserId,
+    action: 'sms.provider.draft_test',
+    targetType: 'sms_provider',
+    targetId: 'draft',
+    meta: { adapter: input.adapter, mode: input.mode ?? 'otp' },
+  });
+  return result;
 }
 
 export async function runSmsProviderTest(actorUserId: string, id: string, phoneE164: string, mode: 'otp' | 'text') {
