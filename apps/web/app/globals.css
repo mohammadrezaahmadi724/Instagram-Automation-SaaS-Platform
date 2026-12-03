@@ -98,6 +98,10 @@ body {
     box-shadow: 0 14px 32px color-mix(in srgb, var(--ink-900) 35%, transparent);
   }
   .home-reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .home-reveal-armed:not(.home-reveal-visible) {
     opacity: 0;
     transform: translateY(10px);
     transition:
@@ -244,9 +248,18 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .home-reveal {
+  .home-reveal,
+  .home-reveal-armed {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
+  }
+}
+
+@media (scripting: none) {
+  .home-reveal-armed:not(.home-reveal-visible) {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

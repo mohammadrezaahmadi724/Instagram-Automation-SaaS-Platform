@@ -67,7 +67,7 @@ export async function adminSalesDashboard() {
     client.paymentReceipt.aggregate({
       where: {
         ...subscriptionSale,
-        reviewedAt: { gte: currentMonth.start, lte: currentMonth.end },
+        reviewedAt: { gte: currentMonth.start, lt: currentMonth.nextMonthStart },
       },
       _count: true,
       _sum: { amountRial: true },
@@ -75,7 +75,7 @@ export async function adminSalesDashboard() {
     client.paymentReceipt.aggregate({
       where: {
         ...subscriptionSale,
-        reviewedAt: { gte: previousMonth.start, lte: previousMonth.end },
+        reviewedAt: { gte: previousMonth.start, lt: previousMonth.nextMonthStart },
       },
       _count: true,
       _sum: { amountRial: true },

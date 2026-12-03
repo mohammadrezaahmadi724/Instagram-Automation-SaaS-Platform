@@ -9,13 +9,29 @@ export function HomeSectionReveal({ children, className }: { children: ReactNode
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      el.classList.add('home-reveal-visible');
       return;
     }
+    if (typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    el.classList.add('home-reveal-armed');
+
+    const reveal = () => {
+      el.classList.add('home-reveal-visible');
+    };
+
+    const rect = el.getBoundingClientRect();
+    const inView = rect.top < window.innerHeight * 1.02 && rect.bottom > 0;
+    if (inView) {
+      reveal();
+      return;
+    }
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          el.classList.add('home-reveal-visible');
+          reveal();
           observer.disconnect();
         }
       },

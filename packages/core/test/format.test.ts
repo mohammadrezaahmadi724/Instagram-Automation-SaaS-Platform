@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   contrastRatio,
   formatJalali,
+  jalaliDayKeyTehran,
   jalaliMonthRangeTehran,
+  jalaliTehranDayStart,
+  lastTehranJalaliDays,
   formatRialAsToman,
   formatToman,
   normalizeDigits,
@@ -75,11 +78,43 @@ describe('formatJalali', () => {
 });
 
 describe('jalaliMonthRangeTehran', () => {
-  it('covers Azar 1405 from first to last instant in Tehran', () => {
-    const { start, end } = jalaliMonthRangeTehran(1405, 9);
-    expect(formatJalali(start, 'numeric')).toBe('۱۴۰۵/۰۹/۰۱');
-    expect(formatJalali(end, 'numeric')).toMatch(/۱۴۰۵\/۰۹\/۳۰/);
-    expect(start.getTime()).toBeLessThan(end.getTime());
+  it('uses Tehran midnight UTC for Azar 1405 (TZ-independent)', () => {
+    const { start, nextMonthStart, end } = jalaliMonthRangeTehran(1405, 9);
+    expect(start.toISOString()).toBe('2026-11-21T20:30:00.000Z');
+    expect(nextMonthStart.toISOString()).toBe('2026-12-21T20:30:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-21T20:29:59.999Z');
+    expect(jalaliDayKeyTehran(end)).toBe('1405/09/30');
+    expect(jalaliDayKeyTehran(new Date(end.getTime() + 1))).toBe('1405/10/01');
+  });
+});
+
+describe('lastTehranJalaliDays', () => {
+  it('returns distinct jalali keys ending at anchor day', () => {
+    const now = new Date('2026-12-03T14:11:44Z');
+    const days = lastTehranJalaliDays(30, now);
+    expect(days).toHaveLength(30);
+    const keys = days.map((d) => d.key);
+    expect(new Set(keys).size).toBe(30);
+    expect(keys.at(-1)).toBe('1405/09/12');
+    for (const day of days) {
+      expect(jalaliDayKeyTehran(day.start)).toBe(day.key);
+      expect(new Date(day.start.getTime() - 1).getTime()).toBeLessThan(day.start.getTime());
+      expect(jalaliDayKeyTehran(new Date(day.start.getTime() - 1))).not.toBe(day.key);
+    }
+  });
+
+  it('returns two distinct days for count=2', () => {
+    const days = lastTehranJalaliDays(2, new Date('2026-12-03T14:11:44Z'));
+    expect(days).toHaveLength(2);
+    expect(days[0]!.key).not.toBe(days[1]!.key);
+  });
+});
+
+describe('jalaliTehranDayStart round-trip', () => {
+  it('maps key to start and previous ms is prior day', () => {
+    const start = jalaliTehranDayStart(1405, 9, 12);
+    expect(jalaliDayKeyTehran(start)).toBe('1405/09/12');
+    expect(jalaliDayKeyTehran(new Date(start.getTime() - 1))).toBe('1405/09/11');
   });
 });
 

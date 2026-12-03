@@ -6,6 +6,7 @@ export {
   formatRelativeTime,
   jalaliDayKeyTehran,
   jalaliMonthRangeTehran,
+  jalaliTehranDayStart,
   jalaliYear,
   lastTehranJalaliDays,
   parseFilterDateParam,
