@@ -12,6 +12,14 @@
 
 - `@directora/core`: کپی `common-passwords.txt` به `dist/data` در build؛ تست مسیر blocklist؛ ثبت‌نام/بازیابی رمز با پیام شفاف اگر فایل روی سرور نباشد.
 
+### Changed
+
+- کارایی: harness Playwright (`docs/perf/`)؛ SSR `initialMethods` در `/login` (محلی 363→138 ms زمان آماده‌شدن فرم).
+
+### Added
+
+- `docs/perf/PERF-REPORT.md`، `directora-prod-perf.spec.ts`، پیکربندی perf محلی/production.
+
 ### Added
 
 - فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ آداپتور **SMS.ir** (`/v1/send/verify`، پارامتر قالب مثل `Code`)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.

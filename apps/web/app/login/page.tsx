@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import Image from 'next/image';
 import { ThemeToggle } from '@directora/ui';
+import { publicAuthMethods, readAuthMethods } from '../../src/auth/auth-methods';
 import { LoginForm } from './login-form';
 
 function safeCallback(value: string | undefined) {
@@ -16,6 +17,7 @@ export default async function LoginPage({
   searchParams: Promise<{ callback?: string }>;
 }) {
   const params = await searchParams;
+  const initialMethods = publicAuthMethods(await readAuthMethods());
   const logo = existsSync(path.join(process.cwd(), 'public', 'brand', 'directora-logo.png'));
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -40,7 +42,7 @@ export default async function LoginPage({
           <h1 className="text-3xl font-bold">ورود به پنل</h1>
           <p className="text-sm text-subtle">کد فقط برای ورود به دایرکتورا است.</p>
         </div>
-        <LoginForm callback={safeCallback(params.callback)} />
+        <LoginForm callback={safeCallback(params.callback)} initialMethods={initialMethods} />
       </main>
     </div>
   );

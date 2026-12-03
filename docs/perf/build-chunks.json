@@ -1,0 +1,132 @@
+{
+  "chunkCount": 75,
+  "totalJsBytes": 2406820,
+  "totalCssBytes": 70681,
+  "largest": [
+    {
+      "name": "2wksk1q4uui-s.js",
+      "bytes": 451688,
+      "kind": "js"
+    },
+    {
+      "name": "27_buctf-zk6n.js",
+      "bytes": 383614,
+      "kind": "js"
+    },
+    {
+      "name": "1y51klnwtaz4c.js",
+      "bytes": 372946,
+      "kind": "js"
+    },
+    {
+      "name": "0494cik_r_zon.js",
+      "bytes": 229170,
+      "kind": "js"
+    },
+    {
+      "name": "0becku5cxhq55.js",
+      "bytes": 160519,
+      "kind": "js"
+    },
+    {
+      "name": "0cz1d0mv5g_q7.js",
+      "bytes": 112594,
+      "kind": "js"
+    },
+    {
+      "name": "1a-8geqn842kg.css",
+      "bytes": 69713,
+      "kind": "css"
+    },
+    {
+      "name": "299anw-yre8bi.js",
+      "bytes": 41772,
+      "kind": "js"
+    },
+    {
+      "name": "3y3uixvjt8h-2.js",
+      "bytes": 36071,
+      "kind": "js"
+    },
+    {
+      "name": "2m582xe04pvu-.js",
+      "bytes": 35711,
+      "kind": "js"
+    },
+    {
+      "name": "2l5h5zu1bikwi.js",
+      "bytes": 31504,
+      "kind": "js"
+    },
+    {
+      "name": "0328w-u-q0by6.js",
+      "bytes": 30512,
+      "kind": "js"
+    },
+    {
+      "name": "1_l64l-r0308_.js",
+      "bytes": 30323,
+      "kind": "js"
+    },
+    {
+      "name": "18665r2y5i-s_.js",
+      "bytes": 25392,
+      "kind": "js"
+    },
+    {
+      "name": "1r85fyhl-kp4f.js",
+      "bytes": 25327,
+      "kind": "js"
+    },
+    {
+      "name": "0ejpo87n95h1_.js",
+      "bytes": 24839,
+      "kind": "js"
+    },
+    {
+      "name": "3o0ad2c4h5k4z.js",
+      "bytes": 23411,
+      "kind": "js"
+    },
+    {
+      "name": "3gcnmuxsydw_8.js",
+      "bytes": 20602,
+      "kind": "js"
+    },
+    {
+      "name": "2dmyzgds8js6u.js",
+      "bytes": 19919,
+      "kind": "js"
+    },
+    {
+      "name": "30c9m_fld06e1.js",
+      "bytes": 19837,
+      "kind": "js"
+    },
+    {
+      "name": "3_jt7cb-p2a7x.js",
+      "bytes": 18272,
+      "kind": "js"
+    },
+    {
+      "name": "168xqt4twjs28.js",
+      "bytes": 18232,
+      "kind": "js"
+    },
+    {
+      "name": "2q68jidgbqaoa.js",
+      "bytes": 14523,
+      "kind": "js"
+    },
+    {
+      "name": "2410sx3622cw_.js",
+      "bytes": 14057,
+      "kind": "js"
+    },
+    {
+      "name": "27nv8ds8odh4v.js",
+      "bytes": 13776,
+      "kind": "js"
+    }
+  ]
+}

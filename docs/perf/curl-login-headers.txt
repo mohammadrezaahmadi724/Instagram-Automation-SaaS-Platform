@@ -1,0 +1,22 @@
+HTTP/1.1 200 OK
+Date: Thu, 03 Dec 2026 08:39:30 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+alt-svc: h3=":443"; ma=86400
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+content-security-policy-report-only: default-src 'self'; img-src 'self' data: https://trustseal.enamad.ir; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'nonce-tFT6NiUdcMU3g3WQF+x5JQ==' 'strict-dynamic'; connect-src 'self' https://trustseal.enamad.ir; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; report-uri /api/csp-report
+link: </_next/static/media/Vazirmatn_variable-s.p.3knf6dhh8xxk6.woff2>; rel=preload; as="font"; crossorigin=""; nonce="tFT6NiUdcMU3g3WQF+x5JQ=="; type="font/woff2"
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+strict-transport-security: max-age=63072000; includeSubDomains
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding
+via: 1.1 Caddy
+x-content-type-options: nosniff
+x-frame-options: DENY
+cf-cache-status: DYNAMIC
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=GgeQGBrKd3e5PaporqOQs%2BS8XMfnDveShKnGiwMnNe1P9hvbT3INCdGbEmM9hMfcCYfUeo2Ct3UcfLBc%2FZcQHNbzhzJ72Cp7MlWWhSszjUxD9Qb9cXuHTiLkE%2FVh83o%3D"}]}
+Server: cloudflare
+CF-RAY: a64142de2d8f7aef-FRA
+

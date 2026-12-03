@@ -12,8 +12,14 @@ type Methods = {
   googleOAuth?: boolean;
 };
 
-export function LoginForm({ callback }: { callback: string }) {
-  const [methods, setMethods] = useState<Methods | null>(null);
+export function LoginForm({
+  callback,
+  initialMethods,
+}: {
+  callback: string;
+  initialMethods?: Methods;
+}) {
+  const [methods, setMethods] = useState<Methods | null>(initialMethods ?? null);
   const [mode, setMode] = useState<'phone' | 'email'>('phone');
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phone, setPhone] = useState('');
@@ -32,8 +38,12 @@ export function LoginForm({ callback }: { callback: string }) {
         setMethods(body);
         if (!body.phoneOtp && body.emailPassword) setMode('email');
       })
-      .catch(() => setMethods({ phoneOtp: true, emailPassword: true, signupEnabled: true }));
-  }, []);
+      .catch(() => {
+        if (!initialMethods) {
+          setMethods({ phoneOtp: true, emailPassword: true, signupEnabled: true });
+        }
+      });
+  }, [initialMethods]);
 
   useEffect(() => {
     if (seconds <= 0) return undefined;
