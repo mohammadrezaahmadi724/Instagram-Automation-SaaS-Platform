@@ -12,6 +12,8 @@ export const instagramScopes = [
 const authorizeUrl = 'https://www.instagram.com/oauth/authorize';
 const shortLivedUrl = 'https://api.instagram.com/oauth/access_token';
 const graphBase = 'https://graph.instagram.com';
+/** Instagram Login per-account webhook fields (fixed; do not read from env). */
+export const instagramWebhookSubscribeFields = 'comments,live_comments,messages';
 
 export type InstagramMode = 'mock' | 'live';
 
@@ -288,6 +290,24 @@ export function createInstagramApi(options: {
         body: JSON.stringify({ platform: 'instagram', fields: ['ice_breakers'] }),
       });
       return { ok: true as const, mode: 'live' as const };
+    },
+    async subscribeAppToWebhooks(accessToken: string, igUserId: string) {
+      if (options.mode === 'mock') return { success: true as const };
+      const url = new URL(`${graphBase}/${encodeURIComponent(igUserId)}/subscribed_apps`);
+      url.searchParams.set('subscribed_fields', instagramWebhookSubscribeFields);
+      url.searchParams.set('access_token', accessToken);
+      const response = await fetchImpl(url.toString(), {
+        method: 'POST',
+        signal: AbortSignal.timeout(timeoutMs),
+      }).catch(() => {
+        throw new InstagramApiError('TRANSIENT', true);
+      });
+      const body = await readJson(response);
+      if (!response.ok) throw mapGraphFailure(response.status, body);
+      const success =
+        body && typeof body === 'object' && (body as { success?: unknown }).success === true;
+      if (!success) throw mapGraphFailure(response.status, body);
+      return { success: true as const };
     },
     async replyToCommentPublicly(accessToken: string, commentId: string, text: string) {
       if (Buffer.byteLength(text, 'utf8') > 1000) throw new InstagramApiError('REJECTED', false);

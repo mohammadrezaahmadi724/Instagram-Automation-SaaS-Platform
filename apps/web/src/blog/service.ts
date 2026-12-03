@@ -114,6 +114,8 @@ export async function sitemapPublicPaths() {
     '/terms',
     '/refund-policy',
     '/data-deletion',
+    '/en/privacy',
+    '/en/data-deletion',
     '/support-us',
   ];
   if (!client) return staticPaths;

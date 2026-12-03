@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
-import { mapGraphFailure } from '../src/errors';
+import { describe, expect, it, vi } from 'vitest';
+import { createInstagramApi, instagramWebhookSubscribeFields } from '../src/client';
+import { InstagramApiError, mapGraphFailure } from '../src/errors';
 import { matchAutomationRule, normalizeMatchText } from '../src/match';
 import { parseWebhookPayload } from '../src/parse';
 import { automationInputSchema } from '../src/schema';
@@ -158,6 +159,56 @@ describe('automation input', () => {
       }).success,
     ).toBe(false);
     expect(automationInputSchema.safeParse(valid).success).toBe(true);
+  });
+});
+
+describe('subscribeAppToWebhooks', () => {
+  const igUserId = '17841400000001';
+  const token = 'IG-access-token-sample';
+
+  it('mock mode succeeds without fetch', async () => {
+    const fetchMock = vi.fn();
+    const api = createInstagramApi({ mode: 'mock', fetchImpl: fetchMock });
+    const result = await api.subscribeAppToWebhooks(token, igUserId);
+    expect(result.success).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('live POST uses ig user id path and subscribed_fields', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true }),
+    });
+    const api = createInstagramApi({ mode: 'live', fetchImpl: fetchMock });
+    await api.subscribeAppToWebhooks(token, igUserId);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const parsed = new URL(url);
+    expect(parsed.origin + parsed.pathname).toBe(
+      `https://graph.instagram.com/${encodeURIComponent(igUserId)}/subscribed_apps`,
+    );
+    expect(parsed.searchParams.get('subscribed_fields')).toBe(instagramWebhookSubscribeFields);
+    expect(parsed.searchParams.get('access_token')).toBe(token);
+    expect(init.method).toBe('POST');
+    expect(url).not.toContain('/me/subscribed_apps');
+  });
+
+  it('rejects non-success body and HTTP errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: false }),
+    });
+    const api = createInstagramApi({ mode: 'live', fetchImpl: fetchMock });
+    await expect(api.subscribeAppToWebhooks(token, igUserId)).rejects.toBeInstanceOf(InstagramApiError);
+
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: 'bad', code: 10 } }),
+    });
+    await expect(api.subscribeAppToWebhooks(token, igUserId)).rejects.toBeInstanceOf(InstagramApiError);
   });
 });
 

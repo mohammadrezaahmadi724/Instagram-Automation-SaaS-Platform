@@ -21,6 +21,7 @@ export {
   buildInstagramAuthUrl,
   createInstagramApi,
   instagramScopes,
+  instagramWebhookSubscribeFields,
   isProfessionalAccount,
   resolveInstagramMode,
 } from './client';

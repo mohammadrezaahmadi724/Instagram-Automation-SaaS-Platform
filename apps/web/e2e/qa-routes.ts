@@ -35,6 +35,8 @@ export const QA_ROUTES: QaRoute[] = [
   { path: '/contact', role: 'guest', status: 'implemented', group: 'عمومی' },
   { path: '/support-us', role: 'guest', status: 'implemented', group: 'عمومی' },
   { path: '/data-deletion', role: 'guest', status: 'implemented', group: 'عمومی' },
+  { path: '/en/privacy', role: 'guest', status: 'implemented', group: 'عمومی' },
+  { path: '/en/data-deletion', role: 'guest', status: 'implemented', group: 'عمومی' },
   { path: '/app', role: 'user', status: 'implemented', group: 'پنل کاربر' },
   { path: '/app/instagram', role: 'user', status: 'implemented', group: 'پنل کاربر' },
   { path: '/app/automations', role: 'user', status: 'implemented', group: 'پنل کاربر' },

@@ -7,6 +7,7 @@ import {
   automationInputSchema,
   buildInstagramAuthUrl,
   createInstagramApi,
+  InstagramApiError,
   instagramScopes,
   isProfessionalAccount,
   parseWebhookPayload,
@@ -151,6 +152,7 @@ export async function finishInstagramOauth(state: string, code: string) {
       tokenExpiresAt: new Date(Date.now() + expiresIn * 1000),
       scopes: [...instagramScopes],
       status: 'ACTIVE',
+      webhookSubscribed: false,
     },
     update: {
       username: profile.username,
@@ -165,7 +167,26 @@ export async function finishInstagramOauth(state: string, code: string) {
       status: 'ACTIVE',
     },
   });
-  return { ok: true as const, data: { workspaceId: saved.workspaceId } };
+  let webhookSubscribeOk = false;
+  try {
+    const subscribed = await api.subscribeAppToWebhooks(longLived.accessToken, igUserId);
+    webhookSubscribeOk = subscribed.success;
+  } catch (error) {
+    const code = error instanceof InstagramApiError ? error.code : 'subscribe_failed';
+    console.error('instagram.webhook.subscribe_failed', {
+      workspaceId: saved.workspaceId,
+      igUserId,
+      code,
+    });
+  }
+  await db.instagramAccount.update({
+    where: { workspaceId_igUserId: { workspaceId: saved.workspaceId, igUserId } },
+    data: { webhookSubscribed: webhookSubscribeOk },
+  });
+  return {
+    ok: true as const,
+    data: { workspaceId: saved.workspaceId, webhookSubscribeOk },
+  };
 }
 
 export async function disconnectInstagramAccount(token: string, accountId: string) {
@@ -182,7 +203,7 @@ export async function disconnectInstagramAccount(token: string, accountId: strin
   });
   await db.instagramAccount.update({
     where: { id: account.id },
-    data: { accessTokenEnc: null, tokenKeyId: null, status: 'REVOKED' },
+    data: { accessTokenEnc: null, tokenKeyId: null, status: 'REVOKED', webhookSubscribed: false },
   });
   await db.automationRule.updateMany({
     where: { instagramAccountId: account.id, status: 'ACTIVE' },
@@ -290,7 +311,7 @@ async function revokeInstagramUser(igUserId: string) {
   for (const account of accounts) {
     await db.instagramAccount.update({
       where: { id: account.id },
-      data: { status: 'REVOKED', accessTokenEnc: null, tokenKeyId: null },
+      data: { status: 'REVOKED', accessTokenEnc: null, tokenKeyId: null, webhookSubscribed: false },
     });
     await db.automationRule.updateMany({
       where: { instagramAccountId: account.id, status: 'ACTIVE' },
@@ -378,6 +399,7 @@ export async function connectMockAccount(token: string) {
       tokenExpiresAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
       scopes: [...instagramScopes],
       status: 'ACTIVE',
+      webhookSubscribed: false,
     },
     update: {
       username: 'directora_demo',
@@ -388,6 +410,12 @@ export async function connectMockAccount(token: string) {
       status: 'ACTIVE',
       tokenExpiresAt: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
     },
+  });
+  const api = createInstagramApi({ mode: resolveInstagramMode(process.env) });
+  const subscribed = await api.subscribeAppToWebhooks(`mock-access-${workspaceId}`, igUserId);
+  await db.instagramAccount.update({
+    where: { workspaceId_igUserId: { workspaceId, igUserId } },
+    data: { webhookSubscribed: subscribed.success },
   });
   return { ok: true as const, data: { username: 'directora_demo' } };
 }

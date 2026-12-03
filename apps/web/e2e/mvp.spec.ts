@@ -40,7 +40,7 @@ test('landing, receipt, help and admin approval', async ({ page }) => {
   await shot(page, 'landing-390-light.png');
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  for (const route of ['/privacy', '/terms', '/data-deletion', '/contact']) {
+  for (const route of ['/privacy', '/terms', '/data-deletion', '/en/privacy', '/en/data-deletion', '/contact']) {
     const response = await page.goto(route);
     expect(response?.status()).toBe(200);
   }

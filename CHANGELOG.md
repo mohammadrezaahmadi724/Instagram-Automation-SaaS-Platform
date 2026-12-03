@@ -10,6 +10,7 @@
 
 ### Added
 
+- ثبت وب‌هوک per-account پس از Instagram OAuth (`subscribed_apps` با `comments,live_comments,messages`) و صفحات قانونی انگلیسی `/en/privacy` و `/en/data-deletion`.
 - قالب‌های ایمیل برند دایرکتورا برای ۲۱ رویداد اعلان (۱۹ رویداد SMS به‌اضافهٔ `auth.verify_email` و `auth.password_reset`؛ `auth.otp` عمداً فقط SMS)؛ لایوت مشترک در `packages/messaging/src/email/`؛ ارسال ایمیل در وب و worker برای رویدادهای wired.
 
 ### Changed

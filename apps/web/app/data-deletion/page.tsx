@@ -15,7 +15,10 @@ export default async function DataDeletionPage() {
     <MarketingShell loggedIn={Boolean(session)}>
       <article className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10">
         <h1 className="text-3xl font-bold">حذف داده‌ها</h1>
-        <p>از پنل، اتصال پیج را قطع کنید. توکن رمزشده و اشتراک وب‌هوک همان حساب پاک می‌شود.</p>
+        <p>
+          از پنل، اتصال پیج را قطع کنید. توکن رمزشده حذف می‌شود، دستورهای فعال همان حساب متوقف
+          می‌شوند، و دریافت رویداد وب‌هوک برای آن حساب در دایرکتورا غیرفعال می‌شود.
+        </p>
         <p>
           متا می‌تواند callback حذف داده را هم صدا بزند. دایرکتورا همان درخواست را ثبت می‌کند و دادهٔ
           پیج را حذف می‌کند.

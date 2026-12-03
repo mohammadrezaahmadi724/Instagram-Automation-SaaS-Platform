@@ -52,8 +52,14 @@ function RichFooter({ cms, useDefaults }: { cms: HomeCmsDocument | null | undefi
         <BrandMark />
         <nav className="flex flex-wrap gap-4">
           <Link href="/privacy">حریم خصوصی</Link>
+          <Link href="/en/privacy" lang="en">
+            English
+          </Link>
           <Link href="/terms">شرایط استفاده</Link>
           <Link href="/data-deletion">حذف داده</Link>
+          <Link href="/en/data-deletion" lang="en">
+            Data deletion (EN)
+          </Link>
           <Link href="/contact">تماس</Link>
         </nav>
         <p>© {jalaliYear(new Date())} دایرکتورا</p>
@@ -270,8 +276,14 @@ export function MarketingShell({
           <BrandMark />
           <nav className="flex flex-wrap gap-4">
             <Link href="/privacy">حریم خصوصی</Link>
+            <Link href="/en/privacy" lang="en">
+              English
+            </Link>
             <Link href="/terms">شرایط استفاده</Link>
             <Link href="/data-deletion">حذف داده</Link>
+            <Link href="/en/data-deletion" lang="en">
+              Data deletion (EN)
+            </Link>
             <Link href="/contact">تماس</Link>
           </nav>
           <p>© {jalaliYear(new Date())} دایرکتورا</p>

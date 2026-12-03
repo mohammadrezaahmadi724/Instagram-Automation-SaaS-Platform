@@ -18,6 +18,10 @@ export async function GET(request: Request) {
     );
     return NextResponse.redirect(back);
   }
-  back.searchParams.set('connected', '1');
+  if (result.data.webhookSubscribeOk) {
+    back.searchParams.set('connected', '1');
+  } else {
+    back.searchParams.set('error', 'webhook');
+  }
   return NextResponse.redirect(back);
 }
