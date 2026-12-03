@@ -6,6 +6,8 @@ import { cmsPreviewDraft } from '../../src/marketing/cms-preview';
 import { MarketingShell } from '../../src/marketing/shell';
 import { loadMarketingPageProps } from '../../src/marketing/marketing-page-props';
 import { readSiteBusiness } from '../../src/marketing/site-settings-service';
+import { JsonLdScript } from '../../src/seo/json-ld';
+import { readCspNonce } from '../../src/security/nonce';
 
 export const metadata: Metadata = {
   title: 'درباره ما | دایرکتورا',
@@ -36,10 +38,11 @@ export default async function AboutPage({
 }) {
   const params = await searchParams;
   const preview = await cmsPreviewDraft(params);
-  const [{ loggedIn, publicSite }, doc, business] = await Promise.all([
+  const [{ loggedIn, publicSite }, doc, business, nonce] = await Promise.all([
     loadMarketingPageProps(),
     loadAboutForRender(process.env.DATABASE_URL, preview),
     readSiteBusiness(process.env.DATABASE_URL),
+    readCspNonce(),
   ]);
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -56,7 +59,7 @@ export default async function AboutPage({
   const mobile = displayBusinessField(formatIranPhoneDisplay(business.supportMobile ?? ''), true);
   return (
     <MarketingShell loggedIn={loggedIn} publicSite={publicSite} previewBanner={preview}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLdScript data={jsonLd} {...(nonce ? { nonce } : {})} />
       <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10">
         <header className="flex flex-col gap-2">
           <h1 className="text-3xl font-bold">{doc.heroTitle ?? 'درباره ما'}</h1>

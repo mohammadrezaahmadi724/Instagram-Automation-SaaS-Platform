@@ -5,6 +5,7 @@ import { loadMarketingLoggedIn, loadMarketingSiteHeader } from '../../src/market
 import { MarketingShell } from '../../src/marketing/shell';
 import { listPublishedBlogPosts } from '../../src/blog/service';
 import { BreadcrumbJsonLd } from '../../src/seo/json-ld';
+import { readCspNonce } from '../../src/security/nonce';
 import { canonicalUrl, defaultOpenGraph } from '../../src/seo/site-config';
 
 export const metadata: Metadata = {
@@ -17,11 +18,16 @@ export const metadata: Metadata = {
 export default async function BlogIndexPage() {
   const data = await listPublishedBlogPosts(1, 20);
   const posts = data?.posts ?? [];
-  const [siteHeader, loggedIn] = await Promise.all([loadMarketingSiteHeader(), loadMarketingLoggedIn()]);
+  const [siteHeader, loggedIn, nonce] = await Promise.all([
+    loadMarketingSiteHeader(),
+    loadMarketingLoggedIn(),
+    readCspNonce(),
+  ]);
 
   return (
     <MarketingShell loggedIn={loggedIn} siteHeader={siteHeader}>
       <BreadcrumbJsonLd
+        {...(nonce ? { nonce } : {})}
         items={[
           { name: 'خانه', path: '/' },
           { name: 'وبلاگ', path: '/blog' },

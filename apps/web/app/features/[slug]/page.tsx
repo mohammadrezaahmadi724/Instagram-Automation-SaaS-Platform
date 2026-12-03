@@ -7,6 +7,7 @@ import { getFeatureLandingBySlug } from '../../../src/blog/service';
 import { loadMarketingLoggedIn, loadMarketingSiteHeader } from '../../../src/marketing/marketing-page-shell';
 import { MarketingShell } from '../../../src/marketing/shell';
 import { BreadcrumbJsonLd } from '../../../src/seo/json-ld';
+import { readCspNonce } from '../../../src/security/nonce';
 import { canonicalUrl, defaultOpenGraph } from '../../../src/seo/site-config';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
@@ -34,7 +35,11 @@ export default async function FeatureLandingPage({ params, searchParams }: Props
   const preview = sp.preview === '1' && Boolean(session?.user.isSuperAdmin);
   const row = await getFeatureLandingBySlug(slug, preview ? { includeDraft: true } : undefined);
   if (!row) notFound();
-  const [siteHeader, loggedIn] = await Promise.all([loadMarketingSiteHeader(), loadMarketingLoggedIn()]);
+  const [siteHeader, loggedIn, nonce] = await Promise.all([
+    loadMarketingSiteHeader(),
+    loadMarketingLoggedIn(),
+    readCspNonce(),
+  ]);
 
   return (
     <MarketingShell
@@ -43,6 +48,7 @@ export default async function FeatureLandingPage({ params, searchParams }: Props
       previewBanner={preview && row.status === 'DRAFT'}
     >
       <BreadcrumbJsonLd
+        {...(nonce ? { nonce } : {})}
         items={[
           { name: 'خانه', path: '/' },
           { name: row.titleFa, path: `/features/${slug}` },

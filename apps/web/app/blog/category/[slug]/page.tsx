@@ -6,6 +6,7 @@ import { listBlogPostsByCategorySlug } from '../../../../src/blog/service';
 import { loadMarketingLoggedIn, loadMarketingSiteHeader } from '../../../../src/marketing/marketing-page-shell';
 import { MarketingShell } from '../../../../src/marketing/shell';
 import { BreadcrumbJsonLd } from '../../../../src/seo/json-ld';
+import { readCspNonce } from '../../../../src/security/nonce';
 import { canonicalUrl, defaultOpenGraph } from '../../../../src/seo/site-config';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -27,11 +28,16 @@ export default async function BlogCategoryPage({ params }: Props) {
   const { slug } = await params;
   const data = await listBlogPostsByCategorySlug(slug, 1, 20);
   if (!data) notFound();
-  const [siteHeader, loggedIn] = await Promise.all([loadMarketingSiteHeader(), loadMarketingLoggedIn()]);
+  const [siteHeader, loggedIn, nonce] = await Promise.all([
+    loadMarketingSiteHeader(),
+    loadMarketingLoggedIn(),
+    readCspNonce(),
+  ]);
 
   return (
     <MarketingShell loggedIn={loggedIn} siteHeader={siteHeader}>
       <BreadcrumbJsonLd
+        {...(nonce ? { nonce } : {})}
         items={[
           { name: 'خانه', path: '/' },
           { name: 'وبلاگ', path: '/blog' },

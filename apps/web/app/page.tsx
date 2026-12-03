@@ -10,6 +10,7 @@ import { loadHomeCmsForRender, loadHomeSections } from '../src/marketing/home-se
 import { loadSiteHeaderForRender } from '../src/marketing/header-service';
 import { loadPublicSiteContext } from '../src/marketing/public-site-context';
 import { MarketingShell } from '../src/marketing/shell';
+import { readCspNonce } from '../src/security/nonce';
 
 const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3000').replace(
   /\/$/,
@@ -52,6 +53,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const homeCms = await loadHomeCmsForRender(url, { previewDraft });
   const siteHeader = await loadSiteHeaderForRender(url, { previewDraft });
   const publicSite = await loadPublicSiteContext(url);
+  const nonce = await readCspNonce();
   let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
   let dbUnavailable = false;
   if (url) {
@@ -70,7 +72,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <>
-      <HomeJsonLd faq={HOME_FAQ_DEFAULTS} appUrl={appUrl} />
+      <HomeJsonLd faq={HOME_FAQ_DEFAULTS} appUrl={appUrl} {...(nonce ? { nonce } : {})} />
       <MarketingShell
         loggedIn={Boolean(session)}
         homeCms={homeCms}

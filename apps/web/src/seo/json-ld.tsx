@@ -1,6 +1,16 @@
 import { canonicalUrl, siteMetadataBase } from './site-config';
 
-export function OrganizationWebSiteJsonLd() {
+export function JsonLdScript({ data, nonce }: { data: object; nonce?: string }) {
+  return (
+    <script
+      type="application/ld+json"
+      {...(nonce ? { nonce } : {})}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    />
+  );
+}
+
+export function OrganizationWebSiteJsonLd({ nonce }: { nonce?: string }) {
   const base = siteMetadataBase().origin;
   const graph = [
     {
@@ -17,10 +27,7 @@ export function OrganizationWebSiteJsonLd() {
     },
   ];
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }) }}
-    />
+    <JsonLdScript data={{ '@context': 'https://schema.org', '@graph': graph }} {...(nonce ? { nonce } : {})} />
   );
 }
 
@@ -31,6 +38,7 @@ export function ArticleJsonLd(input: {
   publishedAt: string;
   modifiedAt?: string;
   imageUrl?: string | null;
+  nonce?: string;
 }) {
   const url = canonicalUrl(input.path);
   const payload = {
@@ -45,12 +53,16 @@ export function ArticleJsonLd(input: {
     publisher: { '@type': 'Organization', name: 'دایرکتورا' },
     ...(input.imageUrl ? { image: [input.imageUrl] } : {}),
   };
-  return (
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }} />
-  );
+  return <JsonLdScript data={payload} {...(input.nonce ? { nonce: input.nonce } : {})} />;
 }
 
-export function BreadcrumbJsonLd({ items }: { items: { name: string; path: string }[] }) {
+export function BreadcrumbJsonLd({
+  items,
+  nonce,
+}: {
+  items: { name: string; path: string }[];
+  nonce?: string;
+}) {
   const payload = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -61,7 +73,5 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; path: strin
       item: canonicalUrl(item.path),
     })),
   };
-  return (
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }} />
-  );
+  return <JsonLdScript data={payload} {...(nonce ? { nonce } : {})} />;
 }

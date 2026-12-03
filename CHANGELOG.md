@@ -28,7 +28,8 @@
 ### Fixed
 
 - فونت: `Vazirmatn-variable.woff2` بدون براکت در نام فایل؛ `variable` + `className` روی `html`/`body`؛ preload فونت؛ enamad `loading=lazy`/`decoding=async`.
-- CSP: header اجباری فقط وقتی `APP_ENV=production`؛ staging/e2e فقط Report-Until (hydration و capture Playwright).
+- CSP: nonce در middleware + `strict-dynamic`؛ JSON-LD/تم با nonce؛ production بدون `report-uri`؛ staging/e2e فقط Report-Only؛ رفع سیل گزارش `/api/csp-report` روی لندینگ.
+- لندینگ `/`: گرادیان‌های ملایم با توکن‌های تم (`--gradient-brand`، ink/blue/cyan/orange) روشن/تاریک.
 - e2e 08g: retake اسکرین‌شات TOTP/footer، `promotePhoneToSuperAdmin` با `withTotp: false`، اصلاح `phoneE164` در capture trust.
 - ادمین کاربران: برچسب فیلترها، صفحه‌بندی فشرده یک‌بار (بدون دوبل DataTable).
 - فاز 07f: حذف `content-visibility` / `home-below-fold` از لندینگ؛ اسکرول `primeFullPagePaint` و assert `#features` در capture؛ اسکرین‌شات‌های `07f-after` به‌روز.

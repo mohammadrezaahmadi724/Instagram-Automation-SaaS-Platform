@@ -1,6 +1,14 @@
 import type { HomeFaqItem } from '@directora/core';
 
-export function HomeJsonLd({ faq, appUrl }: { faq: HomeFaqItem[]; appUrl: string }) {
+export function HomeJsonLd({
+  faq,
+  appUrl,
+  nonce,
+}: {
+  faq: HomeFaqItem[];
+  appUrl: string;
+  nonce?: string;
+}) {
   const base = appUrl.replace(/\/$/, '');
   const graph = [
     {
@@ -29,6 +37,7 @@ export function HomeJsonLd({ faq, appUrl }: { faq: HomeFaqItem[]; appUrl: string
   return (
     <script
       type="application/ld+json"
+      {...(nonce ? { nonce } : {})}
       dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }) }}
     />
   );

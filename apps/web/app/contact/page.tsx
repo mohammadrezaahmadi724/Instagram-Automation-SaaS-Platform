@@ -5,6 +5,8 @@ import { MarketingShell } from '../../src/marketing/shell';
 import { loadMarketingPageProps } from '../../src/marketing/marketing-page-props';
 import { readSiteBusiness } from '../../src/marketing/site-settings-service';
 import { ContactForm } from './contact-form';
+import { JsonLdScript } from '../../src/seo/json-ld';
+import { readCspNonce } from '../../src/security/nonce';
 
 export const metadata: Metadata = {
   title: 'تماس | دایرکتورا',
@@ -89,9 +91,10 @@ function ContactRows({ business }: { business: SiteBusinessInfo }) {
 }
 
 export default async function ContactPage() {
-  const [{ loggedIn, publicSite }, business] = await Promise.all([
+  const [{ loggedIn, publicSite }, business, nonce] = await Promise.all([
     loadMarketingPageProps(),
     readSiteBusiness(process.env.DATABASE_URL),
+    readCspNonce(),
   ]);
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -101,7 +104,7 @@ export default async function ContactPage() {
   };
   return (
     <MarketingShell loggedIn={loggedIn} publicSite={publicSite}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <JsonLdScript data={jsonLd} {...(nonce ? { nonce } : {})} />
       <article className="mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <h1 className="text-3xl font-bold">ارتباط با ما</h1>

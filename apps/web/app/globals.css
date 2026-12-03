@@ -10,6 +10,81 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+@layer utilities {
+  .home-hero-backdrop {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--blue-600) 18%, transparent),
+      var(--background) 55%
+    );
+  }
+  .dark .home-hero-backdrop {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--cyan-500) 14%, transparent),
+      var(--background) 55%
+    );
+  }
+  .home-hero-halo-primary {
+    background: color-mix(in srgb, var(--cyan-500) 12%, transparent);
+  }
+  .home-hero-halo-accent {
+    background: color-mix(in srgb, var(--orange-500) 10%, transparent);
+  }
+  .home-consult-band {
+    background: linear-gradient(
+      270deg,
+      var(--ink-900) 0%,
+      color-mix(in srgb, var(--blue-700) 80%, var(--ink-900)) 100%
+    );
+    color: var(--primary-foreground);
+  }
+  .dark .home-consult-band {
+    background: linear-gradient(270deg, var(--ink-950) 0%, var(--blue-800) 100%);
+  }
+  .home-trial-wash {
+    background: linear-gradient(
+      to left,
+      color-mix(in srgb, var(--cyan-500) 12%, transparent),
+      transparent
+    );
+  }
+  .home-pricing-wash {
+    background: linear-gradient(to bottom, var(--surface), var(--background));
+  }
+  .home-features-band {
+    background: var(--gradient-brand);
+    color: var(--primary-foreground);
+  }
+  .home-mockup-banner {
+    background: var(--gradient-brand);
+    color: var(--primary-foreground);
+  }
+  .home-mockup-brand-line {
+    border-color: color-mix(in srgb, var(--cyan-500) 45%, transparent);
+    background: linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--cyan-500) 14%, transparent),
+      transparent
+    );
+  }
+  .home-features-card {
+    border: 1px solid color-mix(in srgb, var(--primary-foreground) 28%, transparent);
+    background: color-mix(in srgb, var(--blue-800) 40%, var(--blue-700));
+  }
+  .home-iran-band {
+    background: var(--ink-900);
+    color: var(--text-inverse);
+  }
+  .dark .home-iran-band {
+    background: var(--ink-950);
+  }
+  .home-mockup-ring {
+    border-color: color-mix(in srgb, var(--cyan-500) 40%, transparent);
+    --tw-ring-color: color-mix(in srgb, var(--blue-600) 15%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

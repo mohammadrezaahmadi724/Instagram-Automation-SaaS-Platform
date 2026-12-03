@@ -8,6 +8,7 @@ import { getBlogPostBySlug, listRelatedPosts } from '../../../src/blog/service';
 import { loadMarketingLoggedIn, loadMarketingSiteHeader } from '../../../src/marketing/marketing-page-shell';
 import { MarketingShell } from '../../../src/marketing/shell';
 import { ArticleJsonLd, BreadcrumbJsonLd } from '../../../src/seo/json-ld';
+import { readCspNonce } from '../../../src/security/nonce';
 import { canonicalUrl, defaultOpenGraph } from '../../../src/seo/site-config';
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ preview?: string }> };
@@ -44,7 +45,11 @@ export default async function BlogArticlePage({ params, searchParams }: Props) {
   const post = await getBlogPostBySlug(slug, preview ? { includeDraft: true } : undefined);
   if (!post) notFound();
   const related = await listRelatedPosts(post.id, post.categoryId);
-  const [siteHeader, loggedIn] = await Promise.all([loadMarketingSiteHeader(), loadMarketingLoggedIn()]);
+  const [siteHeader, loggedIn, nonce] = await Promise.all([
+    loadMarketingSiteHeader(),
+    loadMarketingLoggedIn(),
+    readCspNonce(),
+  ]);
 
   return (
     <MarketingShell
@@ -53,6 +58,7 @@ export default async function BlogArticlePage({ params, searchParams }: Props) {
       previewBanner={preview && post.status === 'DRAFT'}
     >
       <BreadcrumbJsonLd
+        {...(nonce ? { nonce } : {})}
         items={[
           { name: 'خانه', path: '/' },
           { name: 'وبلاگ', path: '/blog' },
@@ -61,6 +67,7 @@ export default async function BlogArticlePage({ params, searchParams }: Props) {
       />
       {post.publishedAt ? (
         <ArticleJsonLd
+          {...(nonce ? { nonce } : {})}
           title={post.title}
           description={post.excerpt ?? post.title}
           path={`/blog/${post.slug}`}
