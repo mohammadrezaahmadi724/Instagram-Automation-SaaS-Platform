@@ -4,8 +4,9 @@ import {
   type NotificationChannel,
 } from '@directora/core';
 import { getPrisma } from '@directora/db';
-import { renderNotificationTemplate } from '@directora/messaging';
+import { buildNotificationEmail } from '@directora/messaging';
 import { normalizeEmail } from '../auth/email-normalize';
+import { resolvePublicAppUrl } from '../config/app-url';
 import { enqueueEmailOutbound } from '../messaging/email-queue';
 
 export type EmitNotificationInput = {
@@ -96,19 +97,36 @@ export async function emitNotification(input: EmitNotificationInput) {
 
   const templateRow = await client.emailTemplate.findUnique({ where: { eventKey: input.eventKey } });
   const defaults = defaultEmailTemplates[input.eventKey];
-  const subjectTpl = templateRow?.subject ?? defaults?.subject;
-  const htmlTpl = templateRow?.bodyHtml ?? defaults?.bodyHtml;
-  const textTpl = templateRow?.bodyText ?? defaults?.bodyText;
-  if (!subjectTpl || !htmlTpl || !textTpl) {
+  const useRow = Boolean(templateRow?.isActive);
+  const row = templateRow;
+  const tplSource: NonNullable<typeof defaults> =
+    useRow && row
+      ? {
+          subject: row.subject,
+          bodyHtml: row.bodyHtml,
+          bodyText: row.bodyText,
+          ...(row.preheader ? { preheader: row.preheader } : {}),
+          ...(row.ctaLabel ? { ctaLabel: row.ctaLabel } : {}),
+        }
+      : (defaults as NonNullable<typeof defaults>);
+  if (!tplSource?.subject || !tplSource.bodyHtml || !tplSource.bodyText) {
     return { ok: false as const, reason: 'no_template' as const };
   }
-  if (!vars.ctaLabel && (templateRow?.ctaLabel || defaults?.ctaLabel)) {
-    vars.ctaLabel = templateRow?.ctaLabel ?? defaults?.ctaLabel ?? '';
+  if (!vars.ctaLabel && tplSource.ctaLabel) {
+    vars.ctaLabel = tplSource.ctaLabel;
   }
 
-  const subject = renderNotificationTemplate(subjectTpl, vars);
-  const bodyHtml = renderNotificationTemplate(htmlTpl, vars, { html: true });
-  const bodyText = renderNotificationTemplate(textTpl, vars);
+  // لایوت برند هنگام ساخت پیام اعمال می‌شود؛ ردیف DB فقط بدنهٔ داخلی را override می‌کند.
+  const appUrl = resolvePublicAppUrl();
+  const built = buildNotificationEmail({
+    template: tplSource,
+    vars,
+    appUrl,
+    variant: def.variant,
+  });
+  const subject = built.subject;
+  const bodyHtml = built.bodyHtml;
+  const bodyText = built.bodyText;
 
   const message = await client.emailMessage.create({
     data: {

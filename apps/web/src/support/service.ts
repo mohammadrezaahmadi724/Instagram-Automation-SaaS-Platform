@@ -137,6 +137,27 @@ export async function submitSupportContribution(request: Request, token: string 
       vars: { amount, workspace: 'حمایت مالی' },
       dedupeKey: `admin.receipt_pending:support:${receipt.id}`,
     });
+    const { resolvePublicAppUrl } = await import('../config/app-url');
+    const { notifyEmail } = await import('../notifications/notify-email');
+    const appUrl = resolvePublicAppUrl();
+    if (submittedByUserId) {
+      await notifyEmail({
+        eventKey: 'support.receipt_submitted',
+        userId: submittedByUserId,
+        vars: { amountToman: amount, referenceCode: receipt.referenceCode },
+        dedupeKey: `support.receipt_submitted:email:${receipt.id}`,
+      });
+    }
+    await notifyEmail({
+      eventKey: 'admin.receipt_pending',
+      superAdmins: true,
+      vars: {
+        workspaceName: 'حمایت مالی',
+        amountToman: amount,
+        actionUrl: `${appUrl}/admin/receipts`,
+      },
+      dedupeKey: `admin.receipt_pending:email:support:${receipt.id}`,
+    });
   } catch {
     /* sms must not break submit */
   }

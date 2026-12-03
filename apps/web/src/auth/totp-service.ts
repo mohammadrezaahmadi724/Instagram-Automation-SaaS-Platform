@@ -177,19 +177,32 @@ export async function totpVerifySession(
   });
   const user = await client.user.findUnique({
     where: { id: userId },
-    select: { isSuperAdmin: true, phoneE164: true },
+    select: { isSuperAdmin: true, phoneE164: true, email: true },
   });
-  if (user?.isSuperAdmin && user.phoneE164) {
+  if (user?.isSuperAdmin) {
     try {
-      const { notifySms } = await import('../messaging/sms-notify');
       const { tehranDateParts } = await import('../messaging/sms-vars');
       const parts = tehranDateParts(new Date());
-      await notifySms({
-        eventKey: 'security.admin_login',
-        userId,
-        vars: { date: parts.date, time: parts.time, ip: (meta?.ip ?? '—').slice(0, 25) },
-        dedupeKey: `security.admin_login:${userId}:${parts.date}:${parts.time}`,
-      });
+      const ip = (meta?.ip ?? '—').slice(0, 25);
+      if (user.phoneE164) {
+        const { notifySms } = await import('../messaging/sms-notify');
+        await notifySms({
+          eventKey: 'security.admin_login',
+          userId,
+          vars: { date: parts.date, time: parts.time, ip },
+          dedupeKey: `security.admin_login:${userId}:${parts.date}:${parts.time}`,
+        });
+      }
+      if (user.email) {
+        const { notifyEmail } = await import('../notifications/notify-email');
+        await notifyEmail({
+          eventKey: 'security.admin_login',
+          userId,
+          toEmail: user.email,
+          vars: { dateFa: parts.date, timeFa: parts.time, ip },
+          dedupeKey: `security.admin_login:email:${userId}:${parts.date}:${parts.time}`,
+        });
+      }
     } catch {
       /* sms optional */
     }

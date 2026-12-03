@@ -277,7 +277,7 @@ for (const [index, category] of help.entries()) {
   });
 }
 
-const { defaultEmailTemplates, notificationEvents, smsEvents } = await import('@directora/core');
+const { notificationEvents, smsEvents } = await import('@directora/core');
 
 for (const event of notificationEvents) {
   await prisma.notificationEventSetting.upsert({
@@ -338,20 +338,7 @@ if (!marketingWindow) {
   });
 }
 
-for (const [eventKey, tpl] of Object.entries(defaultEmailTemplates)) {
-  await prisma.emailTemplate.upsert({
-    where: { eventKey },
-    create: {
-      eventKey,
-      subject: tpl.subject,
-      preheader: tpl.preheader ?? null,
-      bodyHtml: tpl.bodyHtml,
-      bodyText: tpl.bodyText,
-      ctaLabel: tpl.ctaLabel ?? null,
-    },
-    update: {},
-  });
-}
+// ردیف email_templates فقط override عمدی ادمین است؛ پیش‌فرض قالب‌ها از کد (@directora/core) می‌آید.
 
 await prisma.billingPromoCode.upsert({
   where: { code: 'DIRECTAM10' },

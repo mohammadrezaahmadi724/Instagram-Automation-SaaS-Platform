@@ -10,6 +10,14 @@
 
 ### Added
 
+- قالب‌های ایمیل برند دایرکتورا برای ۲۱ رویداد اعلان (۱۹ رویداد SMS به‌اضافهٔ `auth.verify_email` و `auth.password_reset`؛ `auth.otp` عمداً فقط SMS)؛ لایوت مشترک در `packages/messaging/src/email/`؛ ارسال ایمیل در وب و worker برای رویدادهای wired.
+
+### Changed
+
+- پیش‌فرض قالب ایمیل از کد (`defaultEmailTemplates`)؛ seed دیگر `email_templates` نمی‌سازد؛ ردیف DB فقط با `isActive=true` override می‌شود. به‌روزرسانی DB برای قالب لازم نیست—دیپلوی کد کافی است.
+
+### Added
+
 - تأیید موبایل در `/app/settings/security` (API `auth/phone/*`)؛ upsert خودکار `auth.otp` هنگام ذخیره درگاه smsir/ippanel.
 - تب درگاه‌های پیامک: حذف با تأیید، تست اتصال پیش از ذخیره (`POST .../test-draft` + رسید امضاشده)، `verifiedAt` پس از ذخیرهٔ موفق.
 - پنل مدیر پیامک/ایمیل: ویرایش درگاه SMTP، تست ایمیل روی همان درگاه، فرم نگاشت کد پترن هر رویداد، فیلد خط تبلیغاتی فراز، `normalizeSmsParamName`.

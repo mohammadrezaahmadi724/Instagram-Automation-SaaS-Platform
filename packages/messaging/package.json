@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@types/nodemailer": "6.4.17",
+    "@directora/core": "workspace:*",
     "@directora/config": "workspace:*",
     "@types/node": "24.19.2",
     "eslint": "9.39.5",

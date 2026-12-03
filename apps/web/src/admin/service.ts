@@ -222,6 +222,8 @@ export async function approveReceipt(id: string, reviewerId: string) {
     const email = result.receipt.submittedBy?.email;
     if (email && result.receipt.kind === 'SUBSCRIPTION' && result.endsAt) {
       const { emitNotification } = await import('../notifications/emit-notification');
+      const { resolvePublicAppUrl } = await import('../config/app-url');
+      const appUrl = resolvePublicAppUrl();
       const payload = {
         eventKey: 'billing.receipt_approved',
         toEmail: email,
@@ -231,6 +233,7 @@ export async function approveReceipt(id: string, reviewerId: string) {
           planName: result.planName,
           endsAtFa: formatJalali(new Date(result.endsAt)),
           referenceCode: result.receipt.referenceCode,
+          actionUrl: `${appUrl}/app/billing`,
         },
         ...(result.receipt.workspaceId ? { workspaceId: result.receipt.workspaceId } : {}),
       };
@@ -254,12 +257,24 @@ export async function approveReceipt(id: string, reviewerId: string) {
       }
       if (result.receipt.kind === 'SUPPORT' && result.receipt.submittedByUserId) {
         const { amountTomanFromRial } = await import('../messaging/sms-vars');
+        const amountToman = amountTomanFromRial(result.receipt.amountRial);
         await notifySms({
           eventKey: 'support.receipt_approved',
           userId: result.receipt.submittedByUserId,
-          vars: { amount: amountTomanFromRial(result.receipt.amountRial) },
+          vars: { amount: amountToman },
           dedupeKey: `support.receipt_approved:sms:${id}`,
         });
+        const supportEmail = result.receipt.submittedBy?.email;
+        if (supportEmail) {
+          const { notifyEmail } = await import('../notifications/notify-email');
+          await notifyEmail({
+            eventKey: 'support.receipt_approved',
+            toEmail: supportEmail,
+            userId: result.receipt.submittedByUserId,
+            vars: { amountToman },
+            dedupeKey: `support.receipt_approved:email:${id}`,
+          });
+        }
       }
     } catch {
       /* sms optional */
@@ -303,6 +318,8 @@ export async function rejectReceipt(id: string, reviewerId: string, reviewNote: 
   if (receipt?.submittedBy?.email) {
     try {
       const { emitNotification } = await import('../notifications/emit-notification');
+      const { resolvePublicAppUrl } = await import('../config/app-url');
+      const appUrl = resolvePublicAppUrl();
       const payload = {
         eventKey: 'billing.receipt_rejected',
         toEmail: receipt.submittedBy.email,
@@ -310,6 +327,8 @@ export async function rejectReceipt(id: string, reviewerId: string, reviewNote: 
         vars: {
           workspaceName: receipt.workspace?.name ?? '—',
           reviewNote: note,
+          referenceCode: receipt.referenceCode,
+          actionUrl: `${appUrl}/app/billing`,
         },
         ...(receipt.workspaceId ? { workspaceId: receipt.workspaceId } : {}),
         ...(receipt.submittedByUserId ? { userId: receipt.submittedByUserId } : {}),
@@ -539,6 +558,21 @@ export async function setUserActive(actorId: string, userId: string, isActive: b
       vars: { date: parts.date },
       dedupeKey: `${isActive ? 'account.reactivated' : 'account.suspended'}:${userId}:${parts.date}`,
     });
+    if (target.email) {
+      const { resolvePublicAppUrl } = await import('../config/app-url');
+      const { notifyEmail } = await import('../notifications/notify-email');
+      const appUrl = resolvePublicAppUrl();
+      const eventKey = isActive ? 'account.reactivated' : 'account.suspended';
+      await notifyEmail({
+        eventKey,
+        toEmail: target.email,
+        vars: {
+          dateFa: parts.date,
+          ...(isActive ? { actionUrl: `${appUrl}/login` } : {}),
+        },
+        dedupeKey: `${eventKey}:email:${userId}:${parts.date}`,
+      });
+    }
   } catch {
     /* sms optional */
   }

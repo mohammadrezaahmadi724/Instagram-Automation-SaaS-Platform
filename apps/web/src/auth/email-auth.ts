@@ -298,20 +298,29 @@ export async function resetPasswordWithToken(token: string, password: string) {
     });
     await tx.session.deleteMany({ where: { userId: user.id } });
   });
-  if (user.phoneE164) {
-    try {
+  try {
+    const { tehranDateParts } = await import('../messaging/sms-vars');
+    const parts = tehranDateParts(new Date());
+    if (user.phoneE164) {
       const { notifySms } = await import('../messaging/sms-notify');
-      const { tehranDateParts } = await import('../messaging/sms-vars');
-      const parts = tehranDateParts(new Date());
       await notifySms({
         eventKey: 'security.password_changed',
         userId: user.id,
         vars: { date: parts.date, time: parts.time },
         dedupeKey: `security.password_changed:${user.id}:${Date.now()}`,
       });
-    } catch {
-      /* sms optional */
     }
+    if (user.email) {
+      const { notifyEmail } = await import('../notifications/notify-email');
+      await notifyEmail({
+        eventKey: 'security.password_changed',
+        userId: user.id,
+        vars: { dateFa: parts.date, timeFa: parts.time },
+        dedupeKey: `security.password_changed:email:${user.id}:${parts.date}:${parts.time}`,
+      });
+    }
+  } catch {
+    /* notify optional */
   }
   return { ok: true as const, data: { changed: true as const } };
 }

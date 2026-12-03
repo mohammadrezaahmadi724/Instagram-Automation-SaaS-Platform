@@ -2,7 +2,12 @@ import { getPrisma } from '@directora/db';
 import { buildSmsAdapter, type SmsProviderRow } from '@directora/messaging';
 import { decryptSecret } from '@directora/core';
 import type { Redis } from 'ioredis';
+import { notifyEmailWorker } from './notify-email.js';
 import { notifySmsWorker } from './notify-sms.js';
+
+function appUrl() {
+  return (process.env.APP_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
+}
 
 function encryption() {
   const key = process.env.ENCRYPTION_KEY;
@@ -55,6 +60,17 @@ export async function processSmsBalanceScan(redis: Redis) {
       const numeric = Number(String(bal.balance).replace(/,/g, ''));
       if (Number.isFinite(numeric) && numeric < threshold) {
         const day = new Date().toISOString().slice(0, 10);
+        const emailDedupe = `admin.sms_low_balance:email:${row.id}:${day}`;
+        await notifyEmailWorker(redis, {
+          eventKey: 'admin.sms_low_balance',
+          superAdmins: true,
+          vars: {
+            providerLabel: row.label,
+            balance: String(bal.balance),
+            actionUrl: `${appUrl()}/admin/messaging/sms`,
+          },
+          dedupeKey: emailDedupe,
+        });
         const dedupe = `admin.sms_low_balance:${row.id}:${day}`;
         const existing = await db.smsMessage.findUnique({ where: { dedupeKey: dedupe } });
         if (!existing) {

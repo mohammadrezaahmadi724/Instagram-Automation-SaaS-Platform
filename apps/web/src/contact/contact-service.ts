@@ -71,7 +71,9 @@ export async function submitContactMessage(request: Request) {
       typeof (business.valueJson as Record<string, unknown>).email === 'string'
         ? ((business.valueJson as Record<string, unknown>).email as string)
         : 'info@directora.ir';
+    const { resolvePublicAppUrl } = await import('../config/app-url');
     const { emitNotification } = await import('../notifications/emit-notification');
+    const appUrl = resolvePublicAppUrl();
     await emitNotification({
       eventKey: 'contact.form_submitted',
       toEmail: email,
@@ -81,6 +83,7 @@ export async function submitContactMessage(request: Request) {
         name,
         contact: contactRaw,
         preview: message.slice(0, 200),
+        actionUrl: `${appUrl}/admin/crm/contact-messages`,
       },
     });
   } catch {

@@ -259,11 +259,23 @@ export async function processWebhookJob(input: {
       try {
         const day = new Date().toISOString().slice(0, 10);
         const { notifySmsWorker } = await import('./messaging/notify-sms.js');
+        const accountName = account.username ?? account.igUserId;
         await notifySmsWorker(input.redis, {
           eventKey: 'instagram.disconnected',
           workspaceId: account.workspaceId,
-          vars: { account: account.username ?? account.igUserId },
+          vars: { account: accountName },
           dedupeKey: `instagram.disconnected:${account.id}:${day}`,
+        });
+        const appBase = (process.env.APP_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
+        const { notifyEmailWorker } = await import('./messaging/notify-email.js');
+        await notifyEmailWorker(input.redis, {
+          eventKey: 'instagram.disconnected',
+          workspaceId: account.workspaceId,
+          vars: {
+            accountName,
+            actionUrl: `${appBase}/app/instagram`,
+          },
+          dedupeKey: `instagram.disconnected:email:${account.id}:${day}`,
         });
       } catch {
         /* sms optional */
@@ -413,11 +425,23 @@ export async function refreshDueTokens(redisUnused?: Redis) {
           if (!redisUnused) throw new Error('no-redis');
           const day = new Date().toISOString().slice(0, 10);
           const { notifySmsWorker } = await import('./messaging/notify-sms.js');
+          const accountName = account.username ?? account.igUserId;
           await notifySmsWorker(redisUnused, {
             eventKey: 'instagram.disconnected',
             workspaceId: account.workspaceId,
-            vars: { account: account.username ?? account.igUserId },
+            vars: { account: accountName },
             dedupeKey: `instagram.disconnected:${account.id}:${day}`,
+          });
+          const appBase = (process.env.APP_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '');
+          const { notifyEmailWorker } = await import('./messaging/notify-email.js');
+          await notifyEmailWorker(redisUnused, {
+            eventKey: 'instagram.disconnected',
+            workspaceId: account.workspaceId,
+            vars: {
+              accountName,
+              actionUrl: `${appBase}/app/instagram`,
+            },
+            dedupeKey: `instagram.disconnected:email:${account.id}:${day}`,
           });
         } catch {
           /* sms optional */

@@ -71,7 +71,7 @@ export async function verifyAccountPhoneOtp(
 
   const current = await client.user.findUnique({
     where: { id: userId },
-    select: { phoneE164: true },
+    select: { phoneE164: true, email: true },
   });
   if (!current) return fail(404, 'کاربر پیدا نشد');
   if (current.phoneE164 === phone) {
@@ -110,6 +110,15 @@ export async function verifyAccountPhoneOtp(
         phoneE164: previousPhone,
         vars: { date, last4 },
       });
+      if (current.email) {
+        const { notifyEmail } = await import('../notifications/notify-email');
+        await notifyEmail({
+          eventKey: 'security.phone_changed',
+          toEmail: current.email,
+          vars: { dateFa: date, last4 },
+          dedupeKey: `security.phone_changed:email:${userId}:${date}`,
+        });
+      }
     } catch {
       // notification is best-effort
     }

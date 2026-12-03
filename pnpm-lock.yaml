@@ -440,6 +440,9 @@ importers:
       '@directora/config':
         specifier: workspace:*
         version: link:../config
+      '@directora/core':
+        specifier: workspace:*
+        version: link:../core
       '@types/node':
         specifier: 24.19.2
         version: 24.19.2

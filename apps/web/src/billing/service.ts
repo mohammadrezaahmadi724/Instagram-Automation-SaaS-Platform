@@ -166,6 +166,32 @@ export async function submitReceipt(token: string, body: unknown) {
       vars: { amount, workspace: profile.data.workspace?.name ?? '—' },
       dedupeKey: `admin.receipt_pending:${receipt.id}`,
     });
+    const { resolvePublicAppUrl } = await import('../config/app-url');
+    const { notifyEmail } = await import('../notifications/notify-email');
+    const appUrl = resolvePublicAppUrl();
+    const workspaceName = profile.data.workspace?.name ?? '—';
+    await notifyEmail({
+      eventKey: 'billing.receipt_submitted',
+      userId: profile.data.user.id,
+      workspaceId,
+      vars: {
+        workspaceName,
+        amountToman: amount,
+        referenceCode: receipt.referenceCode,
+        actionUrl: `${appUrl}/app/billing`,
+      },
+      dedupeKey: `billing.receipt_submitted:email:${receipt.id}`,
+    });
+    await notifyEmail({
+      eventKey: 'admin.receipt_pending',
+      superAdmins: true,
+      vars: {
+        workspaceName,
+        amountToman: amount,
+        actionUrl: `${appUrl}/admin/receipts`,
+      },
+      dedupeKey: `admin.receipt_pending:email:${receipt.id}`,
+    });
   } catch {
     /* sms must not break submit */
   }

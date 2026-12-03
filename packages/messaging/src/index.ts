@@ -48,6 +48,9 @@ export type {
 } from './email/types';
 export { EmailSendError } from './email/types';
 export { renderNotificationTemplate } from './email/render-template';
+export { buildNotificationEmail, type BuildNotificationEmailTemplate } from './email/build-notification-email';
+export { renderEmailLayout, type RenderEmailLayoutInput, type EmailLayoutCta } from './email/layout';
+export { heading, paragraph, infoRows, callout, mutedNote } from './email/blocks';
 export { maskEmail, sanitizeEmailErrorMessage } from './email/sanitize';
 export { emailAdapterCatalog, buildEmailAdapter, emailAdapterImplemented } from './email/adapters/registry';
 export { processEmailSend, type ProcessEmailContext, type StoredEmailPayload } from './email/process-outbound';
