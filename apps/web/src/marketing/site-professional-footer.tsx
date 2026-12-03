@@ -8,6 +8,7 @@ import {
 } from '@directora/core';
 import Link from 'next/link';
 import { BrandMark } from './brand-mark';
+import { TrustBadgeDisplay } from './trust-badge-display';
 
 function FooterLinks({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   if (!links.length) return null;
@@ -35,12 +36,9 @@ function TrustBadges({ trust }: { trust: TrustBadgeSlots }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       {items.map((html) => (
-        <div
-          key={html.slice(0, 40)}
-          className="rounded bg-white p-1"
-          // eslint-disable-next-line react/no-danger -- server-sanitized trust badge HTML
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        <div key={html.slice(0, 40)} className="rounded bg-white p-1 dark:bg-white">
+          <TrustBadgeDisplay html={html} />
+        </div>
       ))}
     </div>
   );

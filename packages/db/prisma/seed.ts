@@ -4,7 +4,9 @@ import {
   DEFAULT_ABOUT_DRAFT,
   DEFAULT_ENAMAD_BADGE_HTML,
   DEFAULT_SITE_BUSINESS,
+  DEFAULT_PRIVACY_PUBLISHED,
   DEFAULT_SITE_FOOTER,
+  DEFAULT_TERMS_PUBLISHED,
   defaultAuthMethodsSetting,
 } from '@directora/core';
 import { getPrisma } from '../src/client.ts';
@@ -100,6 +102,14 @@ const settings = [
   {
     key: 'site.about',
     valueJson: { published: null, draft: DEFAULT_ABOUT_DRAFT },
+  },
+  {
+    key: 'site.terms',
+    valueJson: { published: DEFAULT_TERMS_PUBLISHED, draft: DEFAULT_TERMS_PUBLISHED },
+  },
+  {
+    key: 'site.privacy',
+    valueJson: { published: DEFAULT_PRIVACY_PUBLISHED, draft: DEFAULT_PRIVACY_PUBLISHED },
   },
   {
     key: 'site.refund_policy',
@@ -278,9 +288,24 @@ for (const event of notificationEvents) {
       smsEnabled: event.defaultEnabled.SMS,
       inappEnabled: event.defaultEnabled.INAPP,
     },
-    update: {},
+    update: {
+      emailEnabled: event.defaultEnabled.EMAIL,
+      smsEnabled: event.defaultEnabled.SMS,
+      inappEnabled: event.defaultEnabled.INAPP,
+    },
   });
 }
+
+await prisma.notificationEventSetting.upsert({
+  where: { eventKey: 'contact.form_submitted' },
+  create: {
+    eventKey: 'contact.form_submitted',
+    emailEnabled: true,
+    smsEnabled: false,
+    inappEnabled: false,
+  },
+  update: { emailEnabled: true },
+});
 
 const marketingWindow = await prisma.systemSetting.findUnique({ where: { key: 'marketing.sms_window' } });
 if (!marketingWindow) {

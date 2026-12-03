@@ -57,6 +57,21 @@ export async function readAboutEnvelope(databaseUrl: string | undefined): Promis
   }
 }
 
+export async function readAboutAdmin(databaseUrl: string | undefined) {
+  const envelope = await readAboutEnvelope(databaseUrl);
+  const draft = envelope.draft ?? envelope.published ?? DEFAULT_ABOUT_DRAFT;
+  return { envelope, draft, published: envelope.published };
+}
+
+export async function readRefundAdmin(databaseUrl: string | undefined) {
+  const envelope = await readRefundEnvelope(databaseUrl);
+  const raw = envelope.draft ?? envelope.published ?? { title: 'شرایط خرید و بازگشت وجه', body: '' };
+  const draft: { title?: string; body?: string } = {};
+  if (raw.title) draft.title = raw.title;
+  if (raw.body) draft.body = raw.body;
+  return { envelope, draft, published: envelope.published };
+}
+
 export async function loadAboutForRender(databaseUrl: string | undefined, previewDraft: boolean) {
   const envelope = await readAboutEnvelope(databaseUrl);
   const picked = pickCmsForRender(envelope, { previewDraft });

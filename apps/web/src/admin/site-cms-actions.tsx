@@ -4,10 +4,10 @@ import { Button } from '@directora/ui';
 import Link from 'next/link';
 import { fetchCsrfToken } from '../auth/client-auth';
 
-export function SiteCmsPreviewLink() {
+export function SiteCmsPreviewLink({ href = '/?cms_preview=1' }: { href?: string }) {
   return (
     <Link
-      href="/?cms_preview=1"
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-flex min-h-11 items-center rounded-md border border-border px-4 text-sm font-semibold"

@@ -71,6 +71,36 @@ const nav: ShellNavItem[] = [
     icon: <Icon name="bars" size={20} />,
   },
   {
+    href: '/admin/site/footer',
+    label: 'فوتر سایت',
+    group: 'بازاریابی',
+    icon: <Icon name="bars" size={20} />,
+  },
+  {
+    href: '/admin/site/about',
+    label: 'درباره ما',
+    group: 'بازاریابی',
+    icon: <Icon name="marketing" size={20} />,
+  },
+  {
+    href: '/admin/site/terms',
+    label: 'شرایط استفاده',
+    group: 'بازاریابی',
+    icon: <Icon name="marketing" size={20} />,
+  },
+  {
+    href: '/admin/site/privacy',
+    label: 'حریم خصوصی',
+    group: 'بازاریابی',
+    icon: <Icon name="marketing" size={20} />,
+  },
+  {
+    href: '/admin/site/refund-policy',
+    label: 'بازگشت وجه',
+    group: 'بازاریابی',
+    icon: <Icon name="marketing" size={20} />,
+  },
+  {
     href: '/admin/site/blog',
     label: 'وبلاگ',
     group: 'بازاریابی',

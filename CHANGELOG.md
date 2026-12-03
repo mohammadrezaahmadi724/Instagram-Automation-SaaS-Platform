@@ -18,7 +18,7 @@
 - فاز 08e: وبلاگ/لندینگ CMS، sitemap/robots، metadataBase و JSON-LD، صفحه‌بندی فشرده ادمین.
 - فاز 08f (ADR-023): TOTP اجباری Super Admin، Google OAuth PKCE، `UserOAuthAccount`/`UserTotpBackupCode`، APIهای `/api/auth/totp/*` و `/api/auth/google/*`، پنل `otpParamName` پیامک؛ اسکرین‌شات `docs/screenshots/08f-after/`.
 - اصلاح 08f: QR تصویری TOTP (`qrcode`)، تأیید ذخیرهٔ کدهای بازیابی (کپی/دانلود txt)، ویرایش `otpParamName` درگاه SMS.
-- فاز 08g: `site.business` / `site.trust_badges` / `site.footer`، sanitize نماد اینماد، فوتر حرفه‌ای، `/about` `/contact` `/pricing` `/refund-policy`، CRM `ContactMessage`، رویداد `contact.form_submitted`؛ اسکرین‌شات `docs/screenshots/08g-after/`.
+- فاز 08g (بسته): CMS ادمین about/refund/terms/privacy/footer، `publicSite` روی terms/privacy، CSP production برای enamad، fallback نماد، seed `contact.form_submitted`.
 
 ### Changed
 

@@ -2,6 +2,7 @@ import { displayBusinessField, formatIranPhoneDisplay, toPersianDigits, type Abo
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { loadAboutForRender } from '../../src/marketing/about-cms-service';
+import { cmsPreviewDraft } from '../../src/marketing/cms-preview';
 import { MarketingShell } from '../../src/marketing/shell';
 import { loadMarketingPageProps } from '../../src/marketing/marketing-page-props';
 import { readSiteBusiness } from '../../src/marketing/site-settings-service';
@@ -34,7 +35,7 @@ export default async function AboutPage({
   searchParams: Promise<{ cms_preview?: string }>;
 }) {
   const params = await searchParams;
-  const preview = params.cms_preview === '1';
+  const preview = await cmsPreviewDraft(params);
   const [{ loggedIn, publicSite }, doc, business] = await Promise.all([
     loadMarketingPageProps(),
     loadAboutForRender(process.env.DATABASE_URL, preview),
