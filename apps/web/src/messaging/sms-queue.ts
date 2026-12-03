@@ -1,10 +1,4 @@
-import {
-  bullmqEntityJobId,
-  isBullmqDuplicateJobError,
-  productQueueNames,
-  smsOutboundJobAttempts,
-  smsOutboundJobBackoff,
-} from '@directora/core';
+import { isBullmqDuplicateJobError, productQueueNames, smsOutboundJobOpts } from '@directora/core';
 import Redis from 'ioredis';
 
 let queue: import('bullmq').Queue | null = null;
@@ -29,19 +23,8 @@ export type SmsOutboundJob = {
 export async function enqueueSmsOutbound(smsMessageId: string, vars: Record<string, string>) {
   const jobs = await smsOutboundQueue();
   if (!jobs) return false;
-  const jobId = bullmqEntityJobId(smsMessageId);
   try {
-    await jobs.add(
-      'send',
-      { smsMessageId, vars },
-      {
-        jobId,
-        removeOnComplete: 1000,
-        removeOnFail: 5000,
-        attempts: smsOutboundJobAttempts,
-        backoff: smsOutboundJobBackoff,
-      },
-    );
+    await jobs.add('send', { smsMessageId, vars }, smsOutboundJobOpts(smsMessageId));
   } catch (error) {
     if (isBullmqDuplicateJobError(error)) return true;
     throw error;

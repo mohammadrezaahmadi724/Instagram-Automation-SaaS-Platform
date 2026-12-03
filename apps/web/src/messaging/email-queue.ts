@@ -1,10 +1,4 @@
-import {
-  bullmqEntityJobId,
-  emailOutboundJobAttempts,
-  emailOutboundJobBackoff,
-  isBullmqDuplicateJobError,
-  productQueueNames,
-} from '@directora/core';
+import { addEmailOutboundJob, productQueueNames } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import Redis from 'ioredis';
 
@@ -22,48 +16,7 @@ export async function emailOutboundQueue() {
   return queue;
 }
 
-type QueueLike = {
-  add: (
-    name: string,
-    data: { emailMessageId: string },
-    opts: {
-      jobId: string;
-      removeOnComplete: number;
-      removeOnFail: number;
-      attempts: number;
-      backoff: { type: 'exponential'; delay: number };
-    },
-  ) => Promise<unknown>;
-  getJob: (jobId: string) => Promise<{ getState: () => Promise<string>; remove: () => Promise<void> } | undefined>;
-};
-
-export async function addEmailOutboundJob(jobs: QueueLike, emailMessageId: string) {
-  const jobId = bullmqEntityJobId(emailMessageId);
-  const opts = {
-    jobId,
-    removeOnComplete: 1000,
-    removeOnFail: 5000,
-    attempts: emailOutboundJobAttempts,
-    backoff: emailOutboundJobBackoff,
-  };
-  const existing = await jobs.getJob(jobId);
-  if (existing) {
-    const state = await existing.getState();
-    if (state === 'waiting' || state === 'delayed' || state === 'active' || state === 'prioritized') {
-      return true;
-    }
-    if (state === 'completed' || state === 'failed') {
-      await existing.remove().catch(() => undefined);
-    }
-  }
-  try {
-    await jobs.add('send', { emailMessageId }, opts);
-  } catch (error) {
-    if (isBullmqDuplicateJobError(error)) return true;
-    throw error;
-  }
-  return true;
-}
+export { addEmailOutboundJob } from '@directora/core';
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -112,8 +65,8 @@ export async function recoverQueuedEmailOutbound(limit = 50) {
   });
   let recovered = 0;
   for (const row of rows) {
-    const ok = await enqueueEmailOutbound(row.id);
-    if (ok) recovered += 1;
+    const added = await addEmailOutboundJob(jobs, row.id);
+    if (added) recovered += 1;
   }
   return { recovered };
 }

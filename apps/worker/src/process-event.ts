@@ -1,6 +1,5 @@
-import { decryptSecret, encryptSecret } from '@directora/core';
+import { decryptSecret, dmFollowUpBullmqJobId, encryptSecret, productQueueNames } from '@directora/core';
 import { getPrisma, upsertWorkspaceContactFromDm } from '@directora/db';
-import { productQueueNames } from '@directora/core';
 import {
   InstagramApiError,
   createInstagramApi,
@@ -346,7 +345,7 @@ export async function processWebhookJob(input: {
           webhookEventId: row.id,
         };
         await outboundQueue.add('dm.follow-up', jobData, {
-          jobId: `followup:${saved.id}:${event.igsid}:${row.id}`,
+          jobId: dmFollowUpBullmqJobId(saved.id, event.igsid, row.id),
           delay: delayMs,
           attempts: 3,
           backoff: { type: 'exponential', delay: 2000 },

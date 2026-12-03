@@ -10,7 +10,7 @@
 
 ### Fixed
 
-- BullMQ: `jobId` بدون `:` برای صف‌های ایمیل، SMS و کمپین؛ enqueue ایمیل idempotent؛ بازیابی `email_messages` با وضعیت `QUEUED` هنگام آماده‌شدن worker.
+- BullMQ: `jobId` بدون `:` (web + worker: کمپین، notify-sms، follow-up DM)؛ `bullmqEntityJobId` روی `:` خطا می‌دهد؛ `addEmailOutboundJob` مشترک در core؛ شمارش recovery فقط enqueue واقعی.
 - ثبت‌نام ایمیل: هندل `P2002` بدون 500؛ پیام مخصوص ثبت‌نام؛ نمایش سیاست طول رمز برای خطای zod.
 
 ### Added

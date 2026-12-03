@@ -1,43 +1,7 @@
-import {
-  bullmqEntityJobId,
-  emailOutboundJobAttempts,
-  emailOutboundJobBackoff,
-  isBullmqDuplicateJobError,
-  productQueueNames,
-} from '@directora/core';
+import { addEmailOutboundJob, productQueueNames } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import { Queue } from 'bullmq';
 import type { Redis } from 'ioredis';
-
-async function enqueueQueuedRow(queue: Queue, emailMessageId: string) {
-  const jobId = bullmqEntityJobId(emailMessageId);
-  const existing = await queue.getJob(jobId);
-  if (existing) {
-    const state = await existing.getState();
-    if (state === 'waiting' || state === 'delayed' || state === 'active' || state === 'prioritized') {
-      return;
-    }
-    if (state === 'completed' || state === 'failed') {
-      await existing.remove().catch(() => undefined);
-    }
-  }
-  try {
-    await queue.add(
-      'send',
-      { emailMessageId },
-      {
-        jobId,
-        removeOnComplete: 1000,
-        removeOnFail: 5000,
-        attempts: emailOutboundJobAttempts,
-        backoff: emailOutboundJobBackoff,
-      },
-    );
-  } catch (error) {
-    if (isBullmqDuplicateJobError(error)) return;
-    throw error;
-  }
-}
 
 export async function recoverStuckQueuedEmailMessages(connection: Redis, limit = 50) {
   const url = process.env.DATABASE_URL;
@@ -51,10 +15,12 @@ export async function recoverStuckQueuedEmailMessages(connection: Redis, limit =
       take: limit,
       select: { id: true },
     });
+    let recovered = 0;
     for (const row of rows) {
-      await enqueueQueuedRow(queue, row.id);
+      const added = await addEmailOutboundJob(queue, row.id);
+      if (added) recovered += 1;
     }
-    return { recovered: rows.length };
+    return { recovered };
   } finally {
     await queue.close();
   }

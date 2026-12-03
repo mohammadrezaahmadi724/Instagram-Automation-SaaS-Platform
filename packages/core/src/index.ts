@@ -19,15 +19,18 @@ export {
 } from './seo-content.js';
 export { decryptSecret, encryptSecret } from './crypto.js';
 export { productQueueNames } from './queues.js';
+export { addEmailOutboundJob, emailOutboundJobOpts, type EmailOutboundQueueLike } from './bullmq-email-outbound.js';
 export {
   bullmqEntityJobId,
   campaignDispatchJobAttempts,
   campaignDispatchJobBackoff,
+  dmFollowUpBullmqJobId,
   emailOutboundJobAttempts,
   emailOutboundJobBackoff,
   isBullmqDuplicateJobError,
   smsOutboundJobAttempts,
   smsOutboundJobBackoff,
+  smsOutboundJobOpts,
 } from './bullmq-jobs.js';
 export {
   notificationEvents,

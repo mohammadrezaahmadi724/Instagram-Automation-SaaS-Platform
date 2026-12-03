@@ -104,11 +104,16 @@ const emailWorker = new Worker(
   { connection: connection.duplicate(), concurrency: 2 },
 );
 emailWorker.on('ready', () => {
-  void recoverStuckQueuedEmailMessages(connection).then((result) => {
-    if (result.recovered > 0) {
-      log.info({ recovered: result.recovered }, 'email.queue.recovered');
-    }
-  });
+  void recoverStuckQueuedEmailMessages(connection)
+    .then((result) => {
+      if (result.recovered > 0) {
+        log.info({ recovered: result.recovered }, 'email.queue.recovered');
+      }
+    })
+    .catch((error: unknown) => {
+      const name = error instanceof Error ? error.name : 'Error';
+      log.error({ name }, 'email.queue.recover_failed');
+    });
 });
 
 const smsWorker = new Worker(

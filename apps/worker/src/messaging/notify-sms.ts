@@ -1,7 +1,9 @@
 import {
+  isBullmqDuplicateJobError,
   productQueueNames,
   smsCategoryExemptFromOptOut,
   smsEventByKey,
+  smsOutboundJobOpts,
   type NotifySmsInput,
 } from '@directora/core';
 import { getPrisma } from '@directora/db';
@@ -19,17 +21,13 @@ async function enqueue(redis: Redis, smsMessageId: string, vars: Record<string, 
     connection: redis,
   });
   try {
-    await queue.add(
-      'send',
-      { smsMessageId, vars },
-      {
-        jobId: `sms:${smsMessageId}`,
-        removeOnComplete: 1000,
-        removeOnFail: 5000,
-        attempts: 5,
-        backoff: { type: 'exponential', delay: 3000 },
-      },
-    );
+    const opts = smsOutboundJobOpts(smsMessageId);
+    try {
+      await queue.add('send', { smsMessageId, vars }, opts);
+    } catch (error) {
+      if (isBullmqDuplicateJobError(error)) return;
+      throw error;
+    }
   } finally {
     await queue.close();
   }

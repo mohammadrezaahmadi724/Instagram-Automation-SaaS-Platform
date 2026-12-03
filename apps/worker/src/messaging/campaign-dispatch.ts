@@ -1,4 +1,5 @@
 import {
+  addEmailOutboundJob,
   decryptSecret,
   defaultSmsMarketingWindow,
   isWithinSmsMarketingWindow,
@@ -186,7 +187,7 @@ export async function processCampaignDispatchJob(job: Job<CampaignJob>, redis: R
           campaignId: campaign.id,
         },
       });
-      await emailQueue.add('send', { emailMessageId: message.id }, { jobId: `email:${message.id}` });
+      await addEmailOutboundJob(emailQueue, message.id);
       await db.campaignRecipient.update({
         where: { id: recipient.id },
         data: { status: 'QUEUED', emailMessageId: message.id },

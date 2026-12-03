@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bullmqEntityJobId, emailOutboundJobAttempts, emailOutboundJobBackoff } from '@directora/core';
-import { addEmailOutboundJob } from './email-queue.js';
+import { addEmailOutboundJob, bullmqEntityJobId, emailOutboundJobAttempts, emailOutboundJobBackoff } from '@directora/core';
 
 describe('addEmailOutboundJob', () => {
   it('enqueues with jobId equal to message id (no colon)', async () => {
     const messageId = 'msg-uuid-no-colons';
     const add = vi.fn().mockResolvedValue(undefined);
     const getJob = vi.fn().mockResolvedValue(undefined);
-    await addEmailOutboundJob({ add, getJob }, messageId);
+    const enqueued = await addEmailOutboundJob({ add, getJob }, messageId);
+    expect(enqueued).toBe(true);
     expect(add).toHaveBeenCalledOnce();
     const opts = add.mock.calls[0]?.[2];
     expect(opts?.jobId).toBe(messageId);
@@ -23,7 +23,8 @@ describe('addEmailOutboundJob', () => {
       getState: async () => 'waiting',
       remove: vi.fn(),
     });
-    await addEmailOutboundJob({ add, getJob }, 'queued-id');
+    const enqueued = await addEmailOutboundJob({ add, getJob }, 'queued-id');
+    expect(enqueued).toBe(false);
     expect(add).not.toHaveBeenCalled();
   });
 
@@ -34,7 +35,8 @@ describe('addEmailOutboundJob', () => {
       getState: async () => 'completed',
       remove,
     });
-    await addEmailOutboundJob({ add, getJob }, 'stuck-id');
+    const enqueued = await addEmailOutboundJob({ add, getJob }, 'stuck-id');
+    expect(enqueued).toBe(true);
     expect(remove).toHaveBeenCalled();
     expect(add).toHaveBeenCalledOnce();
   });
