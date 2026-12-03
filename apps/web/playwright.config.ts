@@ -18,7 +18,7 @@ const supportCaptureOnly = /08c-capture-support/.test(argv);
 const adminCrmCaptureOnly = /08d-capture-admin-crm/.test(argv);
 const seoCaptureOnly = /08e-capture-seo/.test(argv);
 const authCaptureOnly = /08f-capture-auth/.test(argv);
-const trustCaptureOnly = /08g-capture-trust/.test(argv);
+const trustCaptureOnly = /08g-capture-(trust|retake)/.test(argv);
 if (homeCaptureOnly && !process.env.CAPTURE_07F_BEFORE) {
   process.env.CAPTURE_07F_AFTER = '1';
 }

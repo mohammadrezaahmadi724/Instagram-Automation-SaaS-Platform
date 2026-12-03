@@ -17,7 +17,9 @@ test.describe('08g trust and public pages capture', () => {
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    await expect(page.locator('footer')).toBeVisible();
+    const footer = page.locator('footer');
+    await footer.scrollIntoViewIfNeeded();
+    await expect(footer).toBeVisible();
     await snap(page, 'footer-desktop-light.png');
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     await snap(page, 'footer-desktop-dark.png');
@@ -45,18 +47,16 @@ test.describe('08g trust and public pages capture', () => {
     await expect(page.getByRole('heading', { name: 'نمادهای اعتماد' })).toBeVisible();
     await snap(page, 'admin-trust-badges-desktop-light.png');
     const db = getPrisma(process.env.DATABASE_URL ?? '');
-    const user = await db.user.findFirst({ where: { phoneE164: phone } });
-    if (user) {
-      await db.user.update({
-        where: { id: user.id },
-        data: {
-          totpSecretEnc: null,
-          totpSecretKeyId: null,
-          totpEnabledAt: null,
-        },
-      });
-      await db.userTotpBackupCode.deleteMany({ where: { userId: user.id } });
-    }
+    const phoneE164 = `+98${phone.slice(1)}`;
+    const cleared = await db.user.update({
+      where: { phoneE164 },
+      data: {
+        totpSecretEnc: null,
+        totpSecretKeyId: null,
+        totpEnabledAt: null,
+      },
+    });
+    await db.userTotpBackupCode.deleteMany({ where: { userId: cleared.id } });
     await page.goto('/admin/security/totp');
     await expect(page.getByRole('heading', { name: 'فعال‌سازی Authenticator' })).toBeVisible({
       timeout: 15_000,

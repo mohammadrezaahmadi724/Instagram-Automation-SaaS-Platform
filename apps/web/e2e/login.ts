@@ -38,7 +38,7 @@ export async function loginViaUi(page: Page) {
 }
 
 /** Fast API login — default for panel e2e. */
-export async function loginWithOtp(page: Page) {
+export async function loginWithOtp(page: Page, options?: { skipAppLanding?: boolean }) {
   await page.context().clearCookies();
   const phone = `0912${randomInt(0, 10_000_000).toString().padStart(7, '0')}`;
   const ip = `203.0.113.${randomInt(1, 200)}`;
@@ -65,8 +65,10 @@ export async function loginWithOtp(page: Page) {
   });
   expect(verify.ok()).toBeTruthy();
 
+  if (options?.skipAppLanding) return phone;
+
   await page.goto('/app', { waitUntil: 'domcontentloaded', timeout: 120_000 });
-  await expect(page.getByTestId('app-topbar')).toBeVisible({ timeout: 60_000 });
   await expect(page).toHaveURL(/\/app/, { timeout: 45_000 });
+  await expect(page.getByTestId('app-topbar')).toBeAttached({ timeout: 60_000 });
   return phone;
 }

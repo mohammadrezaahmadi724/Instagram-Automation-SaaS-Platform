@@ -86,33 +86,49 @@ export async function visitOk(page: Page, path: string) {
   await page.waitForLoadState('load').catch(() => undefined);
 }
 
-export async function promotePhoneToSuperAdmin(rawPhone: string, sessionToken?: string) {
+export async function promotePhoneToSuperAdmin(
+  rawPhone: string,
+  sessionToken?: string,
+  options?: { withTotp?: boolean },
+) {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL required for admin QA');
   if (!process.env.ENCRYPTION_KEY) process.env.ENCRYPTION_KEY = '11'.repeat(32);
   if (!process.env.ENCRYPTION_KEY_ID) process.env.ENCRYPTION_KEY_ID = 'v1';
   const db = getPrisma(url);
   const phoneE164 = `+98${rawPhone.slice(1)}`;
-  const enc = encryptTotpSecret(generateTotpSecret());
+  const withTotp = options?.withTotp !== false;
   const now = new Date();
   const user = await db.user.update({
     where: { phoneE164 },
-    data: {
-      isSuperAdmin: true,
-      totpSecretEnc: enc.ciphertext,
-      totpSecretKeyId: enc.keyId,
-      totpEnabledAt: now,
-    },
+    data: withTotp
+      ? (() => {
+          const enc = encryptTotpSecret(generateTotpSecret());
+          return {
+            isSuperAdmin: true,
+            totpSecretEnc: enc.ciphertext,
+            totpSecretKeyId: enc.keyId,
+            totpEnabledAt: now,
+          };
+        })()
+      : {
+          isSuperAdmin: true,
+          totpSecretEnc: null,
+          totpSecretKeyId: null,
+          totpEnabledAt: null,
+        },
   });
+  await db.userTotpBackupCode.deleteMany({ where: { userId: user.id } });
+  const sessionPatch = withTotp ? { totpVerifiedAt: now } : { totpVerifiedAt: null };
   if (sessionToken) {
     await db.session.updateMany({
       where: { userId: user.id, tokenHash: createHash('sha256').update(sessionToken).digest('hex') },
-      data: { totpVerifiedAt: now },
+      data: sessionPatch,
     });
   } else {
     await db.session.updateMany({
       where: { userId: user.id, expiresAt: { gt: new Date() } },
-      data: { totpVerifiedAt: now },
+      data: sessionPatch,
     });
   }
 }

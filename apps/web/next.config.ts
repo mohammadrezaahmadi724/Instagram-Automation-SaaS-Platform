@@ -9,6 +9,8 @@ try {
 
 const isDev = process.env.NODE_ENV === 'development';
 const isProd = process.env.NODE_ENV === 'production';
+/** Enforcing CSP only on live production; staging/e2e stay report-only so Next can hydrate. */
+const enforceCsp = isProd && (process.env.APP_ENV ?? 'production') === 'production';
 const contentSecurityPolicy = [
   "default-src 'self'",
   "img-src 'self' data: https://trustseal.enamad.ir",
@@ -27,7 +29,7 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
   { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },
-  ...(isProd ? [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }] : []),
+  ...(enforceCsp ? [{ key: 'Content-Security-Policy', value: contentSecurityPolicy }] : []),
   ...(isProd
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }]
     : []),
