@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- فونت: `Vazirmatn-variable.woff2` بدون براکت در نام فایل؛ `variable` + `className` روی `html`/`body`؛ preload فونت؛ enamad `loading=lazy`/`decoding=async`.
 - CSP: header اجباری فقط وقتی `APP_ENV=production`؛ staging/e2e فقط Report-Until (hydration و capture Playwright).
 - e2e 08g: retake اسکرین‌شات TOTP/footer، `promotePhoneToSuperAdmin` با `withTotp: false`، اصلاح `phoneE164` در capture trust.
 - ادمین کاربران: برچسب فیلترها، صفحه‌بندی فشرده یک‌بار (بدون دوبل DataTable).

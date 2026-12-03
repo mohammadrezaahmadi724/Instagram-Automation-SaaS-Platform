@@ -19,15 +19,12 @@ export const metadata: Metadata = {
   },
 };
 
+const vazirmatnFont = `${vazirmatn.variable} ${vazirmatn.className}`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="fa"
-      dir="rtl"
-      className={vazirmatn.variable}
-      suppressHydrationWarning
-    >
-      <body>
+    <html lang="fa" dir="rtl" className={vazirmatnFont} suppressHydrationWarning>
+      <body className={vazirmatnFont}>
         <OrganizationWebSiteJsonLd />
         <AppThemeProvider>
           {children}

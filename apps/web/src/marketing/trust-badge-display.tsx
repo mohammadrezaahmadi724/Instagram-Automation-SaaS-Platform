@@ -33,6 +33,8 @@ export function TrustBadgeDisplay({ html }: { html: string }) {
         src={parsed.src}
         alt="نماد اعتماد الکترونیکی"
         referrerPolicy="origin"
+        loading="lazy"
+        decoding="async"
         className="max-h-24 w-auto"
         onError={() => setFailed(true)}
       />

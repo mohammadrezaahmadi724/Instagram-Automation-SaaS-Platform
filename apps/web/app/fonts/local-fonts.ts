@@ -1,7 +1,7 @@
 import localFont from 'next/font/local';
 
 export const vazirmatn = localFont({
-  src: './Vazirmatn[wght].woff2',
+  src: './Vazirmatn-variable.woff2',
   variable: '--font-sans',
   display: 'swap',
   weight: '100 900',
