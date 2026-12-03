@@ -14,6 +14,7 @@ type Provider = {
   priority: number;
   serviceLine: string | null;
   otpTemplate: string | null;
+  settingsJson: unknown;
   lastTestAt: string | null;
   lastTestOk: boolean | null;
   verifiedAt: string | null;
@@ -90,6 +91,44 @@ export function SmsProvidersPanel({
       body: JSON.stringify({ label: item.label, isActive: active }),
     });
     if (!response.ok) return;
+    router.refresh();
+  }
+
+  async function saveProviderEdit(
+    item: Provider,
+    patch: {
+      label: string;
+      serviceLine: string;
+      otpTemplate: string;
+      otpParamName: string;
+    },
+  ) {
+    setPending(true);
+    setError('');
+    const csrf = await fetchCsrfToken();
+    const settingsJson = {
+      ...(item.settingsJson && typeof item.settingsJson === 'object' ? item.settingsJson : {}),
+      ...(item.adapter === 'smsir' || item.adapter === 'ippanel'
+        ? { otpParamName: patch.otpParamName.trim() || (item.adapter === 'ippanel' ? 'code' : 'Code') }
+        : {}),
+    };
+    const response = await fetch(`/api/admin/sms/providers/${item.id}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+      body: JSON.stringify({
+        label: patch.label,
+        serviceLine: patch.serviceLine || null,
+        otpTemplate: patch.otpTemplate || null,
+        settingsJson,
+      }),
+    });
+    setPending(false);
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) {
+      setError(body.error ?? 'ذخیره ممکن نشد');
+      return;
+    }
     router.refresh();
   }
 
@@ -207,7 +246,17 @@ export function SmsProvidersPanel({
         </Button>
       </div>
 
-      <ProviderList providers={providers} onToggle={toggleActive} onTest={sendTest} testPhone={testPhone} setTestPhone={setTestPhone} pending={pending} />
+      <ProviderList
+        providers={providers}
+        onToggle={toggleActive}
+        onTest={sendTest}
+        onSaveEdit={saveProviderEdit}
+        testPhone={testPhone}
+        setTestPhone={setTestPhone}
+        pending={pending}
+        setPending={setPending}
+        setError={setError}
+      />
 
       <Link href="/admin/messaging/sms/logs" className="text-link text-sm">
         مشاهدهٔ لاگ تحویل پیامک
@@ -220,17 +269,31 @@ function ProviderList({
   providers,
   onToggle,
   onTest,
+  onSaveEdit,
   testPhone,
   setTestPhone,
   pending,
+  setPending,
+  setError,
 }: {
   providers: Provider[];
   onToggle: (item: Provider, active: boolean) => void;
   onTest: (id: string) => void;
+  onSaveEdit: (
+    item: Provider,
+    patch: { label: string; serviceLine: string; otpTemplate: string; otpParamName: string },
+  ) => Promise<void>;
   testPhone: string;
   setTestPhone: (value: string) => void;
   pending: boolean;
+  setPending: (value: boolean) => void;
+  setError: (value: string) => void;
 }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editLabel, setEditLabel] = useState('');
+  const [editServiceLine, setEditServiceLine] = useState('');
+  const [editOtpTemplate, setEditOtpTemplate] = useState('');
+  const [editOtpParamName, setEditOtpParamName] = useState('Code');
   if (providers.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
@@ -243,28 +306,120 @@ function ProviderList({
       <FormField id="test-phone" label="شماره برای ارسال آزمایشی">
         {(field) => <Input {...field} value={testPhone} onChange={(e) => setTestPhone(e.target.value)} />}
       </FormField>
-      {providers.map((item) => (
-        <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="font-semibold">{item.label}</p>
-            <p className="text-sm text-muted">
-              {item.adapter} · اولویت {item.priority}
-              {item.verifiedAt ? ' · تأییدشده' : ' · تأییدنشده با سرویس واقعی'}
-            </p>
-            {item.lastTestAt ? (
-              <p className="text-xs text-muted">
-                آخرین تست: {item.lastTestOk ? 'موفق' : 'ناموفق'} ({new Date(item.lastTestAt).toLocaleString('fa-IR')})
-              </p>
+      {providers.map((item) => {
+        const settings: Record<string, unknown> =
+          item.settingsJson && typeof item.settingsJson === 'object' && !Array.isArray(item.settingsJson)
+            ? (item.settingsJson as Record<string, unknown>)
+            : {};
+        const paramDefault = item.adapter === 'ippanel' ? 'code' : 'Code';
+        const paramFromDb =
+          typeof settings.otpParamName === 'string' && settings.otpParamName.trim()
+            ? settings.otpParamName.trim()
+            : paramDefault;
+        const editing = editingId === item.id;
+        return (
+          <div key={item.id} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="font-semibold">{item.label}</p>
+                <p className="text-sm text-muted">
+                  {item.adapter} · اولویت {item.priority}
+                  {item.verifiedAt ? ' · تأییدشده' : ' · تأییدنشده با سرویس واقعی'}
+                </p>
+                {item.lastTestAt ? (
+                  <p className="text-xs text-muted">
+                    آخرین تست: {item.lastTestOk ? 'موفق' : 'ناموفق'} (
+                    {new Date(item.lastTestAt).toLocaleString('fa-IR')})
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Switch
+                  checked={item.isActive}
+                  onCheckedChange={(checked) => void onToggle(item, checked)}
+                  aria-label="فعال"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (editing) {
+                      setEditingId(null);
+                      return;
+                    }
+                    setEditingId(item.id);
+                    setEditLabel(item.label);
+                    setEditServiceLine(item.serviceLine ?? '');
+                    setEditOtpTemplate(item.otpTemplate ?? '');
+                    setEditOtpParamName(paramFromDb);
+                    setError('');
+                  }}
+                >
+                  {editing ? 'بستن' : 'ویرایش'}
+                </Button>
+                <Button type="button" variant="secondary" loading={pending} onClick={() => void onTest(item.id)}>
+                  ارسال پیامک تست
+                </Button>
+              </div>
+            </div>
+            {editing ? (
+              <div className="grid gap-3 border-t border-border pt-3 md:grid-cols-2">
+                <FormField id={`edit-label-${item.id}`} label="نام نمایشی">
+                  {(field) => (
+                    <Input {...field} value={editLabel} onChange={(e) => setEditLabel(e.target.value)} />
+                  )}
+                </FormField>
+                <FormField id={`edit-line-${item.id}`} label="خط / شماره خدماتی">
+                  {(field) => (
+                    <Input
+                      {...field}
+                      value={editServiceLine}
+                      onChange={(e) => setEditServiceLine(e.target.value)}
+                    />
+                  )}
+                </FormField>
+                <FormField id={`edit-otp-${item.id}`} label="الگو / پترن OTP">
+                  {(field) => (
+                    <Input
+                      {...field}
+                      value={editOtpTemplate}
+                      onChange={(e) => setEditOtpTemplate(e.target.value)}
+                    />
+                  )}
+                </FormField>
+                {item.adapter === 'smsir' || item.adapter === 'ippanel' ? (
+                  <FormField id={`edit-param-${item.id}`} label="نام پارامتر OTP">
+                    {(field) => (
+                      <Input
+                        {...field}
+                        value={editOtpParamName}
+                        onChange={(e) => setEditOtpParamName(e.target.value)}
+                        dir="ltr"
+                      />
+                    )}
+                  </FormField>
+                ) : null}
+                <div className="md:col-span-2">
+                  <Button
+                    type="button"
+                    loading={pending}
+                    onClick={() =>
+                      void onSaveEdit(item, {
+                        label: editLabel,
+                        serviceLine: editServiceLine,
+                        otpTemplate: editOtpTemplate,
+                        otpParamName: editOtpParamName,
+                      }).then(() => setEditingId(null))
+                    }
+                  >
+                    ذخیرهٔ تغییرات
+                  </Button>
+                </div>
+              </div>
             ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <Switch checked={item.isActive} onCheckedChange={(checked) => void onToggle(item, checked)} aria-label="فعال" />
-            <Button type="button" variant="secondary" loading={pending} onClick={() => void onTest(item.id)}>
-              ارسال پیامک تست
-            </Button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

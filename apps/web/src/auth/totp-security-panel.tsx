@@ -5,6 +5,7 @@ import { Button, FormField, Input } from '@directora/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { fetchCsrfToken, postWithCsrf } from './client-auth';
+import { TotpQrCode } from './totp-qr-code';
 
 type Mode = 'setup' | 'verify' | 'backup' | 'manage';
 
@@ -21,8 +22,37 @@ export function TotpSecurityPanel({
   const [otpauthUri, setOtpauthUri] = useState('');
   const [code, setCode] = useState('');
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [backupAck, setBackupAck] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+
+  async function copySecret() {
+    if (!secret) return;
+    try {
+      await navigator.clipboard.writeText(secret);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function downloadBackupCodes() {
+    const body = backupCodes.join('\n');
+    const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'directora-totp-backup-codes.txt';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function copyBackupCodes() {
+    try {
+      await navigator.clipboard.writeText(backupCodes.join('\n'));
+    } catch {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     if (mode !== 'setup') return;
@@ -123,7 +153,29 @@ export function TotpSecurityPanel({
             </li>
           ))}
         </ul>
-        <Button type="button" className="mt-4" onClick={() => router.replace(mandatory ? '/admin' : '/app/settings/security')}>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => void copyBackupCodes()}>
+            کپی همهٔ کدها
+          </Button>
+          <Button type="button" variant="secondary" onClick={downloadBackupCodes}>
+            دانلود فایل txt
+          </Button>
+        </div>
+        <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={backupAck}
+            onChange={(e) => setBackupAck(e.target.checked)}
+            className="mt-1"
+          />
+          <span>کدهای بازیابی را در جای امن ذخیره کردم.</span>
+        </label>
+        <Button
+          type="button"
+          className="mt-4"
+          disabled={!backupAck}
+          onClick={() => router.replace(mandatory ? '/admin' : '/app/settings/security')}
+        >
           ادامه
         </Button>
       </div>
@@ -196,20 +248,22 @@ export function TotpSecurityPanel({
       <h2 className="text-lg font-semibold">فعال‌سازی Authenticator</h2>
       <p className="mt-1 text-sm text-muted">QR را اسکن کنید یا کلید دستی را در اپ وارد کنید.</p>
       {otpauthUri ? (
-        <div className="mt-4 rounded border border-border bg-elevated p-4">
-          <p className="text-xs text-muted">otpauth (برای QR در اپ Authenticator)</p>
-          <p className="mt-2 break-all font-mono text-xs" dir="ltr">
-            {otpauthUri}
-          </p>
+        <div className="mt-4 flex flex-col items-center gap-3 rounded border border-border bg-elevated p-4">
+          <TotpQrCode uri={otpauthUri} label="QR کد Authenticator" />
         </div>
       ) : null}
       {secret ? (
-        <p className="mt-3 text-sm">
-          کلید دستی:{' '}
-          <bdi className="font-mono text-primary" dir="ltr">
-            {secret}
-          </bdi>
-        </p>
+        <div className="mt-3 flex flex-col gap-2 text-sm">
+          <span>
+            کلید دستی:{' '}
+            <bdi className="font-mono text-primary" dir="ltr">
+              {secret}
+            </bdi>
+          </span>
+          <Button type="button" variant="secondary" onClick={() => void copySecret()}>
+            کپی کلید
+          </Button>
+        </div>
       ) : null}
       <FormField id="totp-setup-code" label={`کد ${toPersianDigits('6')} رقمی`}>
         {(field) => (
