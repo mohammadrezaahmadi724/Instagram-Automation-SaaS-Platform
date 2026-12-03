@@ -705,6 +705,7 @@ enum SmsDeliveryStatus {
   DELIVERED
   FAILED
   UNDELIVERED
+  SKIPPED
 
   @@map("sms_delivery_status")
 }
@@ -732,9 +733,28 @@ model SmsProviderConfig {
   createdAt             DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   messages              SmsMessage[]
+  templates             SmsTemplate[]
 
   @@index([isActive, priority])
   @@map("sms_provider_configs")
+}
+
+model SmsTemplate {
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  providerId          String            @map("provider_id") @db.Uuid
+  eventKey            String            @map("event_key")
+  providerTemplateId  String            @map("provider_template_id")
+  paramMap            Json              @default("{}") @map("param_map")
+  isEnabled           Boolean           @default(true) @map("is_enabled")
+  lastTestAt          DateTime?         @map("last_test_at") @db.Timestamptz(3)
+  lastTestOk          Boolean?          @map("last_test_ok")
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  provider            SmsProviderConfig @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, eventKey])
+  @@index([eventKey])
+  @@map("sms_templates")
 }
 
 /// Delivery log — never store OTP body or code (SEC).

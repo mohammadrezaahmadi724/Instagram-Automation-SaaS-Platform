@@ -135,16 +135,21 @@ export function createSmsIrAdapter(
       if (!Number.isSafeInteger(templateId) || templateId <= 0) {
         throw new SmsSendError('شناسه قالب OTP باید عدد صحیح باشد', { retriable: false });
       }
-      const code = (input.tokens[0] ?? '').trim();
-      if (!code) throw new SmsSendError('کد OTP برای قالب خالی است', { retriable: false });
       const mobile = toIranMobile(input.toE164);
+      const parameters =
+        input.params && input.params.length > 0
+          ? input.params.map((item) => ({ name: item.name, value: item.value }))
+          : [{ name: otpParam, value: (input.tokens?.[0] ?? '').trim() }];
+      if (parameters.some((item) => !item.value)) {
+        throw new SmsSendError('مقدار پارامتر قالب خالی است', { retriable: false });
+      }
       return postJson(
         '/send/verify',
         creds,
         {
           mobile,
           templateId,
-          parameters: [{ name: otpParam, value: code }],
+          parameters,
         },
         secrets,
       );

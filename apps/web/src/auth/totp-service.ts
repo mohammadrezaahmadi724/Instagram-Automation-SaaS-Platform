@@ -154,6 +154,7 @@ export async function totpVerifySession(
   userId: string,
   sessionToken: string,
   code: string,
+  meta?: { ip?: string },
 ): Promise<AuthResult<{ verified: true }>> {
   if (await rateLimited(`totp:verify:${userId}`, 30, 3600)) return fail(429, 'سقف تلاش پر شده است');
   const client = db();
@@ -174,6 +175,25 @@ export async function totpVerifySession(
     targetType: 'session',
     targetId: userId,
   });
+  const user = await client.user.findUnique({
+    where: { id: userId },
+    select: { isSuperAdmin: true, phoneE164: true },
+  });
+  if (user?.isSuperAdmin && user.phoneE164) {
+    try {
+      const { notifySms } = await import('../messaging/sms-notify');
+      const { tehranDateParts } = await import('../messaging/sms-vars');
+      const parts = tehranDateParts(new Date());
+      await notifySms({
+        eventKey: 'security.admin_login',
+        userId,
+        vars: { date: parts.date, time: parts.time, ip: (meta?.ip ?? '—').slice(0, 25) },
+        dedupeKey: `security.admin_login:${userId}:${parts.date}:${parts.time}`,
+      });
+    } catch {
+      /* sms optional */
+    }
+  }
   return { ok: true, data: { verified: true } };
 }
 

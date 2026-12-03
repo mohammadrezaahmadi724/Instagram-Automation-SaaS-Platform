@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { requireCsrf } from '../../../../../src/auth/csrf';
-import { rejectCrossSite, jsonError, readCookie } from '../../../../../src/auth/http';
+import { clientIp, rejectCrossSite, jsonError, readCookie } from '../../../../../src/auth/http';
 import { loadSession } from '../../../../../src/auth/service';
 import { totpVerifySession } from '../../../../../src/auth/totp-service';
 
@@ -18,7 +18,9 @@ export async function POST(request: Request) {
   if (!session.user.totpEnabledAt) return jsonError('احراز دومرحله‌ای فعال نیست', 400);
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError('کد معتبر نیست', 400);
-  const result = await totpVerifySession(session.userId, token, parsed.data.code);
+  const result = await totpVerifySession(session.userId, token, parsed.data.code, {
+    ip: clientIp(request),
+  });
   if (!result.ok) return jsonError(result.error, result.status);
   return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
 }

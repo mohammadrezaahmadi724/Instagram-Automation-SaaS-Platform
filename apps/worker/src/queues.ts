@@ -19,6 +19,8 @@ export function createSystemWorker(
   handlers: {
     onPing: (at: string) => void;
     onSessionPurge?: () => Promise<number>;
+    onSmsSubscriptionScan?: () => Promise<void>;
+    onSmsBalanceScan?: () => Promise<void>;
   },
 ) {
   return new Worker(
@@ -32,6 +34,14 @@ export function createSystemWorker(
       if (job.name === 'session.purge') {
         const purged = handlers.onSessionPurge ? await handlers.onSessionPurge() : 0;
         return { purged };
+      }
+      if (job.name === 'sms.subscription.scan' && handlers.onSmsSubscriptionScan) {
+        await handlers.onSmsSubscriptionScan();
+        return { ok: true };
+      }
+      if (job.name === 'sms.balance.scan' && handlers.onSmsBalanceScan) {
+        await handlers.onSmsBalanceScan();
+        return { ok: true };
       }
       return { ignored: true };
     },

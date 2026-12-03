@@ -1,5 +1,6 @@
+import { buildPatternParams, patternParamsToTokens, type SmsParamMapEntry } from './sms-pattern-params';
 import { circuitOpen, recordSmsFailure, recordSmsSuccess } from './circuit-breaker';
-import type { SendPatternInput, SendResult, SendTextInput, SmsAdapter } from './types';
+import type { PatternParam, SendPatternInput, SendResult, SendTextInput, SmsAdapter } from './types';
 import { SmsSendError } from './types';
 
 export type DispatchTarget = {
@@ -8,20 +9,122 @@ export type DispatchTarget = {
   serviceLine: string | null;
   adsLine?: string | null;
   adsAutoAppendsOptOut?: boolean;
+  /** Legacy fallback when no SmsTemplate row */
   otpTemplate: string | null;
+  otpParamMap?: Record<string, SmsParamMapEntry>;
   isPrimary: boolean;
 };
+
+export type ProviderEventTemplate = {
+  providerId: string;
+  providerTemplateId: string;
+  paramMap: Record<string, SmsParamMapEntry>;
+};
+
+export class SmsTemplateMissingError extends SmsSendError {
+  constructor() {
+    super('قالب پیامک برای این رویداد تنظیم نشده است', {
+      retriable: false,
+      code: 'no_template',
+    });
+  }
+}
+
+function sendPattern(
+  target: DispatchTarget,
+  phoneE164: string,
+  providerTemplateId: string,
+  vars: Record<string, string>,
+  paramMap: Record<string, SmsParamMapEntry>,
+): Promise<SendResult> {
+  if (!target.adapter.sendPattern || !target.adapter.capabilities.pattern) {
+    throw new SmsSendError('این درگاه از پترن پشتیبانی نمی‌کند', { retriable: false, code: 'no_pattern' });
+  }
+  const params: PatternParam[] = buildPatternParams(vars, paramMap);
+  const input: SendPatternInput = {
+    toE164: phoneE164,
+    template: providerTemplateId,
+    params,
+    tokens: patternParamsToTokens(params),
+    line: target.serviceLine,
+  };
+  return target.adapter.sendPattern(input);
+}
+
+export async function dispatchTemplate(
+  chain: DispatchTarget[],
+  phoneE164: string,
+  templates: ProviderEventTemplate[],
+  vars: Record<string, string>,
+): Promise<{ result: SendResult; providerId: string }> {
+  const byProvider = new Map(templates.map((item) => [item.providerId, item]));
+  let lastError: unknown;
+  for (const target of chain) {
+    if (circuitOpen(target.providerId)) continue;
+    const tpl = byProvider.get(target.providerId);
+    if (!tpl?.providerTemplateId?.trim()) continue;
+    try {
+      const result = await sendPattern(target, phoneE164, tpl.providerTemplateId.trim(), vars, tpl.paramMap);
+      recordSmsSuccess(target.providerId);
+      return { result, providerId: target.providerId };
+    } catch (error) {
+      lastError = error;
+      recordSmsFailure(target.providerId);
+      const retriable = error instanceof SmsSendError ? error.retriable : true;
+      if (!retriable && target !== chain[chain.length - 1]) continue;
+      if (target === chain[chain.length - 1]) throw error;
+    }
+  }
+  if (lastError) throw lastError;
+  throw new SmsTemplateMissingError();
+}
+
+function otpParamMapDefault(target: DispatchTarget): Record<string, SmsParamMapEntry> {
+  if (target.otpParamMap && Object.keys(target.otpParamMap).length > 0) return target.otpParamMap;
+  const adapter = target.adapter.id;
+  if (adapter === 'smsir') return { code: { param: 'Code', type: 'string' } };
+  return { code: { param: 'code', type: 'number' } };
+}
 
 export async function dispatchOtp(
   chain: DispatchTarget[],
   phoneE164: string,
   code: string,
+  options: {
+    templates?: ProviderEventTemplate[];
+    isProduction: boolean;
+    allowConsoleText: boolean;
+  },
 ): Promise<{ result: SendResult; providerId: string }> {
+  const vars = { code };
+  const templates =
+    options.templates ??
+    chain
+      .filter((target) => target.otpTemplate?.trim())
+      .map((target) => ({
+        providerId: target.providerId,
+        providerTemplateId: target.otpTemplate as string,
+        paramMap: otpParamMapDefault(target),
+      }));
+
+  if (templates.length > 0) {
+    try {
+      return await dispatchTemplate(chain, phoneE164, templates, vars);
+    } catch (error) {
+      if (!options.allowConsoleText) throw error;
+    }
+  }
+
+  if (options.isProduction || !options.allowConsoleText) {
+    throw new SmsTemplateMissingError();
+  }
+
   const text = `دایرکتورا؛ کد ورود شما: ${code}؛ اعتبار ۲ دقیقه؛ این کد را به کسی ندهید.`;
   for (const target of chain) {
     if (circuitOpen(target.providerId)) continue;
     try {
-      const result = await sendOtp(target, phoneE164, code, text);
+      const input: SendTextInput = { toE164: phoneE164, text, line: target.serviceLine };
+      const result = await target.adapter.sendText(input);
       recordSmsSuccess(target.providerId);
       return { result, providerId: target.providerId };
     } catch (error) {
@@ -31,26 +134,6 @@ export async function dispatchOtp(
     }
   }
   throw new SmsSendError('ارسال پیامک ممکن نشد', { retriable: false });
-}
-
-async function sendOtp(
-  target: DispatchTarget,
-  phoneE164: string,
-  code: string,
-  text: string,
-): Promise<SendResult> {
-  const line = target.serviceLine;
-  if (target.otpTemplate && target.adapter.capabilities.pattern && target.adapter.sendPattern) {
-    const input: SendPatternInput = {
-      toE164: phoneE164,
-      template: target.otpTemplate,
-      tokens: [code],
-      line,
-    };
-    return target.adapter.sendPattern(input);
-  }
-  const input: SendTextInput = { toE164: phoneE164, text, line };
-  return target.adapter.sendText(input);
 }
 
 export async function dispatchMarketingText(

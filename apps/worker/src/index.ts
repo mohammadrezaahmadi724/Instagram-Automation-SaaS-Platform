@@ -15,6 +15,9 @@ import { loadRootEnv } from './load-env.js';
 import { purgeStaleSessions } from './session-cleanup.js';
 import { productQueueNames } from '@directora/core';
 import { processEmailOutboundJob } from './messaging/email-outbound.js';
+import { processSmsOutboundJob } from './messaging/sms-outbound.js';
+import { processSmsSubscriptionScan } from './messaging/sms-subscription-scan.js';
+import { processSmsBalanceScan } from './messaging/sms-balance-scan.js';
 import { processCampaignDispatchJob } from './messaging/campaign-dispatch.js';
 import { processDmFollowUpJob } from './messages-outbound.js';
 
@@ -51,6 +54,8 @@ const worker = createSystemWorker(connection.duplicate(), {
     log.info({ at, queues: definedProductQueues() }, 'system.ping');
   },
   onSessionPurge: purgeStaleSessions,
+  onSmsSubscriptionScan: () => processSmsSubscriptionScan(connection),
+  onSmsBalanceScan: () => processSmsBalanceScan(connection),
 });
 await systemQueue.upsertJobScheduler(
   'session.purge',
@@ -98,6 +103,26 @@ const emailWorker = new Worker(
   { connection: connection.duplicate(), concurrency: 2 },
 );
 
+const smsWorker = new Worker(
+  productQueueNames.smsOutbound,
+  async (job) => {
+    await processSmsOutboundJob(job);
+    return { ok: true };
+  },
+  { connection: connection.duplicate(), concurrency: 2 },
+);
+
+await systemQueue.upsertJobScheduler(
+  'sms.subscription.scan',
+  { every: 24 * 60 * 60 * 1000 },
+  { name: 'sms.subscription.scan', data: {} },
+);
+await systemQueue.upsertJobScheduler(
+  'sms.balance.scan',
+  { every: 24 * 60 * 60 * 1000 },
+  { name: 'sms.balance.scan', data: {} },
+);
+
 const campaignWorker = new Worker(
   productQueueNames.campaignDispatch,
   async (job) => {
@@ -141,6 +166,7 @@ async function shutdown(signal: string) {
     await instagramWorker.close();
     await refreshWorker.close();
     await emailWorker.close();
+    await smsWorker.close();
     await campaignWorker.close();
     await outboundWorker.close();
     await refreshQueue.close();

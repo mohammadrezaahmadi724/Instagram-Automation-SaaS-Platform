@@ -65,7 +65,11 @@ export function createKavenegarAdapter(creds: KavenegarCreds, verified: boolean)
       const url = new URL(`${baseUrl(creds.apiKey)}/verify/lookup.json`);
       url.searchParams.set('receptor', input.toE164.replace('+', ''));
       url.searchParams.set('template', input.template);
-      input.tokens.forEach((token, index) => {
+      const tokens =
+        input.params && input.params.length > 0
+          ? input.params.map((item) => item.value)
+          : (input.tokens ?? []);
+      tokens.forEach((token, index) => {
         url.searchParams.set(index === 0 ? 'token' : `token${index + 1}`, token);
       });
       if (input.line) url.searchParams.set('sender', input.line);

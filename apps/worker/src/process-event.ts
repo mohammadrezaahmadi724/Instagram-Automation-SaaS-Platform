@@ -117,8 +117,35 @@ export async function processWebhookJob(input: {
   const used = await db.automationLog.count({
     where: { workspaceId: account.workspaceId, status: 'SUCCESS', createdAt: { gte: monthStart } },
   });
-  if (used >= subscription.plan.maxMonthlyExecutions)
+  if (used >= subscription.plan.maxMonthlyExecutions) {
+  try {
+    const { notifyQuotaFromWorker } = await import('./messaging/sms-quota.js');
+    await notifyQuotaFromWorker(input.redis, {
+      workspaceId: account.workspaceId,
+      planName: subscription.plan.nameFa,
+      used,
+      max: subscription.plan.maxMonthlyExecutions,
+      kind: 'reached',
+    });
+  } catch {
+    /* sms optional */
+  }
     return fail('SKIPPED_PLAN_LIMIT', 'MONTHLY_EXECUTIONS');
+  }
+  if (used / subscription.plan.maxMonthlyExecutions >= 0.8) {
+    try {
+      const { notifyQuotaFromWorker } = await import('./messaging/sms-quota.js');
+      await notifyQuotaFromWorker(input.redis, {
+        workspaceId: account.workspaceId,
+        planName: subscription.plan.nameFa,
+        used,
+        max: subscription.plan.maxMonthlyExecutions,
+        kind: 'warning',
+      });
+    } catch {
+      /* sms optional */
+    }
+  }
   if (
     subscription.plan.maxFollowers !== null &&
     (account.followersCount ?? 0) > subscription.plan.maxFollowers
@@ -230,6 +257,18 @@ export async function processWebhookJob(input: {
       error instanceof InstagramApiError ? error : new InstagramApiError('TRANSIENT', true);
     if (apiError.code === 'EXPIRED_TOKEN') {
       await db.instagramAccount.update({ where: { id: account.id }, data: { status: 'EXPIRED' } });
+      try {
+        const day = new Date().toISOString().slice(0, 10);
+        const { notifySmsWorker } = await import('./messaging/notify-sms.js');
+        await notifySmsWorker(input.redis, {
+          eventKey: 'instagram.disconnected',
+          workspaceId: account.workspaceId,
+          vars: { account: account.username ?? account.igUserId },
+          dedupeKey: `instagram.disconnected:${account.id}:${day}`,
+        });
+      } catch {
+        /* sms optional */
+      }
     }
     if (apiError.retryable && input.attemptsMade < input.maxAttempts) {
       if (event.commentId) await input.redis.del(`ig:private-reply:${event.commentId}`);
@@ -371,6 +410,19 @@ export async function refreshDueTokens(redisUnused?: Redis) {
           where: { id: account.id },
           data: { status: 'EXPIRED' },
         });
+        try {
+          if (!redisUnused) throw new Error('no-redis');
+          const day = new Date().toISOString().slice(0, 10);
+          const { notifySmsWorker } = await import('./messaging/notify-sms.js');
+          await notifySmsWorker(redisUnused, {
+            eventKey: 'instagram.disconnected',
+            workspaceId: account.workspaceId,
+            vars: { account: account.username ?? account.igUserId },
+            dedupeKey: `instagram.disconnected:${account.id}:${day}`,
+          });
+        } catch {
+          /* sms optional */
+        }
       }
     }
   }

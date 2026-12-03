@@ -277,7 +277,7 @@ for (const [index, category] of help.entries()) {
   });
 }
 
-const { defaultEmailTemplates, notificationEvents } = await import('@directora/core');
+const { defaultEmailTemplates, notificationEvents, smsEvents } = await import('@directora/core');
 
 for (const event of notificationEvents) {
   await prisma.notificationEventSetting.upsert({
@@ -301,10 +301,34 @@ await prisma.notificationEventSetting.upsert({
   create: {
     eventKey: 'contact.form_submitted',
     emailEnabled: true,
-    smsEnabled: false,
+    smsEnabled: true,
     inappEnabled: false,
   },
-  update: { emailEnabled: true },
+  update: { emailEnabled: true, smsEnabled: true },
+});
+
+for (const event of smsEvents) {
+  await prisma.notificationEventSetting.upsert({
+    where: { eventKey: event.key },
+    create: {
+      eventKey: event.key,
+      emailEnabled: notificationEvents.find((item) => item.key === event.key)?.defaultEnabled.EMAIL ?? false,
+      smsEnabled: event.defaultEnabled,
+      inappEnabled: notificationEvents.find((item) => item.key === event.key)?.defaultEnabled.INAPP ?? false,
+    },
+    update: { smsEnabled: event.defaultEnabled },
+  });
+}
+
+await prisma.systemSetting.upsert({
+  where: { key: 'sms.service_paused' },
+  create: { key: 'sms.service_paused', valueJson: { paused: false } as object },
+  update: {},
+});
+await prisma.systemSetting.upsert({
+  where: { key: 'sms.low_balance_threshold' },
+  create: { key: 'sms.low_balance_threshold', valueJson: { value: 50000 } as object },
+  update: {},
 });
 
 const marketingWindow = await prisma.systemSetting.findUnique({ where: { key: 'marketing.sms_window' } });

@@ -49,7 +49,7 @@ export const notificationEvents: NotificationEventDef[] = [
     key: 'billing.receipt_rejected',
     group: 'billing',
     mandatory: {},
-    defaultEnabled: { EMAIL: true, SMS: false, INAPP: true },
+    defaultEnabled: { EMAIL: true, SMS: true, INAPP: true },
     allowedVars: ['workspaceName', 'reviewNote'],
   },
   {

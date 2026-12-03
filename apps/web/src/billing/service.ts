@@ -149,6 +149,26 @@ export async function submitReceipt(token: string, body: unknown) {
     },
   });
   if (quoted.data.promoCode) await incrementPromoRedemption(quoted.data.promoCode);
+  try {
+    const { amountTomanFromRial } = await import('../messaging/sms-vars');
+    const { notifySms } = await import('../messaging/sms-notify');
+    const amount = amountTomanFromRial(receipt.amountRial);
+    await notifySms({
+      eventKey: 'billing.receipt_submitted',
+      userId: profile.data.user.id,
+      workspaceId,
+      vars: { amount, ref: receipt.referenceCode },
+      dedupeKey: `billing.receipt_submitted:${receipt.id}`,
+    });
+    await notifySms({
+      eventKey: 'admin.receipt_pending',
+      superAdmins: true,
+      vars: { amount, workspace: profile.data.workspace?.name ?? '—' },
+      dedupeKey: `admin.receipt_pending:${receipt.id}`,
+    });
+  } catch {
+    /* sms must not break submit */
+  }
   return {
     ok: true as const,
     data: { id: receipt.id, status: receipt.status, amountRial: receipt.amountRial.toString() },

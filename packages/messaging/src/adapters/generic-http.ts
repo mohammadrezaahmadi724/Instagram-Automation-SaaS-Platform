@@ -81,9 +81,9 @@ export function createGenericHttpAdapter(
     async sendPattern(input: SendPatternInput): Promise<SendResult> {
       return send(settings, secrets, options, {
         to: input.toE164,
-        text: input.tokens.join(' '),
+        text: (input.params ?? []).map((p) => p.value).join(' ') || (input.tokens ?? []).join(' '),
         sender: input.line ?? '',
-        code: input.tokens[0] ?? '',
+        code: input.params?.[0]?.value ?? input.tokens?.[0] ?? '',
         template: input.template,
       });
     },

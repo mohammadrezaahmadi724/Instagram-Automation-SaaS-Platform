@@ -87,6 +87,20 @@ export async function submitContactMessage(request: Request) {
     /* optional email */
   }
 
+  try {
+    const { notifySms } = await import('../messaging/sms-notify');
+    const { tehranDateParts } = await import('../messaging/sms-vars');
+    const parts = tehranDateParts(new Date());
+    await notifySms({
+      eventKey: 'contact.form_submitted',
+      superAdmins: true,
+      vars: { date: parts.date, time: parts.time },
+      dedupeKey: `contact.form_submitted:sms:${row.id}`,
+    });
+  } catch {
+    /* optional sms */
+  }
+
   return { ok: true as const, data: { id: row.id } };
 }
 

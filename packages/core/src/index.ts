@@ -27,6 +27,18 @@ export {
   type NotificationEventGroup,
 } from './notification-events.js';
 export { defaultEmailTemplates } from './notification-templates-default.js';
+export {
+  membershipRoleLabelFa,
+  sampleTextForSmsIr,
+  smsCategoryExemptFromOptOut,
+  smsEventByKey,
+  smsEvents,
+  utcMonthPeriodKey,
+  type SmsEventAudience,
+  type SmsEventCategory,
+  type SmsEventDef,
+  type NotifySmsInput,
+} from './sms-events.js';
 export { cardToCardGateway, gatewayPlaceholders } from './payment-gateway.js';
 export type {
   PaymentChannel,

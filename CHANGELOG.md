@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- سیستم قالب پیامک خدماتی: کاتالوگ ۲۰ رویداد در `packages/core/src/sms-events.ts`، مدل `SmsTemplate` و migration `20261203180000_sms_templates` (انتقال `otpTemplate` به `auth.otp`)، `dispatchTemplate`/`notifySms`، صف `sms-outbound` در worker، تب «قالب‌ها» در `/admin/messaging/sms`، وضعیت `SKIPPED` برای پیامک.
+
+### Fixed
+
+- OTP: تولید کد در بازهٔ ۱۰۰۰۰۰–۹۹۹۹۹۹؛ پارامترهای پترن چندمتغیره در IPPanel/SMS.ir؛ بدون `sendText` از خط خدماتی برای غیر OTP در production.
+
 ### Fixed
 
 - `@directora/core`: کپی `common-passwords.txt` به `dist/data` در build؛ تست مسیر blocklist؛ ثبت‌نام/بازیابی رمز با پیام شفاف اگر فایل روی سرور نباشد.

@@ -119,6 +119,28 @@ export async function submitSupportContribution(request: Request, token: string 
     },
   });
 
+  try {
+    const { amountTomanFromRial } = await import('../messaging/sms-vars');
+    const { notifySms } = await import('../messaging/sms-notify');
+    const amount = amountTomanFromRial(receipt.amountRial);
+    if (submittedByUserId) {
+      await notifySms({
+        eventKey: 'support.receipt_submitted',
+        userId: submittedByUserId,
+        vars: { amount, ref: receipt.referenceCode },
+        dedupeKey: `support.receipt_submitted:${receipt.id}`,
+      });
+    }
+    await notifySms({
+      eventKey: 'admin.receipt_pending',
+      superAdmins: true,
+      vars: { amount, workspace: 'حمایت مالی' },
+      dedupeKey: `admin.receipt_pending:support:${receipt.id}`,
+    });
+  } catch {
+    /* sms must not break submit */
+  }
+
   return {
     ok: true as const,
     data: { id: receipt.id },

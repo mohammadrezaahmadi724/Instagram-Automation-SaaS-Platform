@@ -22,7 +22,22 @@ export {
 } from './circuit-breaker';
 export { adapterCatalog, buildSmsAdapter, smsAdapterImplemented } from './adapters/registry';
 export type { GenericHttpSettings } from './adapters/generic-http';
-export { dispatchOtp, dispatchMarketingText, dispatchText, type DispatchTarget } from './dispatcher';
+export {
+  dispatchOtp,
+  dispatchMarketingText,
+  dispatchTemplate,
+  dispatchText,
+  SmsTemplateMissingError,
+  type DispatchTarget,
+  type ProviderEventTemplate,
+} from './dispatcher';
+export {
+  SMS_VAR_MAX_LEN,
+  buildPatternParams,
+  patternParamsToTokens,
+  truncateSmsVar,
+  type SmsParamMapEntry,
+} from './sms-pattern-params';
 export type {
   EmailAdapter,
   EmailAdapterId,

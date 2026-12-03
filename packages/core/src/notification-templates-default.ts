@@ -23,6 +23,11 @@ export const defaultEmailTemplates: Record<
     bodyHtml: '<p>فیش «{{referenceCode}}» تأیید شد. اشتراک {{planName}} تا {{endsAtFa}} فعال است.</p>',
     bodyText: 'فیش تأیید شد. اشتراک {{planName}} تا {{endsAtFa}}.',
   },
+  'billing.receipt_rejected': {
+    subject: 'رد فیش پرداخت — {{brandName}}',
+    bodyHtml: '<p>فیش فضای کاری «{{workspaceName}}» رد شد.</p><p>{{reviewNote}}</p>',
+    bodyText: 'فیش رد شد.\n{{reviewNote}}',
+  },
   'contact.form_submitted': {
     subject: 'پیام تماس جدید — {{subject}}',
     bodyHtml:

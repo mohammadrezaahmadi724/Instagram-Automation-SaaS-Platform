@@ -83,7 +83,7 @@ export async function requestOtp(
     // Direct `next start` without reverse proxy: every client shares ip "local" — do not rate-limit that bucket.
     if (ip && ip !== 'local' && (await limited(`otp:hour:ip:${ip}`, limits.perHour, 3600)))
       return fail(429, 'سقف درخواست این شبکه پر شده است');
-    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const code = randomInt(100_000, 1_000_000).toString();
     await db.otpCode.create({
       data: {
         phoneE164: phone,

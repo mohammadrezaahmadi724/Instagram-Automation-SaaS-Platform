@@ -19,12 +19,22 @@ export type SendTextInput = {
   line?: string | null;
 };
 
+export type PatternParam = {
+  name: string;
+  value: string;
+  type: 'string' | 'number';
+};
+
 export type SendPatternInput = {
   toE164: string;
   template: string;
-  tokens: string[];
+  /** @deprecated prefer params — kept for kavenegar token slots */
+  tokens?: string[];
+  params?: PatternParam[];
   line?: string | null;
 };
+
+export type SmsParamMapJson = Record<string, { param: string; type: 'string' | 'number' }>;
 
 export type SendResult = {
   providerMessageId?: string;

@@ -83,8 +83,35 @@ async function postJson(
   }
 }
 
-function otpCodeValue(code: string, paramName: string, secrets: string[]) {
-  const digits = code.replace(/\D/g, '');
+function resolveIppanelParams(
+  input: SendPatternInput,
+  defaultParam: string,
+  secrets: string[],
+): Record<string, string | number> {
+  const params = input.params ?? [];
+  if (params.length > 0) {
+    const out: Record<string, string | number> = {};
+    for (const item of params) {
+      if (item.type === 'number') {
+        const digits = item.value.replace(/\D/g, '');
+        if (!digits) {
+          throw new SmsSendError('مقدار عددی پترن نامعتبر است', { retriable: false });
+        }
+        const asNumber = Number(digits);
+        if (!Number.isSafeInteger(asNumber)) {
+          throw new SmsSendError(sanitizeSmsErrorMessage('مقدار عددی پترن خارج از محدوده است', secrets), {
+            retriable: false,
+          });
+        }
+        out[item.name] = asNumber;
+      } else {
+        out[item.name] = item.value;
+      }
+    }
+    return out;
+  }
+  const codeToken = input.tokens?.[0] ?? '';
+  const digits = codeToken.replace(/\D/g, '');
   if (!digits) {
     throw new SmsSendError('کد OTP برای پترن عددی نامعتبر است', { retriable: false });
   }
@@ -94,7 +121,7 @@ function otpCodeValue(code: string, paramName: string, secrets: string[]) {
       retriable: false,
     });
   }
-  return { [paramName]: asNumber };
+  return { [defaultParam]: asNumber };
 }
 
 export function createIppanelAdapter(
@@ -132,8 +159,7 @@ export function createIppanelAdapter(
       if (!input.template?.trim()) {
         throw new SmsSendError('کد پترن IPPanel تنظیم نشده است', { retriable: false });
       }
-      const codeToken = input.tokens[0] ?? '';
-      const params = otpCodeValue(codeToken, otpParam, secrets);
+      const params = resolveIppanelParams(input, otpParam, secrets);
       return postJson(
         `${root}/api/send`,
         authToken(creds),

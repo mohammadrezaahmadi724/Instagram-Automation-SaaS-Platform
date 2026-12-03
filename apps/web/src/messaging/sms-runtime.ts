@@ -4,14 +4,18 @@ import {
   buildSmsAdapter,
   dispatchMarketingText,
   dispatchOtp,
+  dispatchTemplate,
   dispatchText,
   sanitizeSmsErrorMessage,
+  SmsTemplateMissingError,
   type DispatchTarget,
+  type ProviderEventTemplate,
   type SmsCredentials,
+  type SmsParamMapEntry,
   type SmsProviderRow,
   SmsSendError,
 } from '@directora/messaging';
-import { appEnv } from '../auth/runtime-env';
+import { appEnv, nonProductionRuntime } from '../auth/runtime-env';
 
 export class SmsNotConfiguredError extends Error {
   constructor() {
@@ -50,6 +54,52 @@ function decryptCredentials(row: { credentialsEnc: string; credentialsKeyId: str
   } catch {
     return {};
   }
+}
+
+function otpParamMapFromSettings(
+  adapter: string,
+  settings: Record<string, unknown>,
+): Record<string, SmsParamMapEntry> | undefined {
+  const raw = settings.otpParamName;
+  const name = typeof raw === 'string' ? raw.trim() : '';
+  if (adapter === 'smsir') {
+    return { code: { param: name || 'Code', type: 'string' } };
+  }
+  if (adapter === 'ippanel') {
+    return { code: { param: name || 'code', type: 'number' } };
+  }
+  if (name) return { code: { param: name, type: 'string' } };
+  return undefined;
+}
+
+function parseParamMap(json: unknown): Record<string, SmsParamMapEntry> {
+  if (!json || typeof json !== 'object') return {};
+  const out: Record<string, SmsParamMapEntry> = {};
+  for (const [key, value] of Object.entries(json as Record<string, unknown>)) {
+    if (!value || typeof value !== 'object') continue;
+    const row = value as { param?: unknown; type?: unknown };
+    const param = typeof row.param === 'string' ? row.param.trim() : '';
+    const type = row.type === 'number' ? 'number' : 'string';
+    if (param) out[key] = { param, type };
+  }
+  return out;
+}
+
+async function loadProviderEventTemplates(eventKey: string): Promise<ProviderEventTemplate[]> {
+  const client = db();
+  if (!client) return [];
+  const rows = await client.smsTemplate.findMany({
+    where: { eventKey, isEnabled: true, provider: { isActive: true } },
+    include: { provider: { select: { priority: true, isActive: true } } },
+    orderBy: { provider: { priority: 'asc' } },
+  });
+  return rows
+    .filter((row) => row.providerTemplateId.trim().length > 0)
+    .map((row) => ({
+      providerId: row.providerId,
+      providerTemplateId: row.providerTemplateId,
+      paramMap: parseParamMap(row.paramMap),
+    }));
 }
 
 function toProviderRow(row: {
@@ -193,6 +243,11 @@ export async function buildDispatchChain(): Promise<DispatchTarget[]> {
         isProduction: production,
         verifiedAt: row.verifiedAt,
       });
+      const settings =
+        mapped.settingsJson && typeof mapped.settingsJson === 'object'
+          ? (mapped.settingsJson as Record<string, unknown>)
+          : {};
+      const otpParamMap = otpParamMapFromSettings(row.adapter, settings);
       chain.push({
         providerId: row.id,
         adapter,
@@ -200,6 +255,7 @@ export async function buildDispatchChain(): Promise<DispatchTarget[]> {
         adsLine: row.adsLine,
         adsAutoAppendsOptOut: row.adsAutoAppendsOptOut,
         otpTemplate: row.otpTemplate,
+        ...(otpParamMap ? { otpParamMap } : {}),
         isPrimary: row.id === primary.id,
       });
     } catch {
@@ -217,9 +273,10 @@ async function writeSmsLog(input: {
   providerId: string | null;
   kind: 'OTP' | 'TEST' | 'SERVICE' | 'MARKETING';
   toE164: string;
-  status: 'QUEUED' | 'SENT' | 'FAILED';
+  status: 'QUEUED' | 'SENT' | 'FAILED' | 'SKIPPED';
   providerMessageId?: string;
   errorMessage?: string;
+  errorCode?: string;
   eventKey?: string;
 }) {
   const client = db();
@@ -233,17 +290,78 @@ async function writeSmsLog(input: {
       status: input.status,
       providerMessageId: input.providerMessageId ?? null,
       errorMessage: input.errorMessage ?? null,
+      errorCode: input.errorCode ?? null,
       eventKey: input.eventKey ?? null,
       sentAt: input.status === 'SENT' ? now : null,
     },
   });
 }
 
+export async function dispatchQueuedSms(messageId: string, vars: Record<string, string>) {
+  const client = db();
+  if (!client) return;
+  const message = await client.smsMessage.findUnique({ where: { id: messageId } });
+  if (!message || message.status !== 'QUEUED' || !message.eventKey) return;
+  const chain = await buildDispatchChain();
+  if (chain.length === 0) {
+    await client.smsMessage.update({
+      where: { id: messageId },
+      data: { status: 'FAILED', errorCode: 'no_provider', errorMessage: 'ارسال پیامک تنظیم نشده است' },
+    });
+    return;
+  }
+  const templates = await loadProviderEventTemplates(message.eventKey);
+  try {
+    const send =
+      message.eventKey === 'auth.otp'
+        ? await dispatchOtp(chain, message.toE164, vars.code ?? '', {
+            templates,
+            isProduction: isProduction(),
+            allowConsoleText: nonProductionRuntime(),
+          })
+        : await dispatchTemplate(chain, message.toE164, templates, vars);
+    await client.smsMessage.update({
+      where: { id: messageId },
+      data: {
+        status: 'SENT',
+        sentAt: new Date(),
+        providerMessageId: send.result.providerMessageId ?? null,
+        providerId: send.providerId.startsWith('env-') ? null : send.providerId,
+      },
+    });
+  } catch (error) {
+    const code =
+      error instanceof SmsTemplateMissingError
+        ? 'no_template'
+        : error instanceof SmsSendError
+          ? (error.options?.code ?? 'send_failed')
+          : 'send_failed';
+    const msg =
+      error instanceof SmsSendError
+        ? sanitizeSmsErrorMessage(error.message)
+        : 'ارسال پیامک ناموفق بود';
+    await client.smsMessage.update({
+      where: { id: messageId },
+      data: {
+        status: code === 'no_template' && message.eventKey !== 'auth.otp' ? 'SKIPPED' : 'FAILED',
+        errorCode: code,
+        errorMessage: msg,
+      },
+    });
+    if (error instanceof SmsSendError && error.retriable) throw error;
+  }
+}
+
 export async function sendOtpThroughDispatcher(phoneE164: string, code: string) {
   const chain = await buildDispatchChain();
   if (chain.length === 0) throw new SmsNotConfiguredError();
+  const templates = await loadProviderEventTemplates('auth.otp');
   try {
-    const { result, providerId } = await dispatchOtp(chain, phoneE164, code);
+    const { result, providerId } = await dispatchOtp(chain, phoneE164, code, {
+      templates,
+      isProduction: isProduction(),
+      allowConsoleText: nonProductionRuntime(),
+    });
     await writeSmsLog({
       providerId: providerId.startsWith('env-') ? null : providerId,
       kind: 'OTP',
@@ -297,7 +415,11 @@ export async function sendTestSms(input: {
   try {
     const result =
       input.mode === 'otp'
-        ? await dispatchOtp([target], input.phoneE164, code)
+        ? await dispatchOtp([target], input.phoneE164, code, {
+            templates: await loadProviderEventTemplates('auth.otp'),
+            isProduction: isProduction(),
+            allowConsoleText: nonProductionRuntime(),
+          })
         : await dispatchText(
             [target],
             input.phoneE164,

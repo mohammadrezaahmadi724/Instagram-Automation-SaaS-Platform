@@ -242,6 +242,30 @@ export async function approveReceipt(id: string, reviewerId: string) {
         await emitNotification(payload);
       }
     }
+    try {
+      const { notifySms } = await import('../messaging/sms-notify');
+      const endsAtFa = result.endsAt ? formatJalali(new Date(result.endsAt)) : '';
+      if (result.receipt.kind === 'SUBSCRIPTION' && result.receipt.submittedByUserId) {
+        await notifySms({
+          eventKey: 'billing.receipt_approved',
+          userId: result.receipt.submittedByUserId,
+          ...(result.receipt.workspaceId ? { workspaceId: result.receipt.workspaceId } : {}),
+          vars: { plan: result.planName, date: endsAtFa },
+          dedupeKey: `billing.receipt_approved:sms:${id}`,
+        });
+      }
+      if (result.receipt.kind === 'SUPPORT' && result.receipt.submittedByUserId) {
+        const { amountTomanFromRial } = await import('../messaging/sms-vars');
+        await notifySms({
+          eventKey: 'support.receipt_approved',
+          userId: result.receipt.submittedByUserId,
+          vars: { amount: amountTomanFromRial(result.receipt.amountRial) },
+          dedupeKey: `support.receipt_approved:sms:${id}`,
+        });
+      }
+    } catch {
+      /* sms optional */
+    }
     return { ok: true as const, data: { endsAt: result.endsAt } };
   } catch (error) {
     if (error instanceof Error && error.message === 'not-pending') {
@@ -274,6 +298,43 @@ export async function rejectReceipt(id: string, reviewerId: string, reviewNote: 
     targetId: id,
     meta: { reviewNote: note },
   });
+  const receipt = await client.paymentReceipt.findUnique({
+    where: { id },
+    include: { submittedBy: true, workspace: true },
+  });
+  if (receipt?.submittedBy?.email) {
+    try {
+      const { emitNotification } = await import('../notifications/emit-notification');
+      const payload = {
+        eventKey: 'billing.receipt_rejected',
+        toEmail: receipt.submittedBy.email,
+        dedupeKey: `billing.receipt_rejected:${id}`,
+        vars: {
+          workspaceName: receipt.workspace?.name ?? '—',
+          reviewNote: note,
+        },
+        ...(receipt.workspaceId ? { workspaceId: receipt.workspaceId } : {}),
+        ...(receipt.submittedByUserId ? { userId: receipt.submittedByUserId } : {}),
+      };
+      await emitNotification(payload);
+    } catch {
+      /* email optional */
+    }
+  }
+  if (receipt?.submittedByUserId) {
+    try {
+      const { notifySms } = await import('../messaging/sms-notify');
+      await notifySms({
+        eventKey: 'billing.receipt_rejected',
+        userId: receipt.submittedByUserId,
+        ...(receipt.workspaceId ? { workspaceId: receipt.workspaceId } : {}),
+        vars: { ref: receipt.referenceCode },
+        dedupeKey: `billing.receipt_rejected:sms:${id}`,
+      });
+    } catch {
+      /* sms optional */
+    }
+  }
   return { ok: true as const, data: { status: 'REJECTED' } };
 }
 
@@ -470,6 +531,19 @@ export async function setUserActive(actorId: string, userId: string, isActive: b
     targetType: 'user',
     targetId: userId,
   });
+  try {
+    const { notifySms } = await import('../messaging/sms-notify');
+    const { tehranDateParts } = await import('../messaging/sms-vars');
+    const parts = tehranDateParts(new Date());
+    await notifySms({
+      eventKey: isActive ? 'account.reactivated' : 'account.suspended',
+      userId,
+      vars: { date: parts.date },
+      dedupeKey: `${isActive ? 'account.reactivated' : 'account.suspended'}:${userId}:${parts.date}`,
+    });
+  } catch {
+    /* sms optional */
+  }
   return { ok: true as const, data: { isActive } };
 }
 
