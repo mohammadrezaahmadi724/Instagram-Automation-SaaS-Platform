@@ -178,7 +178,14 @@ export {
   sanitizeTrustBadgeHtml,
   type TrustBadgeSlots,
 } from './trust-badge.js';
-export { DEFAULT_SITE_FOOTER, mergeSiteFooter, type SiteFooterContent, type SiteFooterLink } from './site-footer.js';
+export {
+  DEFAULT_SITE_FOOTER,
+  ENGLISH_LEGAL_FOOTER_LINKS,
+  mergeSiteFooter,
+  withEnglishLegalLinks,
+  type SiteFooterContent,
+  type SiteFooterLink,
+} from './site-footer.js';
 export { DEFAULT_ABOUT_DRAFT, type AboutCmsDocument, type AboutCmsSection } from './site-about-cms.js';
 export {
   DEFAULT_PRIVACY_PUBLISHED,

@@ -11,6 +11,7 @@
 ### Changed
 
 - بازبینی متن قانونی (EN `legal-en-content.ts`، FA `/data-deletion`، `DEFAULT_PRIVACY_PUBLISHED`) برای هم‌خوانی با قطع اتصال پنل، IGNORED، و پاک‌سازی فقط از callback متا؛ assert اضافی در `gateway-oauth.test.ts` برای شکست subscribe.
+- فوتر CMS: لینک‌های انگلیسی در پیش‌فرض و `mergeSiteFooter`/`mergeHomeFooter`؛ دکمهٔ «بارگذاری پیش‌فرض کد» در `/admin/site/privacy` برای هم‌سان کردن پیش‌نویس با `DEFAULT_PRIVACY_PUBLISHED` (بدون SQL).
 
 ### Added
 

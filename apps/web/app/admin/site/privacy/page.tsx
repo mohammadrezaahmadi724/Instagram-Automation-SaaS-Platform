@@ -1,3 +1,4 @@
+import { DEFAULT_PRIVACY_PUBLISHED } from '@directora/core';
 import { PageHeader } from '@directora/ui';
 import { readPrivacyAdmin } from '../../../../src/marketing/legal-cms-service';
 import { SimpleSiteCmsPanel } from '../../../../src/admin/simple-site-cms-panel';
@@ -15,6 +16,7 @@ export default async function AdminSitePrivacyPage() {
         saveUrl="/api/admin/site/privacy"
         publishUrl="/api/admin/site/privacy/publish"
         initial={admin.draft}
+        codeDefault={DEFAULT_PRIVACY_PUBLISHED}
       />
     </div>
   );

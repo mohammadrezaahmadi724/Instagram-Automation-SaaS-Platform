@@ -132,7 +132,11 @@ function FooterColumn({ title, links }: { title: string; links: { label: string;
       <ul className="flex flex-col gap-2">
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="text-white/80 hover:text-[#09C7FF]">
+            <Link
+              href={link.href}
+              className="text-white/80 hover:text-[#09C7FF]"
+              {...(link.href.startsWith('/en/') ? { lang: 'en' as const } : {})}
+            >
               {link.label}
             </Link>
           </li>

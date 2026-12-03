@@ -1,4 +1,4 @@
-import type { HomeCmsFooter } from '@directora/core';
+import { withEnglishLegalLinks, type HomeCmsFooter } from '@directora/core';
 
 /** فوتر پیش‌فرض صفحهٔ اصلی — فقط لینک‌های واقعی سایت عمومی */
 export const DEFAULT_HOME_FOOTER: HomeCmsFooter = {
@@ -13,11 +13,11 @@ export const DEFAULT_HOME_FOOTER: HomeCmsFooter = {
     { label: 'تماس با ما', href: '/contact' },
     { label: 'ورود / ثبت‌نام', href: '/login' },
   ],
-  legalLinks: [
+  legalLinks: withEnglishLegalLinks([
     { label: 'حریم خصوصی', href: '/privacy' },
     { label: 'شرایط استفاده', href: '/terms' },
     { label: 'حذف داده', href: '/data-deletion' },
-  ],
+  ]),
   contact: {
     address: 'پشتیبانی از طریق صفحهٔ تماس',
   },
@@ -33,7 +33,9 @@ export function mergeHomeFooter(cms: HomeCmsFooter | undefined): HomeCmsFooter {
   const merged: HomeCmsFooter = {
     productLinks: f.productLinks?.length ? f.productLinks : (DEFAULT_HOME_FOOTER.productLinks ?? []),
     guideLinks: f.guideLinks?.length ? f.guideLinks : (DEFAULT_HOME_FOOTER.guideLinks ?? []),
-    legalLinks: f.legalLinks?.length ? f.legalLinks : (DEFAULT_HOME_FOOTER.legalLinks ?? []),
+    legalLinks: withEnglishLegalLinks(
+      f.legalLinks?.length ? f.legalLinks : (DEFAULT_HOME_FOOTER.legalLinks ?? []),
+    ),
     contact,
   };
   if (social.length > 0) merged.social = social;

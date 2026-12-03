@@ -18,7 +18,11 @@ function FooterLinks({ title, links }: { title: string; links: { label: string; 
       <ul className="flex flex-col gap-2 text-sm text-muted">
         {links.map((link) => (
           <li key={`${link.href}-${link.label}`}>
-            <Link href={link.href} className="hover:text-primary">
+            <Link
+              href={link.href}
+              className="hover:text-primary"
+              {...(link.href.startsWith('/en/') ? { lang: 'en' as const } : {})}
+            >
               {link.label}
             </Link>
           </li>

@@ -12,12 +12,15 @@ export function SimpleSiteCmsPanel({
   saveUrl,
   publishUrl,
   initial,
+  codeDefault,
 }: {
   settingKey: string;
   previewHref: string;
   saveUrl: string;
   publishUrl: string;
   initial: { title?: string; body?: string };
+  /** پیش‌فرض کد — فقط بارگذاری در فرم؛ انتشار دستی لازم است. */
+  codeDefault?: { title?: string; body?: string };
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(initial.title ?? '');
@@ -57,6 +60,20 @@ export function SimpleSiteCmsPanel({
         <Button type="button" loading={pending} onClick={() => void saveDraft()}>
           ذخیرهٔ پیش‌نویس
         </Button>
+        {codeDefault ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              setTitle(codeDefault.title ?? '');
+              setBody(codeDefault.body ?? '');
+              toast.info('پیش‌فرض کد در فرم است — ذخیرهٔ پیش‌نویس و سپس انتشار را بزنید');
+            }}
+          >
+            بارگذاری پیش‌فرض کد در فرم
+          </Button>
+        ) : null}
       </div>
       <FormField id="title" label="عنوان">
         {(props) => <Input {...props} value={title} onChange={(e) => setTitle(e.target.value)} />}

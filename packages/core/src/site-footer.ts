@@ -7,6 +7,18 @@ export type SiteFooterContent = {
   legalLinks?: SiteFooterLink[];
 };
 
+/** لینک‌های انگلیسی ثابت؛ اگر در CMS نباشند، merge آن‌ها را اضافه می‌کند. */
+export const ENGLISH_LEGAL_FOOTER_LINKS: SiteFooterLink[] = [
+  { label: 'Privacy (English)', href: '/en/privacy' },
+  { label: 'Data deletion (EN)', href: '/en/data-deletion' },
+];
+
+export function withEnglishLegalLinks(links: SiteFooterLink[]): SiteFooterLink[] {
+  const hrefs = new Set(links.map((l) => l.href.trim()));
+  const extra = ENGLISH_LEGAL_FOOTER_LINKS.filter((l) => !hrefs.has(l.href));
+  return extra.length ? [...links, ...extra] : links;
+}
+
 export const DEFAULT_SITE_FOOTER: SiteFooterContent = {
   intro: 'اتوماسیون پیام دایرکت اینستاگرام با API رسمی متا — بدون رمز عبور اینستاگرام.',
   productLinks: [
@@ -19,11 +31,12 @@ export const DEFAULT_SITE_FOOTER: SiteFooterContent = {
     { label: 'تماس با ما', href: '/contact' },
     { label: 'حمایت از سازنده', href: '/support-us' },
   ],
-  legalLinks: [
+  legalLinks: withEnglishLegalLinks([
     { label: 'قوانین و مقررات', href: '/terms' },
     { label: 'حریم خصوصی', href: '/privacy' },
+    { label: 'حذف داده', href: '/data-deletion' },
     { label: 'شرایط خرید و بازگشت وجه', href: '/refund-policy' },
-  ],
+  ]),
 };
 
 export function mergeSiteFooter(input: SiteFooterContent | undefined | null): SiteFooterContent {
@@ -36,7 +49,7 @@ export function mergeSiteFooter(input: SiteFooterContent | undefined | null): Si
   const merged: SiteFooterContent = {
     productLinks: pickLinks(f.productLinks, DEFAULT_SITE_FOOTER.productLinks ?? []),
     companyLinks: pickLinks(f.companyLinks, DEFAULT_SITE_FOOTER.companyLinks ?? []),
-    legalLinks: pickLinks(f.legalLinks, DEFAULT_SITE_FOOTER.legalLinks ?? []),
+    legalLinks: withEnglishLegalLinks(pickLinks(f.legalLinks, DEFAULT_SITE_FOOTER.legalLinks ?? [])),
   };
   if (intro) merged.intro = intro;
   return merged;
