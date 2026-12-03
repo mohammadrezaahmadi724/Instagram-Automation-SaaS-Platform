@@ -18,6 +18,7 @@ const supportCaptureOnly = /08c-capture-support/.test(argv);
 const adminCrmCaptureOnly = /08d-capture-admin-crm/.test(argv);
 const seoCaptureOnly = /08e-capture-seo/.test(argv);
 const authCaptureOnly = /08f-capture-auth/.test(argv);
+const trustCaptureOnly = /08g-capture-trust/.test(argv);
 if (homeCaptureOnly && !process.env.CAPTURE_07F_BEFORE) {
   process.env.CAPTURE_07F_AFTER = '1';
 }
@@ -60,6 +61,7 @@ export default defineConfig({
     capture08d: adminCrmCaptureOnly ? 'after' : process.env.CAPTURE_08D_BEFORE ? 'before' : process.env.CAPTURE_08D_AFTER ? 'after' : '',
     capture08e: seoCaptureOnly ? 'after' : process.env.CAPTURE_08E_BEFORE ? 'before' : process.env.CAPTURE_08E_AFTER ? 'after' : '',
     capture08f: authCaptureOnly ? 'after' : process.env.CAPTURE_08F_BEFORE ? 'before' : process.env.CAPTURE_08F_AFTER ? 'after' : '',
+    capture08g: trustCaptureOnly ? 'after' : process.env.CAPTURE_08G_BEFORE ? 'before' : process.env.CAPTURE_08G_AFTER ? 'after' : '',
   },
   testDir: './e2e',
   fullyParallel: false,

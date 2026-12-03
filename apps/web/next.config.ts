@@ -18,7 +18,7 @@ const securityHeaders = [
     key: 'Content-Security-Policy-Report-Only',
     value: [
       "default-src 'self'",
-      "img-src 'self' data:",
+      "img-src 'self' data: https://trustseal.enamad.ir",
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self'",
       "script-src 'self'",

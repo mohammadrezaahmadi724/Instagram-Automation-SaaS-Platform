@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import {
   footerColumnVisibility,
   hasRichFooter,
@@ -11,32 +9,18 @@ import {
   type HomeCmsDocument,
   type SiteHeaderContent,
 } from '@directora/core';
-import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@directora/ui';
 import type { ReactNode } from 'react';
+import { BrandMark } from './brand-mark';
 import { mergeHomeFooter } from './home-footer-defaults';
+import type { PublicSiteContext } from './public-site-context';
+import { SiteProfessionalFooter } from './site-professional-footer';
 import { HomeMobileMenu } from './home-mobile-menu';
 import { HOME_PUBLIC_NAV_LINKS } from './home-nav-links';
 import { DEFAULT_SITE_HEADER, mergeSiteHeader } from './header-defaults';
 
-export function BrandMark() {
-  const logo = path.join(process.cwd(), 'public', 'brand', 'directora-logo.png');
-  if (existsSync(logo)) {
-    return (
-      <span className="inline-flex rounded-lg bg-brand-plate p-3">
-        <Image
-          src="/brand/directora-logo.png"
-          alt="لوگوی دایرکتورا"
-          width={160}
-          height={48}
-          priority
-        />
-      </span>
-    );
-  }
-  return <span className="text-xl font-extrabold">دایرکتورا</span>;
-}
+export { BrandMark } from './brand-mark';
 
 function HomePromoBar({ cms }: { cms: HomeCmsDocument | null | undefined }) {
   const promo = cms?.promo;
@@ -179,12 +163,14 @@ export function MarketingShell({
   homeCms,
   siteHeader,
   previewBanner,
+  publicSite,
 }: {
   loggedIn: boolean;
   children: ReactNode;
   homeCms?: HomeCmsDocument | null;
   siteHeader?: SiteHeaderContent | null;
   previewBanner?: boolean;
+  publicSite?: PublicSiteContext | null;
 }) {
   const showSiteChrome = homeCms !== undefined || siteHeader !== undefined;
   const header = showSiteChrome ? resolveMarketingHeader(siteHeader, loggedIn) : null;
@@ -275,7 +261,9 @@ export function MarketingShell({
         </div>
       </header>
       <main id="content">{children}</main>
-      {homeCms !== undefined ? (
+      {publicSite ? (
+        <SiteProfessionalFooter business={publicSite.business} footer={publicSite.footer} trust={publicSite.trust} />
+      ) : homeCms !== undefined ? (
         <RichFooter cms={homeCms ?? null} useDefaults />
       ) : (
         <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-subtle">

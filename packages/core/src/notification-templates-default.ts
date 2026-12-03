@@ -23,4 +23,10 @@ export const defaultEmailTemplates: Record<
     bodyHtml: '<p>فیش «{{referenceCode}}» تأیید شد. اشتراک {{planName}} تا {{endsAtFa}} فعال است.</p>',
     bodyText: 'فیش تأیید شد. اشتراک {{planName}} تا {{endsAtFa}}.',
   },
+  'contact.form_submitted': {
+    subject: 'پیام تماس جدید — {{subject}}',
+    bodyHtml:
+      '<p>فرستنده: {{name}} ({{contact}})</p><p>موضوع: {{subject}}</p><p>{{preview}}</p>',
+    bodyText: 'فرستنده: {{name}} ({{contact}})\nموضوع: {{subject}}\n{{preview}}',
+  },
 };

@@ -13,6 +13,7 @@ export default function SignupPage() {
   const [password2, setPassword2] = useState('');
   const [onboarding, setOnboarding] = useState(true);
   const [marketing, setMarketing] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
@@ -20,6 +21,10 @@ export default function SignupPage() {
     setError('');
     if (password !== password2) {
       setError('تکرار رمز با رمز عبور یکسان نیست');
+      return;
+    }
+    if (!termsAccepted) {
+      setError('پذیرش قوانین و حریم خصوصی لازم است');
       return;
     }
     const response = await fetch('/api/auth/signup', {
@@ -31,6 +36,7 @@ export default function SignupPage() {
         password,
         onboardingOptIn: onboarding,
         marketingOptIn: marketing,
+        termsAccepted: true,
       }),
     });
     const body = (await response.json().catch(() => ({}))) as { error?: string; pendingVerification?: boolean };
@@ -84,6 +90,27 @@ export default function SignupPage() {
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} />
         <span>دریافت اخبار و پیشنهادهای دایرکتورا</span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={termsAccepted}
+          onChange={(e) => setTermsAccepted(e.target.checked)}
+        />
+        <span>
+          <Link href="/terms" className="text-link">
+            قوانین
+          </Link>
+          ،{' '}
+          <Link href="/privacy" className="text-link">
+            حریم خصوصی
+          </Link>{' '}
+          و{' '}
+          <Link href="/refund-policy" className="text-link">
+            شرایط خرید
+          </Link>{' '}
+          را می‌پذیرم.
+        </span>
       </label>
       {error ? (
         <p className="text-sm text-danger" role="alert">

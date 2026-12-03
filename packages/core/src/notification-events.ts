@@ -52,6 +52,13 @@ export const notificationEvents: NotificationEventDef[] = [
     defaultEnabled: { EMAIL: true, SMS: false, INAPP: true },
     allowedVars: ['workspaceName', 'reviewNote'],
   },
+  {
+    key: 'contact.form_submitted',
+    group: 'billing',
+    mandatory: {},
+    defaultEnabled: { EMAIL: true, SMS: false, INAPP: false },
+    allowedVars: ['subject', 'name', 'contact', 'preview'],
+  },
 ];
 
 export function notificationEventByKey(key: string) {

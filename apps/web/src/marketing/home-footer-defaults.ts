@@ -6,7 +6,7 @@ export const DEFAULT_HOME_FOOTER: HomeCmsFooter = {
     { label: 'امکانات', href: '/#features' },
     { label: 'نحوه کار', href: '/#how_it_works' },
     { label: 'چرا دایرکتورا', href: '/#why_us' },
-    { label: 'تعرفه‌ها', href: '/#pricing' },
+    { label: 'تعرفه‌ها', href: '/pricing' },
   ],
   guideLinks: [
     { label: 'سوالات متداول', href: '/#faq' },

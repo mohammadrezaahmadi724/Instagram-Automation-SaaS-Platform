@@ -14,6 +14,7 @@ import {
   Textarea,
   toast,
 } from '@directora/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -102,6 +103,7 @@ export function BillingPanel({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [tierFilter, setTierFilter] = useState<'ALL' | 'UNDER_25K' | 'OVER_25K' | 'AGENCY'>('ALL');
   const [promoCode, setPromoCode] = useState('');
   const [quote, setQuote] = useState<{
@@ -148,6 +150,10 @@ export function BillingPanel({
 
   async function submit() {
     if (!plan) return;
+    if (!termsAccepted) {
+      setError('پذیرش قوانین و شرایط خرید لازم است');
+      return;
+    }
     setSending(true);
     setError('');
     const response = await fetch('/api/billing/receipts', {
@@ -388,6 +394,27 @@ export function BillingPanel({
               />
               <Label htmlFor="note">یادداشت، اختیاری</Label>
               <Textarea id="note" value={note} onChange={(event) => setNote(event.target.value)} />
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => setTermsAccepted(e.target.checked)}
+                />
+                <span>
+                  <Link href="/terms" className="text-link">
+                    قوانین
+                  </Link>
+                  ،{' '}
+                  <Link href="/privacy" className="text-link">
+                    حریم خصوصی
+                  </Link>{' '}
+                  و{' '}
+                  <Link href="/refund-policy" className="text-link">
+                    شرایط خرید
+                  </Link>{' '}
+                  را می‌پذیرم.
+                </span>
+              </label>
               {error ? <FieldError id="receipt-error">{error}</FieldError> : null}
               <DialogActions>
                 <Button type="button" loading={sending} onClick={() => void submit()}>

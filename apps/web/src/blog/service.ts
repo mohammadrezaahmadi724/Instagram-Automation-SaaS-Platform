@@ -104,7 +104,18 @@ export async function getFeatureLandingBySlug(slug: string, options?: { includeD
 
 export async function sitemapPublicPaths() {
   const client = db();
-  const staticPaths = ['/', '/blog', '/contact', '/privacy', '/terms', '/data-deletion', '/support-us'];
+  const staticPaths = [
+    '/',
+    '/about',
+    '/pricing',
+    '/blog',
+    '/contact',
+    '/privacy',
+    '/terms',
+    '/refund-policy',
+    '/data-deletion',
+    '/support-us',
+  ];
   if (!client) return staticPaths;
   const [posts, features] = await Promise.all([
     client.blogPost.findMany({

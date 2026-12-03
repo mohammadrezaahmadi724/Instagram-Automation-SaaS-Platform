@@ -8,6 +8,7 @@ import { HomeJsonLd } from '../src/marketing/home-json-ld';
 import { HomeLanding } from '../src/marketing/home-landing';
 import { loadHomeCmsForRender, loadHomeSections } from '../src/marketing/home-service';
 import { loadSiteHeaderForRender } from '../src/marketing/header-service';
+import { loadPublicSiteContext } from '../src/marketing/public-site-context';
 import { MarketingShell } from '../src/marketing/shell';
 
 const appUrl = (process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://127.0.0.1:3000').replace(
@@ -50,6 +51,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const sections = await loadHomeSections(url, { previewDraft });
   const homeCms = await loadHomeCmsForRender(url, { previewDraft });
   const siteHeader = await loadSiteHeaderForRender(url, { previewDraft });
+  const publicSite = await loadPublicSiteContext(url);
   let plans: Awaited<ReturnType<ReturnType<typeof getPrisma>['plan']['findMany']>> = [];
   let dbUnavailable = false;
   if (url) {
@@ -73,6 +75,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         loggedIn={Boolean(session)}
         homeCms={homeCms}
         siteHeader={siteHeader}
+        publicSite={publicSite}
         previewBanner={previewDraft}
       >
         <HomeLanding

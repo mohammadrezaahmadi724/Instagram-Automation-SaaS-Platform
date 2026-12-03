@@ -1,6 +1,12 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultAuthMethodsSetting } from '@directora/core';
+import {
+  DEFAULT_ABOUT_DRAFT,
+  DEFAULT_ENAMAD_BADGE_HTML,
+  DEFAULT_SITE_BUSINESS,
+  DEFAULT_SITE_FOOTER,
+  defaultAuthMethodsSetting,
+} from '@directora/core';
 import { getPrisma } from '../src/client.ts';
 import { backfillSiteHeaderSupportLink } from '../src/header-support-backfill.ts';
 
@@ -78,6 +84,32 @@ const settings = [
   {
     key: 'support.contact',
     valueJson: { telegram: '', whatsapp: '', phone: '', email: '' },
+  },
+  {
+    key: 'site.business',
+    valueJson: DEFAULT_SITE_BUSINESS,
+  },
+  {
+    key: 'site.trust_badges',
+    valueJson: { enamadHtml: DEFAULT_ENAMAD_BADGE_HTML, samandehiHtml: '' },
+  },
+  {
+    key: 'site.footer',
+    valueJson: DEFAULT_SITE_FOOTER,
+  },
+  {
+    key: 'site.about',
+    valueJson: { published: null, draft: DEFAULT_ABOUT_DRAFT },
+  },
+  {
+    key: 'site.refund_policy',
+    valueJson: {
+      published: null,
+      draft: {
+        title: 'شرایط خرید و بازگشت وجه',
+        body: 'پیش‌نویس — متن حقوقی نهایی را قبل از انتشار وارد کنید.',
+      },
+    },
   },
   {
     key: 'payment.support',

@@ -106,6 +106,24 @@ const nav: ShellNavItem[] = [
     group: 'تنظیمات',
     icon: <Icon name="settings" size={20} />,
   },
+  {
+    href: '/admin/settings/business',
+    label: 'اطلاعات کسب‌وکار',
+    group: 'تنظیمات',
+    icon: <Icon name="settings" size={20} />,
+  },
+  {
+    href: '/admin/settings/trust-badges',
+    label: 'نماد اعتماد',
+    group: 'تنظیمات',
+    icon: <Icon name="settings" size={20} />,
+  },
+  {
+    href: '/admin/crm/contact-messages',
+    label: 'پیام‌های تماس',
+    group: 'کاربران',
+    icon: <Icon name="email" size={20} />,
+  },
   { href: '/admin/help', label: 'راهنما', group: 'تنظیمات', icon: <Icon name="help" size={20} /> },
   { href: '/admin/audit', label: 'ثبت رویدادها', group: 'تنظیمات', icon: <Icon name="audit" size={20} /> },
   {

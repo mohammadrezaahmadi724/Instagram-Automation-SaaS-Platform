@@ -8,6 +8,7 @@ const bodySchema = z.object({
   password: z.string().min(10).max(128),
   onboardingOptIn: z.boolean().optional(),
   marketingOptIn: z.boolean().optional(),
+  termsAccepted: z.literal(true),
 });
 
 export async function POST(request: Request) {
