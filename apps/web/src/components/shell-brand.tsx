@@ -16,7 +16,7 @@ export function ShellBrand({ href, compact = false }: { href: string; compact?: 
       {compact ? null : (
         <span
           data-brand-label
-          className="truncate text-sm font-semibold text-foreground group-data-[collapsed=true]/sidebar:hidden"
+          className="truncate text-sm font-semibold group-data-[collapsed=true]/sidebar:hidden"
         >
           دایرکتورا
         </span>
