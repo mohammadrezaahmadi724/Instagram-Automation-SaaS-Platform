@@ -181,7 +181,7 @@ export function AdminShell({
       <AppShell
         shellVariant="admin"
         title="مدیریت دایرکتورا"
-        brand={<ShellBrand href="/admin" compact />}
+        brand={<ShellBrand href="/admin" />}
         nav={nav}
         currentPath={pathname}
         breadcrumb={[{ label: 'مدیریت' }]}

@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- UI: لوگوی سایدبار `/admin` وسط‌چین؛ اندازه ۳۶px + متن «دایرکتورا»؛ در حالت جمع‌شده فقط لوگو.
+
 ### Fixed
 
 - BullMQ: `jobId` بدون `:` (web + worker: کمپین، notify-sms، follow-up DM)؛ `bullmqEntityJobId` روی `:` خطا می‌دهد؛ `addEmailOutboundJob` مشترک در core؛ شمارش recovery فقط enqueue واقعی.

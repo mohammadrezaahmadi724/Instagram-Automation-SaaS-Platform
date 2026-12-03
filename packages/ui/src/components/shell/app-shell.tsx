@@ -121,7 +121,7 @@ export function AppShell({
             data-collapsed={collapsed ? 'true' : 'false'}
             data-shell={shellVariant}
             className={cn(
-              'hidden shrink-0 flex-col border-e md:flex',
+              'group/sidebar hidden shrink-0 flex-col border-e md:flex',
               shellVariant === 'admin'
                 ? 'border-[color:var(--ink-800)] bg-[color:var(--ink-900)] text-[color:var(--ink-100)]'
                 : 'border-border bg-surface',
@@ -132,7 +132,7 @@ export function AppShell({
               <div
                 className={cn(
                   'flex min-h-14 items-center border-b px-3',
-                  shellVariant === 'admin' ? 'border-[color:var(--ink-800)]' : 'border-border',
+                  shellVariant === 'admin' ? 'justify-center border-[color:var(--ink-800)]' : 'border-border',
                 )}
                 data-testid="sidebar-brand"
               >

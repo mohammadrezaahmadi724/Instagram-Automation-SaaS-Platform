@@ -14,7 +14,12 @@ export function ShellBrand({ href, compact = false }: { href: string; compact?: 
         priority
       />
       {compact ? null : (
-        <span className="truncate text-sm font-semibold text-foreground">دایرکتورا</span>
+        <span
+          data-brand-label
+          className="truncate text-sm font-semibold text-foreground group-data-[collapsed=true]/sidebar:hidden"
+        >
+          دایرکتورا
+        </span>
       )}
     </Link>
   );
