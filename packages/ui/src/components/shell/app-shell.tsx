@@ -181,7 +181,7 @@ export function AppShell({
             <header
               data-testid="app-topbar"
               className={cn(
-                'flex min-h-16 min-w-0 flex-1 flex-wrap items-center gap-3 overflow-x-clip border-b px-4 lg:h-16 lg:flex-nowrap',
+                'flex min-h-16 min-w-0 shrink-0 flex-wrap items-center gap-3 overflow-x-clip border-b px-4 lg:h-16 lg:flex-nowrap',
                 shellVariant === 'admin' ? 'border-[color:var(--ink-200)] bg-surface' : 'border-border bg-surface',
               )}
             >
