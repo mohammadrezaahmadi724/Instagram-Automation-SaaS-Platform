@@ -15,6 +15,7 @@ import { issueAuthToken } from './auth-tokens';
 import type { AuthResult } from './service';
 
 const loginFailMessage = 'ایمیل یا رمز عبور درست نیست';
+const signupBlockedMessage = 'ثبت‌نام با این اطلاعات ممکن نیست';
 
 function prisma() {
   const url = process.env.DATABASE_URL;
@@ -174,23 +175,31 @@ export async function signupWithEmail(input: {
   const db = prisma();
   if (!db) return fail(500, 'ثبت‌نام موقتاً در دسترس نیست');
   const existing = await db.user.findFirst({ where: { email } });
-  if (existing) return fail(400, loginFailMessage);
+  if (existing) return fail(400, signupBlockedMessage);
   const passwordHash = await hashPassword(input.password);
   const name = input.displayName.trim();
   if (name.length < 2 || name.length > 80) return fail(400, 'نام نمایشی معتبر نیست');
-  const user = await db.$transaction(async (tx) => {
-    const created = await tx.user.create({
-      data: {
-        email,
-        emailVerifiedAt: methods.emailPassword.requireEmailVerification ? null : new Date(),
-        passwordHash,
-        passwordUpdatedAt: new Date(),
-        displayName: name,
-      },
+  let user;
+  try {
+    user = await db.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          email,
+          emailVerifiedAt: methods.emailPassword.requireEmailVerification ? null : new Date(),
+          passwordHash,
+          passwordUpdatedAt: new Date(),
+          displayName: name,
+        },
+      });
+      await bootstrapUserWorkspace(tx, created.id);
+      return created;
     });
-    await bootstrapUserWorkspace(tx, created.id);
-    return created;
-  });
+  } catch (error) {
+    const code =
+      error && typeof error === 'object' && 'code' in error ? String((error as { code: unknown }).code) : '';
+    if (code === 'P2002') return fail(400, signupBlockedMessage);
+    throw error;
+  }
   if (methods.emailPassword.requireEmailVerification) {
     const issued = await issueAuthToken({
       email,

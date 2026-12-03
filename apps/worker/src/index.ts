@@ -15,6 +15,7 @@ import { loadRootEnv } from './load-env.js';
 import { purgeStaleSessions } from './session-cleanup.js';
 import { productQueueNames } from '@directora/core';
 import { processEmailOutboundJob } from './messaging/email-outbound.js';
+import { recoverStuckQueuedEmailMessages } from './messaging/email-requeue-stuck.js';
 import { processSmsOutboundJob } from './messaging/sms-outbound.js';
 import { processSmsSubscriptionScan } from './messaging/sms-subscription-scan.js';
 import { processSmsBalanceScan } from './messaging/sms-balance-scan.js';
@@ -102,6 +103,13 @@ const emailWorker = new Worker(
   },
   { connection: connection.duplicate(), concurrency: 2 },
 );
+emailWorker.on('ready', () => {
+  void recoverStuckQueuedEmailMessages(connection).then((result) => {
+    if (result.recovered > 0) {
+      log.info({ recovered: result.recovered }, 'email.queue.recovered');
+    }
+  });
+});
 
 const smsWorker = new Worker(
   productQueueNames.smsOutbound,

@@ -8,6 +8,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- BullMQ: `jobId` بدون `:` برای صف‌های ایمیل، SMS و کمپین؛ enqueue ایمیل idempotent؛ بازیابی `email_messages` با وضعیت `QUEUED` هنگام آماده‌شدن worker.
+- ثبت‌نام ایمیل: هندل `P2002` بدون 500؛ پیام مخصوص ثبت‌نام؛ نمایش سیاست طول رمز برای خطای zod.
+
 ### Added
 
 - سیستم قالب پیامک خدماتی: کاتالوگ ۲۰ رویداد در `packages/core/src/sms-events.ts`، مدل `SmsTemplate` و migration `20261203180000_sms_templates` (انتقال `otpTemplate` به `auth.otp`)، `dispatchTemplate`/`notifySms`، صف `sms-outbound` در worker، تب «قالب‌ها» در `/admin/messaging/sms`، وضعیت `SKIPPED` برای پیامک.

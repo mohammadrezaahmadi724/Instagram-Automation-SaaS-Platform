@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { signupBodyError } from '../../../../src/auth/signup-body-error';
 import { clientIp, jsonError, rejectCrossSite } from '../../../../src/auth/http';
 import { signupWithEmail } from '../../../../src/auth/email-auth';
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const blocked = rejectCrossSite(request);
   if (blocked) return blocked;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return jsonError('ثبت‌نام با این اطلاعات ممکن نیست', 400);
+  if (!parsed.success) return jsonError(signupBodyError(parsed.error.issues), 400);
   void clientIp(request);
   const result = await signupWithEmail({
     displayName: parsed.data.displayName,

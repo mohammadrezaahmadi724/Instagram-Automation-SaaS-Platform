@@ -1,4 +1,10 @@
-import { productQueueNames } from '@directora/core';
+import {
+  bullmqEntityJobId,
+  campaignDispatchJobAttempts,
+  campaignDispatchJobBackoff,
+  isBullmqDuplicateJobError,
+  productQueueNames,
+} from '@directora/core';
 import Redis from 'ioredis';
 
 let queue: import('bullmq').Queue | null = null;
@@ -18,16 +24,22 @@ export async function campaignDispatchQueue() {
 export async function enqueueCampaignDispatch(campaignId: string) {
   const jobs = await campaignDispatchQueue();
   if (!jobs) return false;
-  await jobs.add(
-    'dispatch',
-    { campaignId },
-    {
-      jobId: `campaign:${campaignId}`,
-      removeOnComplete: 500,
-      removeOnFail: 2000,
-      attempts: 3,
-      backoff: { type: 'exponential', delay: 5000 },
-    },
-  );
+  const jobId = bullmqEntityJobId(campaignId);
+  try {
+    await jobs.add(
+      'dispatch',
+      { campaignId },
+      {
+        jobId,
+        removeOnComplete: 500,
+        removeOnFail: 2000,
+        attempts: campaignDispatchJobAttempts,
+        backoff: campaignDispatchJobBackoff,
+      },
+    );
+  } catch (error) {
+    if (isBullmqDuplicateJobError(error)) return true;
+    throw error;
+  }
   return true;
 }

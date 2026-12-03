@@ -20,6 +20,16 @@ export {
 export { decryptSecret, encryptSecret } from './crypto.js';
 export { productQueueNames } from './queues.js';
 export {
+  bullmqEntityJobId,
+  campaignDispatchJobAttempts,
+  campaignDispatchJobBackoff,
+  emailOutboundJobAttempts,
+  emailOutboundJobBackoff,
+  isBullmqDuplicateJobError,
+  smsOutboundJobAttempts,
+  smsOutboundJobBackoff,
+} from './bullmq-jobs.js';
+export {
   notificationEvents,
   notificationEventByKey,
   type NotificationChannel,
