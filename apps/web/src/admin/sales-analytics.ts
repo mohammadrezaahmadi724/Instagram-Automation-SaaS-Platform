@@ -108,7 +108,7 @@ export async function adminSalesDashboard() {
       _count: true,
       _sum: { amountRial: true },
     }),
-    client.plan.findMany({ select: { id: true, name: true, code: true } }),
+    client.plan.findMany({ select: { id: true, nameFa: true, code: true } }),
   ]);
 
   const perDay = new Map<string, { count: number; amount: bigint }>(
@@ -135,7 +135,7 @@ export async function adminSalesDashboard() {
       const plan = planById.get(row.planId!);
       return {
         planId: row.planId!,
-        planName: plan?.name ?? 'پلن حذف‌شده',
+        planName: plan?.nameFa ?? 'پلن حذف‌شده',
         planCode: plan?.code ?? '—',
         count: row._count,
         amountRial: (row._sum.amountRial ?? 0n).toString(),
