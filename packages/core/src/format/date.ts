@@ -74,6 +74,54 @@ const UNITS = [
   ['second', 1],
 ] as const;
 
+export function currentJalaliYearMonthTehran(now: Date = new Date()): { year: number; month: number } {
+  const key = normalizeDigits(format(tehranWallClock(now), 'yyyy/MM/dd', { locale: faIR }));
+  const parts = key.split('/').map(Number);
+  const year = parts[0] ?? 0;
+  const month = parts[1] ?? 0;
+  return { year, month };
+}
+
+/** Inclusive UTC range for a Jalali month (day boundaries in Asia/Tehran). */
+export function jalaliMonthRangeTehran(year: number, month: number): { start: Date; end: Date } {
+  const start = parseJalaliNumeric(`${year}/${month}/1`);
+  if (!start) throw new Error(`invalid jalali month: ${year}/${month}`);
+  const next =
+    month >= 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+  const nextStart = parseJalaliNumeric(`${next.year}/${next.month}/1`);
+  if (!nextStart) throw new Error(`invalid jalali month rollover: ${year}/${month}`);
+  return { start, end: new Date(nextStart.getTime() - 1) };
+}
+
+export function previousJalaliMonthTehran(
+  year: number,
+  month: number,
+): { year: number; month: number } {
+  return month <= 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+}
+
+export function jalaliDayKeyTehran(date: Date): string {
+  return normalizeDigits(format(tehranWallClock(date), 'yyyy/MM/dd', { locale: faIR }));
+}
+
+/** Last N calendar days in Tehran (oldest first), with Jalali labels. */
+export function lastTehranJalaliDays(
+  count: number,
+  now: Date = new Date(),
+): { key: string; label: string; start: Date; end: Date }[] {
+  const days: { key: string; label: string; start: Date; end: Date }[] = [];
+  let point = now;
+  for (let i = 0; i < count; i += 1) {
+    const key = jalaliDayKeyTehran(point);
+    const start = parseJalaliNumeric(key);
+    if (!start) break;
+    const end = new Date(start.getTime() + 86_400_000 - 1);
+    days.unshift({ key, label: formatJalali(point, 'numeric'), start, end });
+    point = new Date(start.getTime() - 1);
+  }
+  return days;
+}
+
 export function formatRelativeTime(date: Date, now: Date = new Date()): string {
   const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
   const formatter = new Intl.RelativeTimeFormat('fa-IR', { numeric: 'auto' });

@@ -87,21 +87,19 @@ export async function adminStats() {
   const client = db();
   if (!client) return null;
   try {
-    const [users, workspaces, accounts, paid, pending, approved] = await Promise.all([
+    const [users, workspaces, accounts, paid, pendingAll] = await Promise.all([
       client.user.count(),
       client.workspace.count(),
       client.instagramAccount.count({ where: { status: 'ACTIVE' } }),
       client.subscription.count({ where: { status: 'ACTIVE' } }),
       client.paymentReceipt.count({ where: { status: 'PENDING' } }),
-      client.paymentReceipt.aggregate({ where: { status: 'APPROVED' }, _sum: { amountRial: true } }),
     ]);
     return {
       users,
       workspaces,
       connectedAccounts: accounts,
       paidSubscriptions: paid,
-      pendingReceipts: pending,
-      approvedAmountRial: (approved._sum.amountRial ?? 0n).toString(),
+      pendingReceipts: pendingAll,
     };
   } catch {
     return null;

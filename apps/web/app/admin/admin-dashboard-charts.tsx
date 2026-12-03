@@ -1,7 +1,7 @@
 'use client';
 
 import { toPersianDigits } from '@directora/core';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 export function AdminDashboardCharts({
   signupDaily,
@@ -16,18 +16,40 @@ export function AdminDashboardCharts({
       </p>
     );
   }
+  const showX = signupDaily.length <= 12;
   return (
-    <div className="h-48" role="img" aria-label="نمودار ثبت‌نام ۳۰ روز">
+    <div className="mt-2 h-56" role="img" aria-label="نمودار ثبت‌نام ۳۰ روز">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={signupDaily}>
-          <XAxis dataKey="date" hide />
+        <AreaChart data={signupDaily} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="adminSignupFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--cyan-500)" stopOpacity={0.45} />
+              <stop offset="100%" stopColor="var(--cyan-500)" stopOpacity={0.05} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+          {showX ? (
+            <XAxis
+              dataKey="date"
+              tick={{ fontSize: 10, fill: 'var(--text-secondary)' }}
+              interval="preserveStartEnd"
+              tickFormatter={(v) => toPersianDigits(String(v).slice(5))}
+            />
+          ) : (
+            <XAxis dataKey="date" hide />
+          )}
           <YAxis hide />
-          <Tooltip formatter={(v: number) => toPersianDigits(String(v))} />
+          <Tooltip
+            formatter={(v: number) => [toPersianDigits(String(v)), 'ثبت‌نام']}
+            labelFormatter={(label) => `تاریخ: ${toPersianDigits(String(label))}`}
+            contentStyle={{ borderRadius: 8, direction: 'rtl', textAlign: 'right' }}
+          />
           <Area
             type="monotone"
             dataKey="count"
             stroke="var(--cyan-500)"
-            fill="var(--cyan-200)"
+            fill="url(#adminSignupFill)"
+            strokeWidth={2}
             name="ثبت‌نام"
           />
         </AreaChart>

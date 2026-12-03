@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   contrastRatio,
   formatJalali,
+  jalaliMonthRangeTehran,
   formatRialAsToman,
   formatToman,
   normalizeDigits,
@@ -70,6 +71,15 @@ describe('parseJalaliNumeric', () => {
 describe('formatJalali', () => {
   it('formats 2026-11-25 noon UTC as 4 Azar 1405 in Tehran', () => {
     expect(formatJalali(new Date('2026-11-25T12:00:00Z'))).toBe('۴ آذر ۱۴۰۵');
+  });
+});
+
+describe('jalaliMonthRangeTehran', () => {
+  it('covers Azar 1405 from first to last instant in Tehran', () => {
+    const { start, end } = jalaliMonthRangeTehran(1405, 9);
+    expect(formatJalali(start, 'numeric')).toBe('۱۴۰۵/۰۹/۰۱');
+    expect(formatJalali(end, 'numeric')).toMatch(/۱۴۰۵\/۰۹\/۳۰/);
+    expect(start.getTime()).toBeLessThan(end.getTime());
   });
 });
 

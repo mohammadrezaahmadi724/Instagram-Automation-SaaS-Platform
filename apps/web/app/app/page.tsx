@@ -137,12 +137,14 @@ export default async function DashboardPage() {
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
+          className="dashboard-stat-sheen"
           label="دستورهای فعال"
           value={toPersianDigits(String(stats.activeRules))}
           icon={<Icon name="automations" size={20} />}
           iconTone="brand"
         />
         <StatCard
+          className="dashboard-stat-sheen"
           label="پاسخ موفق ۳۰ روز"
           value={toPersianDigits(String(stats.success30))}
           icon={<Icon name="logs" size={20} />}
@@ -152,12 +154,14 @@ export default async function DashboardPage() {
           sparklineSummary="روند ارسال موفق ۳۰ روز"
         />
         <StatCard
+          className="dashboard-stat-sheen"
           label="نرخ موفقیت"
           value={`${toPersianDigits(String(stats.successRate))}٪`}
           icon={<Icon name="chart" size={20} />}
           iconTone="info"
         />
         <StatCard
+          className="dashboard-stat-sheen"
           label="کل اجراها"
           value={toPersianDigits(String(executionCount))}
           icon={<Icon name="send" size={20} />}

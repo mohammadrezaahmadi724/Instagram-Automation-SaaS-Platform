@@ -1,11 +1,16 @@
 export { contrastRatio, readableOn, relativeLuminance } from './format/contrast.js';
 export { periodTrend, type PeriodTrend } from './period-trend.js';
 export {
+  currentJalaliYearMonthTehran,
   formatJalali,
   formatRelativeTime,
+  jalaliDayKeyTehran,
+  jalaliMonthRangeTehran,
   jalaliYear,
+  lastTehranJalaliDays,
   parseFilterDateParam,
   parseJalaliNumeric,
+  previousJalaliMonthTehran,
 } from './format/date.js';
 export { normalizeDigits, toPersianDigits } from './format/digits.js';
 export { formatRialAsToman, formatToman } from './format/money.js';

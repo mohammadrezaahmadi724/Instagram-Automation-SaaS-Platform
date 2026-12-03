@@ -14,6 +14,7 @@ import { FEATURE_CARDS, PAIN_POINT_CARDS } from './home-defaults';
 import { ServiceUnavailable } from './service-unavailable';
 import { HomeFloatingActions } from './home-floating';
 import { HowItWorksMockup, PanelShowcase } from './home-panel-showcase';
+import { HomeSectionReveal } from './home-section-reveal';
 
 type PlanRow = {
   id: string;
@@ -41,7 +42,7 @@ function SectionBlock({
 }) {
   return (
     <section id={id} className={`scroll-mt-28 px-4 py-12 md:py-16 ${className ?? ''}`}>
-      <div className="mx-auto w-full max-w-6xl">{children}</div>
+      <HomeSectionReveal className="mx-auto w-full max-w-6xl">{children}</HomeSectionReveal>
     </section>
   );
 }
@@ -113,7 +114,7 @@ function MockupLine({ label, text, tone }: { label: string; text: string; tone: 
       <p
         className={
           tone === 'brand'
-            ? 'home-mockup-brand-line rounded-xl border p-3 text-sm'
+            ? 'home-mockup-brand-line home-mockup-shimmer rounded-xl border p-3 text-sm'
             : 'rounded-xl bg-surface-sunken p-3 text-sm'
         }
       >
@@ -160,7 +161,7 @@ function BrandCarousel({ cms }: { cms: HomeCmsDocument | null }) {
   return (
     <SectionBlock id="brands" className="border-y border-border/50 bg-surface-sunken/40">
       <p className="mb-6 text-center text-sm font-semibold text-subtle">همکاری با برندها</p>
-      <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+      <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2">
         {items.map((item, index) => (
           <li key={`${item.label}-${index}`} className="min-w-[140px] snap-center">
             <BrandTile item={item} />
@@ -280,29 +281,30 @@ export function HomeLanding({
         <section id="hero" className="relative scroll-mt-28 overflow-hidden">
           <div className="home-hero-backdrop absolute inset-0 -z-10" />
           <div
-            className="home-hero-halo-primary pointer-events-none absolute -left-24 top-10 hidden h-72 w-72 rounded-full blur-2xl md:block"
+            className="home-hero-halo-primary home-hero-halo-drift pointer-events-none absolute -left-10 top-8 h-36 w-36 rounded-full blur-2xl sm:h-48 sm:w-48 md:-left-24 md:top-10 md:h-72 md:w-72"
             aria-hidden
           />
           <div
-            className="home-hero-halo-accent pointer-events-none absolute -right-16 bottom-0 hidden h-56 w-56 rounded-full blur-2xl md:block"
+            className="home-hero-halo-accent home-hero-halo-drift-slow pointer-events-none absolute -right-8 bottom-6 h-28 w-28 rounded-full blur-2xl sm:h-40 sm:w-40 md:-right-16 md:bottom-0 md:h-56 md:w-56"
             aria-hidden
           />
-          <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:items-center md:py-20">
+          <HomeSectionReveal className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 md:grid-cols-2 md:items-center md:py-20">
             <HeroCopy hero={hero} />
             <ProductMockup />
-          </div>
+          </HomeSectionReveal>
+          <div className="home-hero-mesh mx-auto max-w-6xl" aria-hidden />
         </section>
       ) : null}
 
       {pain ? (
-        <SectionBlock id="pain_points">
+        <SectionBlock id="pain_points" className="home-section-wash">
           <h2 className="text-3xl font-extrabold text-foreground md:text-4xl">{pain.title}</h2>
           {pain.subtitle ? <p className="mt-3 text-lg text-subtle">{pain.subtitle}</p> : null}
           <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {PAIN_POINT_CARDS.map((card) => (
               <li
                 key={card.title}
-                className="flex flex-col gap-2 rounded-2xl border-l-4 border-l-accent bg-surface p-5 shadow-md ring-1 ring-primary/10"
+                className="home-card-lift motion-reduce:transition-none flex flex-col gap-2 rounded-2xl border-l-4 border-l-accent bg-surface p-5 shadow-md ring-1 ring-primary/10"
               >
                 <Icon name="notifications" size={24} className="text-primary" label={card.title} />
                 <h3 className="font-bold">{card.title}</h3>
@@ -323,7 +325,10 @@ export function HomeLanding({
               {how.subtitle ? <p className="mt-3 text-lg text-subtle">{how.subtitle}</p> : null}
               <ol className="mt-6 flex flex-col gap-4">
                 {how.bullets.map((step, index) => (
-                  <li key={step} className="flex gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+                  <li
+                    key={step}
+                    className="home-card-lift motion-reduce:transition-none flex gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm"
+                  >
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
                       {toPersianDigits(String(index + 1))}
                     </span>
@@ -343,7 +348,7 @@ export function HomeLanding({
       ) : null}
 
       {why ? (
-        <SectionBlock id="why_us">
+        <SectionBlock id="why_us" className="home-section-wash">
           <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
             <PanelShowcase variant="why" />
             <WhyUsCopy why={why} />
@@ -357,7 +362,10 @@ export function HomeLanding({
           {features.subtitle ? <p className="mt-3 text-lg text-primary-foreground">{features.subtitle}</p> : null}
           <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {FEATURE_CARDS.map((card) => (
-              <li key={card.title} className="home-features-card flex flex-col gap-3 rounded-2xl p-5 shadow-md">
+              <li
+                key={card.title}
+                className="home-features-card home-card-lift motion-reduce:transition-none flex flex-col gap-3 rounded-2xl p-5 shadow-md"
+              >
                 <Icon name={card.icon} size={24} className="size-8 text-[var(--cyan-500)]" label={card.title} />
                 <h3 className="text-xl font-bold">{card.title}</h3>
                 <ul className="flex flex-col gap-2 text-sm text-primary-foreground">
@@ -399,14 +407,14 @@ export function HomeLanding({
       ) : null}
 
       {activation ? (
-        <SectionBlock id="activation_steps">
+        <SectionBlock id="activation_steps" className="home-section-wash">
           <h2 className="text-3xl font-extrabold">{activation.title}</h2>
           {activation.subtitle ? <p className="mt-2 text-subtle">{activation.subtitle}</p> : null}
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {activation.bullets.map((step, index) => (
               <div
                 key={step}
-                className="relative rounded-2xl border-2 border-dashed border-[color-mix(in_srgb,var(--cyan-500)_40%,transparent)] bg-surface p-5 pt-10 shadow-sm"
+                className="home-card-lift motion-reduce:transition-none relative rounded-2xl border-2 border-dashed border-[color-mix(in_srgb,var(--cyan-500)_40%,transparent)] bg-surface p-5 pt-10 shadow-sm"
               >
                 <span className="absolute -top-4 right-4 rounded-lg bg-[var(--cyan-500)] px-3 py-1 text-sm font-bold text-foreground">
                   گام {toPersianDigits(String(index + 1))}
@@ -460,7 +468,7 @@ export function HomeLanding({
                 {plans.map((plan) => (
                   <article
                     key={plan.id}
-                    className="flex flex-col gap-3 rounded-2xl border-2 border-primary/25 bg-surface p-6 shadow-lg transition hover:-translate-y-1 hover:shadow-xl"
+                    className="home-card-lift motion-reduce:transition-none flex flex-col gap-3 rounded-2xl border-2 border-primary/25 bg-surface p-6 shadow-lg"
                   >
                     <Icon name="plans" size={24} className="text-primary" label="پلن" />
                     <h3 className="text-xl font-bold">{plan.nameFa}</h3>
@@ -491,7 +499,7 @@ export function HomeLanding({
       ) : null}
 
       {forWhom ? (
-        <SectionBlock id="for_whom">
+        <SectionBlock id="for_whom" className="home-section-wash">
           <h2 className="text-3xl font-extrabold">{forWhom.title}</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {forWhom.bullets.map((item) => (
@@ -525,7 +533,7 @@ export function HomeLanding({
       ) : null}
 
       {faqSection ? (
-        <SectionBlock id="faq">
+        <SectionBlock id="faq" className="home-section-wash">
           <h2 className="text-3xl font-extrabold">{faqSection.title}</h2>
           {faqSection.subtitle ? <p className="mt-2 text-subtle">{faqSection.subtitle}</p> : null}
           {faqSection.body ? <p className="mt-2 text-sm text-muted">{faqSection.body}</p> : null}
@@ -615,7 +623,7 @@ function ConsultCopy({ consult }: { consult: HomeSectionView }) {
 
 function ForWhomCard({ text }: { text: string }) {
   return (
-    <div className="flex gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+    <div className="home-card-lift motion-reduce:transition-none flex gap-4 rounded-2xl border border-border bg-surface p-5 shadow-sm">
       <Icon name="users" size={24} className="shrink-0 text-[var(--cyan-500)]" label={text} />
       <p className="font-medium leading-8">{text}</p>
     </div>

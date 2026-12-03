@@ -7,6 +7,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Legend,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -15,7 +16,11 @@ import {
   YAxis,
 } from 'recharts';
 
-const ruleColors = ['var(--primary)', 'var(--cyan-500)', 'var(--ink-500)'];
+const ruleColors: Record<string, string> = {
+  ACTIVE: 'var(--primary)',
+  PAUSED: 'var(--cyan-500)',
+  DRAFT: 'var(--ink-500)',
+};
 
 export function DashboardCharts({
   dailySuccess,
@@ -31,29 +36,57 @@ export function DashboardCharts({
   maxExecutions: number | null;
 }) {
   const hasDaily = dailySuccess.some((row) => row.count > 0);
+  const showX = dailySuccess.length <= 12;
   const statusLabels: Record<string, string> = {
     ACTIVE: 'فعال',
     PAUSED: 'متوقف',
     DRAFT: 'پیش‌نویس',
   };
+  const pieData = rulesByStatus.map((row) => ({
+    ...row,
+    label: statusLabels[row.status] ?? row.status,
+  }));
+
+  const usageClass =
+    usagePercent && usagePercent >= 100
+      ? 'dashboard-usage-bar-danger'
+      : usagePercent && usagePercent >= 80
+        ? 'dashboard-usage-bar-warn'
+        : 'dashboard-usage-bar';
 
   return (
     <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-      <section className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+      <section className="dashboard-chart-panel p-4 shadow-sm">
         <h2 className="text-lg font-semibold">دایرکت‌های موفق (۳۰ روز)</h2>
         {hasDaily ? (
           <>
-            <div className="mt-4 h-56 min-w-0 max-w-full" role="img" aria-label="نمودار دایرکت موفق روزانه">
+            <div className="mt-4 h-60 min-w-0 max-w-full" role="img" aria-label="نمودار دایرکت موفق روزانه">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dailySuccess}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="date" hide />
+                <BarChart data={dailySuccess} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="appBarFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--cyan-500)" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.85} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                  {showX ? (
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10, fill: 'var(--text-secondary)' }}
+                      interval="preserveStartEnd"
+                      tickFormatter={(v) => toPersianDigits(String(v).slice(5))}
+                    />
+                  ) : (
+                    <XAxis dataKey="date" hide />
+                  )}
                   <YAxis hide />
                   <Tooltip
-                    formatter={(value: number) => toPersianDigits(String(value))}
-                    labelFormatter={(label) => label}
+                    formatter={(value: number) => [toPersianDigits(String(value)), 'موفق']}
+                    labelFormatter={(label) => `تاریخ: ${toPersianDigits(String(label))}`}
+                    contentStyle={{ borderRadius: 8, direction: 'rtl', textAlign: 'right' }}
                   />
-                  <Bar dataKey="count" fill="var(--primary)" radius={4} name="موفق" />
+                  <Bar dataKey="count" fill="url(#appBarFill)" radius={[6, 6, 0, 0]} name="موفق" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -80,30 +113,49 @@ export function DashboardCharts({
         )}
       </section>
 
-      <section className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+      <section className="dashboard-chart-panel p-4 shadow-sm">
         <h2 className="text-lg font-semibold">دستورها بر اساس وضعیت</h2>
         {rulesByStatus.length > 0 ? (
           <>
-            <div className="mt-4 h-56 min-w-0 max-w-full" role="img" aria-label="نمودار وضعیت دستورها">
+            <div className="mt-4 h-64 min-w-0 max-w-full" role="img" aria-label="نمودار وضعیت دستورها">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={rulesByStatus} dataKey="count" nameKey="status" innerRadius={50}>
-                    {rulesByStatus.map((entry, index) => (
-                      <Cell key={entry.status} fill={ruleColors[index % ruleColors.length]} />
+                  <Pie
+                    data={pieData}
+                    dataKey="count"
+                    nameKey="label"
+                    innerRadius={58}
+                    outerRadius={88}
+                    paddingAngle={2}
+                  >
+                    {pieData.map((entry) => (
+                      <Cell key={entry.status} fill={ruleColors[entry.status] ?? 'var(--ink-400)'} />
                     ))}
                   </Pie>
                   <Tooltip
                     formatter={(value: number, _name, item) =>
-                      `${statusLabels[String(item.payload.status)] ?? item.payload.status}: ${toPersianDigits(String(value))}`
+                      `${String(item.payload.label)}: ${toPersianDigits(String(value))}`
                     }
+                    contentStyle={{ borderRadius: 8, direction: 'rtl', textAlign: 'right' }}
+                  />
+                  <Legend
+                    verticalAlign="bottom"
+                    formatter={(value) => (
+                      <span className="text-sm text-foreground">{toPersianDigits(String(value))}</span>
+                    )}
                   />
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <ul className="mt-2 text-sm text-subtle">
-              {rulesByStatus.map((row) => (
-                <li key={row.status}>
-                  {statusLabels[row.status] ?? row.status}: {toPersianDigits(String(row.count))}
+            <ul className="mt-3 flex flex-wrap gap-3 text-sm text-subtle">
+              {pieData.map((row) => (
+                <li key={row.status} className="inline-flex items-center gap-2">
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ background: ruleColors[row.status] ?? 'var(--ink-400)' }}
+                    aria-hidden
+                  />
+                  {row.label}: {toPersianDigits(String(row.count))}
                 </li>
               ))}
             </ul>
@@ -114,24 +166,21 @@ export function DashboardCharts({
       </section>
 
       {maxExecutions ? (
-        <section className="rounded-lg border border-border bg-surface p-4 shadow-sm lg:col-span-2">
+        <section className="dashboard-chart-panel p-4 shadow-sm lg:col-span-2">
           <h2 className="text-lg font-semibold">مصرف ماه جاری</h2>
           <p className="mt-1 text-sm text-subtle">
             {toPersianDigits(String(monthSuccessCount))} از{' '}
             {toPersianDigits(String(maxExecutions))} اجرای موفق
           </p>
           <div
-            className="mt-3 h-3 overflow-hidden rounded-full bg-surface-sunken"
+            className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-sunken"
             role="progressbar"
             aria-label="مصرف ماه جاری نسبت به سقف پلن"
             aria-valuenow={usagePercent ?? 0}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div
-              className={`h-full ${usagePercent && usagePercent >= 100 ? 'bg-danger' : usagePercent && usagePercent >= 80 ? 'bg-warning' : 'bg-primary'}`}
-              style={{ width: `${usagePercent ?? 0}%` }}
-            />
+            <div className={`h-full transition-[width] ${usageClass}`} style={{ width: `${usagePercent ?? 0}%` }} />
           </div>
         </section>
       ) : null}
