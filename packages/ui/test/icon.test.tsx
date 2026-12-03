@@ -7,7 +7,7 @@ describe('Icon', () => {
     const { container } = render(<Icon name="dashboard" data-testid="ic" />);
     const svg = container.querySelector('svg');
     expect(svg?.getAttribute('aria-hidden')).toBe('true');
-    expect(svg?.classList.contains('size-[18px]')).toBe(true);
+    expect(svg?.classList.contains('size-5')).toBe(true);
   });
 
   it('exposes label for standalone meaning', () => {
