@@ -8,9 +8,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- بازبینی متن قانونی (EN `legal-en-content.ts`، FA `/data-deletion`، `DEFAULT_PRIVACY_PUBLISHED`) برای هم‌خوانی با قطع اتصال پنل، IGNORED، و پاک‌سازی فقط از callback متا؛ assert اضافی در `gateway-oauth.test.ts` برای شکست subscribe.
+
 ### Added
 
-- ثبت وب‌هوک per-account پس از Instagram OAuth (`subscribed_apps` با `comments,live_comments,messages`) و صفحات قانونی انگلیسی `/en/privacy` و `/en/data-deletion`.
+- ثبت وب‌هوک per-account پس از Instagram OAuth (`subscribed_apps` با `comments,live_comments,messages`) و صفحات قانونی `/en/privacy` و `/en/data-deletion`.
 - قالب‌های ایمیل برند دایرکتورا برای ۲۱ رویداد اعلان (۱۹ رویداد SMS به‌اضافهٔ `auth.verify_email` و `auth.password_reset`؛ `auth.otp` عمداً فقط SMS)؛ لایوت مشترک در `packages/messaging/src/email/`؛ ارسال ایمیل در وب و worker برای رویدادهای wired.
 
 ### Changed

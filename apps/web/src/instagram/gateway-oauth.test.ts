@@ -93,6 +93,17 @@ describe('finishInstagramOauth webhook subscribe', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data.webhookSubscribeOk).toBe(false);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { webhookSubscribed: false },
+      }),
+    );
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ status: 'ACTIVE' }),
+        update: expect.objectContaining({ status: 'ACTIVE' }),
+      }),
+    );
     const logged = errorSpy.mock.calls.map((c) => JSON.stringify(c)).join(' ');
     expect(logged).not.toContain('long-token');
     errorSpy.mockRestore();

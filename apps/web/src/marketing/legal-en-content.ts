@@ -17,7 +17,7 @@ export const EN_PRIVACY_SECTIONS = [
   {
     title: 'Messages and automation',
     body:
-      'When someone comments or sends a direct message, Meta delivers webhook events. We process message text, sender IGSID, and related event metadata to run your automation rules. We store automation logs (including matched keyword summaries and delivery status) and may create workspace contact records linked to an Instagram IGSID when your rules need them.',
+      'When someone comments or sends a direct message, Meta delivers webhook events. Each event is stored in webhook_events with the full parsed payload: sender IGSID, event type, comment or message id when present, media id when present, the full comment or direct message text, and the event timestamp. Automation logs keep IGSID, the matched rule keyword (if any), action type, and send status. We may create or update workspace contacts with instagramIgsid when your automations need them.',
   },
   {
     title: 'Your Directora account',
@@ -32,7 +32,7 @@ export const EN_PRIVACY_SECTIONS = [
   {
     title: 'Disconnect and deletion',
     body:
-      'You can disconnect from the Directora panel. Meta may also call our deauthorize callback at /api/instagram/deauthorize or the data deletion callback at /api/instagram/data-deletion. Instructions are at /data-deletion and /en/data-deletion. When you disconnect, encrypted tokens are removed, automation rules for that account are paused, and related webhook payloads in our system are cleared per our deletion routines.',
+      'You can disconnect from the Directora panel. That removes the encrypted token, marks the Instagram connection REVOKED, pauses ACTIVE automation rules for that account, and sets webhookSubscribed to false. We do not call a Meta unsubscribe API for Instagram Login (not documented). Meta may still POST webhooks; those events can still be stored, but processing stops with status IGNORED when no ACTIVE account matches. Clearing webhook payloadJson and redacting automation log fields happens only when Meta calls /api/instagram/deauthorize or /api/instagram/data-deletion. A minimal DataDeletionRequest record (confirmation code and igUserId, no token) may remain. Stored page profile fields and workspace contacts are not deleted on panel disconnect alone. See /data-deletion and /en/data-deletion.',
   },
   {
     title: 'Retention',
@@ -45,7 +45,7 @@ export const EN_DATA_DELETION_SECTIONS = [
   {
     title: 'Disconnect in Directora',
     body:
-      'Workspace admins can disconnect an Instagram account from the Directora panel. This removes the encrypted access token, marks the connection as revoked, pauses active automations for that account, and sets webhook delivery for that account to inactive on our side.',
+      'Workspace admins can disconnect an Instagram account from the Directora panel. This deletes the encrypted access token, sets status to REVOKED, pauses ACTIVE automation rules for that account, and sets webhookSubscribed to false. There is no documented Meta unsubscribe call from our side. Events Meta sends afterward may still be saved in webhook_events but are not executed (IGNORED) because the account is no longer ACTIVE.',
   },
   {
     title: 'Meta callbacks',
@@ -55,7 +55,7 @@ export const EN_DATA_DELETION_SECTIONS = [
   {
     title: 'What is removed',
     body:
-      'After disconnect or deletion processing, encrypted tokens are deleted, automations stop, and related stored webhook payload content for that account is cleared. A minimal deletion-request record without tokens may remain for compliance.',
+      'Panel disconnect: encrypted token removed; automations paused; webhookSubscribed false. Webhook payloads and automation logs are not bulk-cleared on disconnect alone; stored page profile and contacts stay. Meta deauthorize or data-deletion callbacks: same token removal and rule pausing, plus webhook payloadJson cleared for that account’s events and automation log IGSID/keyword fields redacted. A minimal DataDeletionRequest row (confirmation code and igUserId, no token) may remain.',
   },
   {
     title: 'Need help?',
