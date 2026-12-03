@@ -53,6 +53,11 @@ function defaultParamType(adapter: string, varName: string): 'string' | 'number'
   return 'string';
 }
 
+function defaultParamName(adapter: string, varName: string): string {
+  if (adapter === 'smsir' && varName === 'code') return 'Code';
+  return varName;
+}
+
 function buildDefaultParamMap(
   adapter: string,
   vars: Array<{ name: string; maxLen: number }>,
@@ -62,7 +67,7 @@ function buildDefaultParamMap(
   for (const v of vars) {
     const prev = existing?.[v.name];
     out[v.name] = {
-      param: prev?.param?.trim() || v.name,
+      param: prev?.param?.trim() || defaultParamName(adapter, v.name),
       type: prev?.type ?? defaultParamType(adapter, v.name),
     };
   }

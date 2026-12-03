@@ -42,7 +42,12 @@ function parseEnvelope(body: unknown, secrets: string[]): SendResult {
   if (status !== 1) {
     const message =
       typeof record?.message === 'string' ? record.message : 'ارسال پیامک SMS.ir ناموفق بود';
-    throw new SmsSendError(sanitizeSmsErrorMessage(message, secrets), { retriable: false });
+    const code =
+      typeof status === 'number' || typeof status === 'string' ? String(status) : 'smsir_failed';
+    throw new SmsSendError(sanitizeSmsErrorMessage(message, secrets), {
+      retriable: false,
+      code,
+    });
   }
   const data = record?.data;
   if (data && typeof data === 'object') {
@@ -75,9 +80,26 @@ async function postJson(
     },
     body: JSON.stringify(payload),
   });
-  const json = (await response.json().catch(() => ({}))) as unknown;
+  const json = (await response.json().catch(() => null)) as unknown;
   if (!response.ok) {
-    throw new SmsSendError('خطای شبکهٔ SMS.ir', { retriable: response.status >= 500 });
+    if (json && typeof json === 'object') {
+      const record = json as Record<string, unknown>;
+      const message = typeof record.message === 'string' ? record.message.trim() : '';
+      if (message) {
+        const statusCode =
+          typeof record.status === 'number' || typeof record.status === 'string'
+            ? String(record.status)
+            : String(response.status);
+        throw new SmsSendError(sanitizeSmsErrorMessage(message, secrets), {
+          retriable: response.status >= 500,
+          code: statusCode,
+        });
+      }
+    }
+    throw new SmsSendError(`خطای شبکهٔ SMS.ir (${response.status})`, {
+      retriable: response.status >= 500,
+      code: String(response.status),
+    });
   }
   try {
     return parseEnvelope(json, secrets);

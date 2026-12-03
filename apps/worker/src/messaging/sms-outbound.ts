@@ -143,7 +143,7 @@ export async function processSmsOutboundJob(job: Job<SmsJob>) {
         ? await dispatchOtp(chain, message.toE164, vars.code ?? '', {
             templates,
             isProduction: isProduction(),
-            allowConsoleText: nonProductionRuntime(),
+            allowConsoleText: false,
           })
         : await dispatchTemplate(chain, message.toE164, templates, vars);
     await db.smsMessage.update({

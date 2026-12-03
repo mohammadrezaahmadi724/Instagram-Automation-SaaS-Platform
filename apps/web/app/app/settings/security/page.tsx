@@ -2,7 +2,9 @@ import { cookies } from 'next/headers';
 import { formatJalali } from '@directora/core';
 import { listSessionsForUser, loadSession } from '../../../../src/auth/service';
 import { userAgentLabel } from '../../../../src/auth/user-agent-label';
+import { loadUserPhoneSummary } from '../../../../src/auth/phone-link-service';
 import { SettingsSecurity } from '../settings-security';
+import { UserPhoneSection } from './user-phone-section';
 import { UserTotpSection } from './user-totp-section';
 import { totpStatus } from '../../../../src/auth/totp-service';
 
@@ -21,7 +23,10 @@ export default async function SettingsSecurityPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <h1 className="text-3xl font-bold">امنیت و دستگاه‌ها</h1>
-      <p className="text-sm text-muted">نشست‌های فعال و خروج از دستگاه‌های دیگر.</p>
+      <p className="text-sm text-muted">موبایل، احراز هویت دو مرحله‌ای و نشست‌های فعال.</p>
+      {session ? (
+        <UserPhoneSection initial={(await loadUserPhoneSummary(session.userId)) ?? { verified: false, masked: null }} />
+      ) : null}
       {session ? <UserTotpSection initial={(await totpStatus(session.userId)) ?? { enabled: false, mandatory: false, unusedBackupCodes: 0 }} /> : null}
       <SettingsSecurity initialSessions={initialSessions} />
     </div>

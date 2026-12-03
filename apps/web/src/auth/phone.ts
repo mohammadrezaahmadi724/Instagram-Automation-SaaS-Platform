@@ -16,6 +16,12 @@ export function normalizeIranMobile(input: string): string | null {
   return null;
 }
 
+export function maskIranMobile(phoneE164: string | null | undefined): string {
+  const local = formatIranMobile(phoneE164);
+  if (!/^09\d{9}$/.test(local)) return '—';
+  return `${local.slice(0, 2)}*****${local.slice(-4)}`;
+}
+
 export function formatIranMobile(phoneE164: string | null | undefined): string {
   if (!phoneE164) return '';
   if (!/^\+989\d{9}$/.test(phoneE164)) return phoneE164;

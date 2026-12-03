@@ -317,7 +317,7 @@ export async function dispatchQueuedSms(messageId: string, vars: Record<string, 
         ? await dispatchOtp(chain, message.toE164, vars.code ?? '', {
             templates,
             isProduction: isProduction(),
-            allowConsoleText: nonProductionRuntime(),
+            allowConsoleText: false,
           })
         : await dispatchTemplate(chain, message.toE164, templates, vars);
     await client.smsMessage.update({
@@ -360,7 +360,7 @@ export async function sendOtpThroughDispatcher(phoneE164: string, code: string) 
     const { result, providerId } = await dispatchOtp(chain, phoneE164, code, {
       templates,
       isProduction: isProduction(),
-      allowConsoleText: nonProductionRuntime(),
+      allowConsoleText: false,
     });
     await writeSmsLog({
       providerId: providerId.startsWith('env-') ? null : providerId,
@@ -377,12 +377,19 @@ export async function sendOtpThroughDispatcher(phoneE164: string, code: string) 
         : error instanceof Error
           ? sanitizeSmsErrorMessage(error.message)
           : 'ارسال پیامک ناموفق بود';
+    const failProviderId =
+      error instanceof SmsSendError && error.options?.providerId && !error.options.providerId.startsWith('env-')
+        ? error.options.providerId
+        : null;
+    const failCode =
+      error instanceof SmsSendError ? (error.options?.code ?? 'send_failed') : 'send_failed';
     await writeSmsLog({
-      providerId: null,
+      providerId: failProviderId,
       kind: 'OTP',
       toE164: phoneE164,
       status: 'FAILED',
       errorMessage: message,
+      errorCode: failCode,
       eventKey: 'auth.otp',
     });
     throw error instanceof SmsSendError ? error : new SmsSendError(message);
@@ -404,11 +411,17 @@ export async function sendTestSms(input: {
     isProduction: isProduction(),
     verifiedAt: row.verifiedAt,
   });
+  const settings =
+    mapped.settingsJson && typeof mapped.settingsJson === 'object'
+      ? (mapped.settingsJson as Record<string, unknown>)
+      : {};
+  const otpParamMap = otpParamMapFromSettings(row.adapter, settings);
   const target: DispatchTarget = {
     providerId: row.id,
     adapter,
     serviceLine: row.serviceLine,
     otpTemplate: row.otpTemplate,
+    ...(otpParamMap ? { otpParamMap } : {}),
     isPrimary: true,
   };
   const code = '123456';

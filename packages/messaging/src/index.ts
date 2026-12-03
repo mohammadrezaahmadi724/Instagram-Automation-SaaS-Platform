@@ -24,6 +24,7 @@ export { adapterCatalog, buildSmsAdapter, smsAdapterImplemented } from './adapte
 export type { GenericHttpSettings } from './adapters/generic-http';
 export {
   dispatchOtp,
+  mergeOtpTemplates,
   dispatchMarketingText,
   dispatchTemplate,
   dispatchText,

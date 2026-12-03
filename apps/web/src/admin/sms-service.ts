@@ -11,6 +11,7 @@ import {
   verifyDraftTestReceipt,
   resolvedOtpParamName,
 } from './sms-provider-connection';
+import { syncProviderAuthOtpTemplate } from './sms-provider-auth-otp-sync';
 
 function db() {
   const url = process.env.DATABASE_URL;
@@ -285,6 +286,7 @@ export async function createSmsProvider(actorUserId: string, body: ProviderInput
       lastTestOk: true,
     },
   });
+  await syncProviderAuthOtpTemplate(client, row, null);
   await writeAudit({
     actorUserId,
     action: 'sms.provider.create',
@@ -376,6 +378,10 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
         ? { verifiedAt: verifiedOnSave, lastTestAt: verifiedOnSave, lastTestOk: true }
         : {}),
     },
+  });
+  await syncProviderAuthOtpTemplate(client, row, {
+    otpTemplate: existing.otpTemplate,
+    settingsJson: existing.settingsJson,
   });
   await writeAudit({
     actorUserId,

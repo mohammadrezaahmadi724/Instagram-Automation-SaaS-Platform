@@ -74,7 +74,7 @@ export type SmsCredentials = Record<string, string>;
 export class SmsSendError extends Error {
   constructor(
     message: string,
-    readonly options?: { retriable?: boolean; code?: string },
+    readonly options?: { retriable?: boolean; code?: string; providerId?: string },
   ) {
     super(message);
     this.name = 'SmsSendError';

@@ -53,21 +53,14 @@ async function limited(key: string, limit: number, seconds: number) {
   return count > limit;
 }
 
-function otpRateLimits() {
+export function otpRateLimits() {
   if (nonProductionRuntime()) {
     return { perHour: 100, gapSeconds: 15 };
   }
   return { perHour: 5, gapSeconds: 60 };
 }
 
-export async function requestOtp(
-  rawPhone: string,
-  ip: string,
-): Promise<AuthResult<{ sent: true }>> {
-  const disabled = await ensurePhoneOtpEnabled();
-  if (disabled) return fail(403, disabled);
-  const phone = normalizeIranMobile(rawPhone);
-  if (!phone) return fail(400, 'شماره موبایل ایران معتبر نیست');
+export async function deliverOtpToPhone(phone: string, ip: string): Promise<AuthResult<{ sent: true }>> {
   const secret = pepper();
   const db = prisma();
   if (!secret || !db) return fail(500, 'ورود موقتاً در دسترس نیست');
@@ -80,7 +73,6 @@ export async function requestOtp(
     if (gate !== 'OK') return fail(429, 'کمی بعد دوباره کد بخواهید');
     if (await limited(`otp:hour:phone:${phone}`, limits.perHour, 3600))
       return fail(429, 'سقف درخواست این شماره پر شده است');
-    // Direct `next start` without reverse proxy: every client shares ip "local" — do not rate-limit that bucket.
     if (ip && ip !== 'local' && (await limited(`otp:hour:ip:${ip}`, limits.perHour, 3600)))
       return fail(429, 'سقف درخواست این شبکه پر شده است');
     const code = randomInt(100_000, 1_000_000).toString();
@@ -102,6 +94,17 @@ export async function requestOtp(
     }
     return fail(503, 'ارسال کد ممکن نشد');
   }
+}
+
+export async function requestOtp(
+  rawPhone: string,
+  ip: string,
+): Promise<AuthResult<{ sent: true }>> {
+  const disabled = await ensurePhoneOtpEnabled();
+  if (disabled) return fail(403, disabled);
+  const phone = normalizeIranMobile(rawPhone);
+  if (!phone) return fail(400, 'شماره موبایل ایران معتبر نیست');
+  return deliverOtpToPhone(phone, ip);
 }
 
 export async function verifyOtp(

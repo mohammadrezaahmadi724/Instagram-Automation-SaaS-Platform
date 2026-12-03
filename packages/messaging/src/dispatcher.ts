@@ -68,11 +68,11 @@ export async function dispatchTemplate(
       recordSmsSuccess(target.providerId);
       return { result, providerId: target.providerId };
     } catch (error) {
-      lastError = error;
+      lastError = withProviderId(error, target.providerId);
       recordSmsFailure(target.providerId);
       const retriable = error instanceof SmsSendError ? error.retriable : true;
       if (!retriable && target !== chain[chain.length - 1]) continue;
-      if (target === chain[chain.length - 1]) throw error;
+      if (target === chain[chain.length - 1]) throw lastError;
     }
   }
   if (lastError) throw lastError;
@@ -86,6 +86,43 @@ function otpParamMapDefault(target: DispatchTarget): Record<string, SmsParamMapE
   return { code: { param: 'code', type: 'number' } };
 }
 
+/** Event rows from `sms_templates` win; else per-target `otpTemplate` on the provider row. */
+export function mergeOtpTemplates(
+  chain: DispatchTarget[],
+  incoming?: ProviderEventTemplate[],
+): ProviderEventTemplate[] {
+  const byProvider = new Map(
+    (incoming ?? [])
+      .filter((row) => row.providerTemplateId?.trim())
+      .map((row) => [row.providerId, row]),
+  );
+  const merged: ProviderEventTemplate[] = [];
+  for (const target of chain) {
+    const fromDb = byProvider.get(target.providerId);
+    if (fromDb) {
+      merged.push(fromDb);
+      continue;
+    }
+    if (target.otpTemplate?.trim()) {
+      merged.push({
+        providerId: target.providerId,
+        providerTemplateId: target.otpTemplate.trim(),
+        paramMap: otpParamMapDefault(target),
+      });
+    }
+  }
+  return merged;
+}
+
+function withProviderId(error: unknown, providerId: string): unknown {
+  if (!(error instanceof SmsSendError)) return error;
+  if (error.options?.providerId) return error;
+  return new SmsSendError(error.message, {
+    ...error.options,
+    providerId,
+  });
+}
+
 export async function dispatchOtp(
   chain: DispatchTarget[],
   phoneE164: string,
@@ -93,47 +130,28 @@ export async function dispatchOtp(
   options: {
     templates?: ProviderEventTemplate[];
     isProduction: boolean;
-    allowConsoleText: boolean;
+    /** @deprecated OTP never uses plain-text fallback; kept for call-site compatibility */
+    allowConsoleText?: boolean;
   },
 ): Promise<{ result: SendResult; providerId: string }> {
+  void options.allowConsoleText;
   const vars = { code };
-  const templates =
-    options.templates ??
-    chain
-      .filter((target) => target.otpTemplate?.trim())
-      .map((target) => ({
-        providerId: target.providerId,
-        providerTemplateId: target.otpTemplate as string,
-        paramMap: otpParamMapDefault(target),
-      }));
-
-  if (templates.length > 0) {
-    try {
-      return await dispatchTemplate(chain, phoneE164, templates, vars);
-    } catch (error) {
-      if (!options.allowConsoleText) throw error;
-    }
-  }
-
-  if (options.isProduction || !options.allowConsoleText) {
+  const templates = mergeOtpTemplates(chain, options.templates);
+  if (templates.length === 0) {
     throw new SmsTemplateMissingError();
   }
-
-  const text = `دایرکتورا؛ کد ورود شما: ${code}؛ اعتبار ۲ دقیقه؛ این کد را به کسی ندهید.`;
-  for (const target of chain) {
-    if (circuitOpen(target.providerId)) continue;
-    try {
-      const input: SendTextInput = { toE164: phoneE164, text, line: target.serviceLine };
-      const result = await target.adapter.sendText(input);
-      recordSmsSuccess(target.providerId);
-      return { result, providerId: target.providerId };
-    } catch (error) {
-      const retriable = error instanceof SmsSendError ? error.retriable : true;
-      recordSmsFailure(target.providerId);
-      if (!retriable || target === chain[chain.length - 1]) throw error;
-    }
+  try {
+    return await dispatchTemplate(chain, phoneE164, templates, vars);
+  } catch (error) {
+    const last =
+      error instanceof SmsSendError && error.options?.providerId
+        ? error
+        : (() => {
+            const lastTarget = chain[chain.length - 1];
+            return lastTarget ? withProviderId(error, lastTarget.providerId) : error;
+          })();
+    throw last;
   }
-  throw new SmsSendError('ارسال پیامک ممکن نشد', { retriable: false });
 }
 
 export async function dispatchMarketingText(
