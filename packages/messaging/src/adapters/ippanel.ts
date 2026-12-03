@@ -71,9 +71,22 @@ async function postJson(
     },
     body: JSON.stringify(payload),
   });
-  const json = (await response.json().catch(() => ({}))) as unknown;
+  const json = (await response.json().catch(() => null)) as unknown;
   if (!response.ok) {
-    throw new SmsSendError('خطای شبکهٔ IPPanel', { retriable: response.status >= 500 });
+    if (json && typeof json === 'object') {
+      const record = json as Record<string, unknown>;
+      const meta =
+        record.meta && typeof record.meta === 'object' ? (record.meta as Record<string, unknown>) : null;
+      if (typeof meta?.message === 'string' && meta.message.trim()) {
+        const errOpts: { retriable: boolean; code?: string } = { retriable: response.status >= 500 };
+        if (typeof meta.message_code === 'string') errOpts.code = meta.message_code;
+        throw new SmsSendError(sanitizeSmsErrorMessage(meta.message.trim(), secrets), errOpts);
+      }
+    }
+    throw new SmsSendError(`خطای شبکهٔ IPPanel (${response.status})`, {
+      retriable: response.status >= 500,
+      code: String(response.status),
+    });
   }
   try {
     return parseSendResponse(json, secrets);
@@ -97,13 +110,17 @@ function resolveIppanelParams(
         if (!digits) {
           throw new SmsSendError('مقدار عددی پترن نامعتبر است', { retriable: false });
         }
-        const asNumber = Number(digits);
-        if (!Number.isSafeInteger(asNumber)) {
-          throw new SmsSendError(sanitizeSmsErrorMessage('مقدار عددی پترن خارج از محدوده است', secrets), {
-            retriable: false,
-          });
+        if (digits.length > 1 && digits.startsWith('0')) {
+          out[item.name] = digits;
+        } else {
+          const asNumber = Number(digits);
+          if (!Number.isSafeInteger(asNumber)) {
+            throw new SmsSendError(sanitizeSmsErrorMessage('مقدار عددی پترن خارج از محدوده است', secrets), {
+              retriable: false,
+            });
+          }
+          out[item.name] = asNumber;
         }
-        out[item.name] = asNumber;
       } else {
         out[item.name] = item.value;
       }

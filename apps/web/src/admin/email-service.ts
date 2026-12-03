@@ -1,4 +1,4 @@
-import { encryptSecret } from '@directora/core';
+import { decryptSecret, encryptSecret } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import { emailAdapterCatalog, emailAdapterImplemented, maskEmail } from '@directora/messaging';
 import { writeAudit } from './audit';
@@ -17,6 +17,24 @@ function encryption() {
   return { key, keyId };
 }
 
+function decryptStoredCredentials(row: {
+  credentialsEnc: string;
+  credentialsKeyId: string;
+}): Record<string, string> {
+  const keys = encryption();
+  if (!keys || !row.credentialsEnc) return {};
+  try {
+    const plain = decryptSecret(
+      { keyId: row.credentialsKeyId, ciphertext: row.credentialsEnc },
+      keys.key,
+    );
+    const parsed = JSON.parse(plain) as Record<string, string>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function listEmailProviderCatalog() {
   return emailAdapterCatalog;
 }
@@ -27,23 +45,50 @@ export async function listEmailProviders() {
   const rows = await client.emailProviderConfig.findMany({
     orderBy: [{ priority: 'asc' }, { createdAt: 'asc' }],
   });
-  return rows.map((row) => ({
-    id: row.id,
-    adapter: row.adapter,
-    label: row.label,
-    isActive: row.isActive,
-    priority: row.priority,
-    useAsFallback: row.useAsFallback,
-    fromEmail: row.fromEmail,
-    fromName: row.fromName,
-    replyTo: row.replyTo,
-    settingsJson: row.settingsJson,
-    verifiedAt: row.verifiedAt?.toISOString() ?? null,
-    lastTestAt: row.lastTestAt?.toISOString() ?? null,
-    lastTestOk: row.lastTestOk,
-    hasCredentials: Boolean(row.credentialsEnc),
-    implemented: emailAdapterImplemented(row.adapter),
-  }));
+  const ids = rows.map((row) => row.id);
+  const testRows =
+    ids.length > 0
+      ? await client.emailMessage.findMany({
+          where: { kind: 'TEST', providerId: { in: ids } },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            providerId: true,
+            status: true,
+            errorMessage: true,
+            createdAt: true,
+          },
+        })
+      : [];
+  const latestTestByProvider = new Map<string, (typeof testRows)[number]>();
+  for (const msg of testRows) {
+    if (!msg.providerId || latestTestByProvider.has(msg.providerId)) continue;
+    latestTestByProvider.set(msg.providerId, msg);
+  }
+  return rows.map((row) => {
+    const latest = latestTestByProvider.get(row.id);
+    return {
+      id: row.id,
+      adapter: row.adapter,
+      label: row.label,
+      isActive: row.isActive,
+      priority: row.priority,
+      useAsFallback: row.useAsFallback,
+      fromEmail: row.fromEmail,
+      fromName: row.fromName,
+      replyTo: row.replyTo,
+      settingsJson: row.settingsJson,
+      verifiedAt: row.verifiedAt?.toISOString() ?? null,
+      lastTestAt: row.lastTestAt?.toISOString() ?? null,
+      lastTestOk: row.lastTestOk,
+      lastTestMessageStatus: latest?.status ?? null,
+      lastTestError:
+        latest && latest.status !== 'SENT' && latest.status !== 'DELIVERED'
+          ? latest.errorMessage?.slice(0, 300) ?? null
+          : null,
+      hasCredentials: Boolean(row.credentialsEnc),
+      implemented: emailAdapterImplemented(row.adapter),
+    };
+  });
 }
 
 type ProviderInput = {
@@ -106,10 +151,27 @@ export async function updateEmailProvider(actorUserId: string, id: string, body:
   let credentialsEnc = existing.credentialsEnc;
   let credentialsKeyId = existing.credentialsKeyId;
   if (body.credentials && keys) {
-    const encrypted = encryptSecret(JSON.stringify(body.credentials), keys.key, keys.keyId);
+    const prev = decryptStoredCredentials(existing);
+    const next: Record<string, string> = { ...prev };
+    if (body.credentials.user !== undefined) {
+      const user = body.credentials.user.trim();
+      if (user) next.user = user;
+    }
+    if (body.credentials.pass !== undefined && body.credentials.pass !== '') {
+      next.pass = body.credentials.pass;
+    }
+    const encrypted = encryptSecret(JSON.stringify(next), keys.key, keys.keyId);
     credentialsEnc = encrypted.ciphertext;
     credentialsKeyId = encrypted.keyId;
   }
+  const existingSettings =
+    existing.settingsJson && typeof existing.settingsJson === 'object'
+      ? (existing.settingsJson as Record<string, unknown>)
+      : {};
+  const mergedSettings = {
+    ...existingSettings,
+    ...(body.settingsJson && typeof body.settingsJson === 'object' ? body.settingsJson : {}),
+  };
   const row = await client.emailProviderConfig.update({
     where: { id },
     data: {
@@ -121,7 +183,7 @@ export async function updateEmailProvider(actorUserId: string, id: string, body:
       fromEmail: body.fromEmail?.trim() || existing.fromEmail,
       fromName: body.fromName === undefined ? existing.fromName : body.fromName?.trim() || null,
       replyTo: body.replyTo === undefined ? existing.replyTo : body.replyTo?.trim() || null,
-      settingsJson: (body.settingsJson ?? existing.settingsJson) as object,
+      settingsJson: mergedSettings as object,
       credentialsEnc,
       credentialsKeyId,
       verifiedAt: body.markVerified ? new Date() : existing.verifiedAt,
@@ -154,8 +216,7 @@ export async function deleteEmailProvider(actorUserId: string, id: string) {
 }
 
 export async function runEmailProviderTest(actorUserId: string, id: string, toEmail: string) {
-  void id;
-  const result = await sendTestEmail(toEmail, actorUserId);
+  const result = await sendTestEmail(toEmail, actorUserId, id);
   if (!result.ok) return result;
   return result;
 }

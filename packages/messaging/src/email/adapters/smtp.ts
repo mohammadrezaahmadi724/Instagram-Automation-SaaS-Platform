@@ -40,7 +40,14 @@ export function createSmtpEmailAdapter(
         return { providerMessageId: info.messageId };
       } catch (error) {
         const message = error instanceof Error ? error.message : 'smtp_send_failed';
-        throw new EmailSendError(message, { retriable: true, code: 'smtp_error' });
+        const authFailed =
+          /\b535\b/.test(message) ||
+          /BadCredentials/i.test(message) ||
+          /Username and Password not accepted/i.test(message);
+        throw new EmailSendError(message, {
+          retriable: authFailed ? false : true,
+          code: authFailed ? 'smtp_auth' : 'smtp_error',
+        });
       }
     },
   };

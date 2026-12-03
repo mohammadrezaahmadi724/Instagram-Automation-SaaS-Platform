@@ -10,6 +10,7 @@
 
 ### Added
 
+- پنل مدیر پیامک/ایمیل: ویرایش درگاه SMTP، تست ایمیل روی همان درگاه، فرم نگاشت کد پترن هر رویداد، فیلد خط تبلیغاتی فراز، `normalizeSmsParamName`.
 - داشبورد فروش `/admin`: کارت‌ها و نمودار فقط از `PaymentReceipt` (اشتراک جدا از حمایت)، ماه شمسی تهران.
 
 ### Changed
@@ -19,6 +20,8 @@
 
 ### Fixed
 
+- IPPanel: خطای `meta.message` در HTTP ناموفق؛ OTP با صفر اول به‌صورت رشته؛ SMTP 535/BadCredentials غیرقابل retry.
+- تست ایمیل: `lastTestOk` فقط پس از SENT در worker؛ ارسال تست به درگاه انتخاب‌شده نه اولین فعال.
 - BullMQ: `jobId` بدون `:` (web + worker: کمپین، notify-sms، follow-up DM)؛ `bullmqEntityJobId` روی `:` خطا می‌دهد؛ `addEmailOutboundJob` مشترک در core؛ شمارش recovery فقط enqueue واقعی.
 - ثبت‌نام ایمیل: هندل `P2002` بدون 500؛ پیام مخصوص ثبت‌نام؛ نمایش سیاست طول رمز برای خطای zod.
 

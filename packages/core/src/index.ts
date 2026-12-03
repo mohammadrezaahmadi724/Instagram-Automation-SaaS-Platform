@@ -46,6 +46,7 @@ export {
   type NotificationEventGroup,
 } from './notification-events.js';
 export { defaultEmailTemplates } from './notification-templates-default.js';
+export { normalizeSmsParamName } from './sms-param-name.js';
 export {
   membershipRoleLabelFa,
   sampleTextForSmsIr,

@@ -137,6 +137,16 @@ export async function hasActiveEmailProvider() {
   return Boolean(await consoleEmailProvider());
 }
 
+export async function resolveEmailProviderById(
+  id: string,
+): Promise<{ row: EmailProviderRow; credentials: EmailCredentials } | null> {
+  const client = db();
+  if (!client) return null;
+  const raw = await client.emailProviderConfig.findUnique({ where: { id } });
+  if (!raw || !emailAdapterImplemented(raw.adapter)) return null;
+  return { row: toProviderRow(raw), credentials: decryptCredentials(raw) };
+}
+
 export async function resolveEmailProvider(): Promise<{ row: EmailProviderRow; credentials: EmailCredentials }> {
   const client = db();
   if (client) {
@@ -158,7 +168,16 @@ export async function resolveEmailProvider(): Promise<{ row: EmailProviderRow; c
   throw new EmailNotConfiguredError();
 }
 
-export async function sendTestEmail(toEmail: string, actorUserId: string) {
+async function touchEmailProviderTestResult(providerDbId: string, ok: boolean) {
+  const client = db();
+  if (!client) return;
+  await client.emailProviderConfig.update({
+    where: { id: providerDbId },
+    data: { lastTestAt: new Date(), lastTestOk: ok },
+  });
+}
+
+export async function sendTestEmail(toEmail: string, actorUserId: string, providerId?: string) {
   const client = db();
   if (!client) return { ok: false as const, status: 503, error: 'ارسال ممکن نشد' };
   const normalized = toEmail.trim().toLowerCase();
@@ -166,18 +185,25 @@ export async function sendTestEmail(toEmail: string, actorUserId: string) {
     return { ok: false as const, status: 400, error: 'ایمیل معتبر نیست' };
   }
   let provider;
-  try {
-    provider = await resolveEmailProvider();
-  } catch {
-    return { ok: false as const, status: 503, error: 'ارسال ایمیل تنظیم نشده است' };
+  if (providerId) {
+    const resolved = await resolveEmailProviderById(providerId);
+    if (!resolved) return { ok: false as const, status: 404, error: 'درگاه پیدا نشد' };
+    provider = resolved;
+  } else {
+    try {
+      provider = await resolveEmailProvider();
+    } catch {
+      return { ok: false as const, status: 503, error: 'ارسال ایمیل تنظیم نشده است' };
+    }
   }
+  const providerDbId = provider.row.id.startsWith('env-') ? null : provider.row.id;
   const appUrl = resolvePublicAppUrl();
   const subject = 'تست درگاه ایمیل — دایرکتورا';
   const html = `<p>این یک پیام تست است.</p><p><a href="${appUrl}">بازگشت به ${appUrl}</a></p>`;
   const text = `این یک پیام تست است.\n${appUrl}`;
   const message = await client.emailMessage.create({
     data: {
-      providerId: provider.row.id.startsWith('env-') ? null : provider.row.id,
+      providerId: providerDbId,
       kind: 'TEST',
       eventKey: null,
       toEmail: normalized,
@@ -204,18 +230,16 @@ export async function sendTestEmail(toEmail: string, actorUserId: string) {
         ? { status: 'SENT', sentAt: new Date(), providerMessageId: sent.providerMessageId }
         : { status: 'FAILED', errorCode: sent.code, errorMessage: sent.message },
     });
-    if (!sent.ok) return { ok: false as const, status: 502, error: sent.message };
+    if (!sent.ok) {
+      if (providerDbId) await touchEmailProviderTestResult(providerDbId, false);
+      return { ok: false as const, status: 502, error: sent.message };
+    }
+    if (providerDbId) await touchEmailProviderTestResult(providerDbId, true);
   } else if (!queued) {
     return { ok: false as const, status: 503, error: 'صف ایمیل در دسترس نیست' };
   }
-  if (provider.row.id && !provider.row.id.startsWith('env-')) {
-    await client.emailProviderConfig.update({
-      where: { id: provider.row.id },
-      data: { lastTestAt: new Date(), lastTestOk: true },
-    });
-  }
   void actorUserId;
-  return { ok: true as const, data: { id: message.id, to: maskEmail(normalized) } };
+  return { ok: true as const, data: { id: message.id, to: maskEmail(normalized), queued: Boolean(queued) } };
 }
 
 export async function dispatchQueuedEmail(emailMessageId: string) {

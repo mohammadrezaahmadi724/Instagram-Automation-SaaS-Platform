@@ -1,4 +1,4 @@
-import { sampleTextForSmsIr, smsEvents, smsEventByKey } from '@directora/core';
+import { normalizeSmsParamName, sampleTextForSmsIr, smsEvents, smsEventByKey } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import { writeAudit } from './audit';
 import { dispatchQueuedSms } from '../messaging/sms-runtime';
@@ -69,18 +69,24 @@ export async function upsertSmsTemplateBinding(
   const client = db();
   if (!client) return { ok: false as const, status: 503, error: 'ذخیره ممکن نشد' };
   if (!smsEventByKey(body.eventKey)) return { ok: false as const, status: 400, error: 'رویداد نامعتبر است' };
+  const paramMap: Record<string, { param: string; type: 'string' | 'number' }> = {};
+  for (const [varName, entry] of Object.entries(body.paramMap)) {
+    const norm = normalizeSmsParamName(entry.param);
+    if (!norm.ok) return { ok: false as const, status: 400, error: norm.error };
+    paramMap[varName] = { param: norm.name, type: entry.type === 'number' ? 'number' : 'string' };
+  }
   const row = await client.smsTemplate.upsert({
     where: { providerId_eventKey: { providerId: body.providerId, eventKey: body.eventKey } },
     create: {
       providerId: body.providerId,
       eventKey: body.eventKey,
       providerTemplateId: body.providerTemplateId.trim(),
-      paramMap: body.paramMap as object,
+      paramMap: paramMap as object,
       isEnabled: body.isEnabled,
     },
     update: {
       providerTemplateId: body.providerTemplateId.trim(),
-      paramMap: body.paramMap as object,
+      paramMap: paramMap as object,
       isEnabled: body.isEnabled,
     },
   });
@@ -157,6 +163,9 @@ export async function testSmsTemplate(
   if (!client) return { ok: false as const, status: 503, error: 'ارسال ممکن نشد' };
   const event = smsEventByKey(body.eventKey);
   if (!event) return { ok: false as const, status: 400, error: 'رویداد نامعتبر است' };
+  if (!event.wired) {
+    return { ok: false as const, status: 400, error: 'این رویداد هنوز به مسیر ارسال متصل نیست' };
+  }
   const vars: Record<string, string> = {};
   for (const v of event.vars) {
     if (v.name === 'code') vars.code = '847291';

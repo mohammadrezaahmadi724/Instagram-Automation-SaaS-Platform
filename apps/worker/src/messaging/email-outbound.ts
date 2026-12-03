@@ -143,6 +143,10 @@ export async function processEmailOutboundJob(job: Job<EmailJob>, redis?: Redis)
     },
   });
 
+  const providerDbId =
+    message.providerId ??
+    (providerRow.id.startsWith('worker-') || providerRow.id.startsWith('env-') ? null : providerRow.id);
+
   if (sent.ok) {
     await db.emailMessage.update({
       where: { id: message.id },
@@ -153,6 +157,12 @@ export async function processEmailOutboundJob(job: Job<EmailJob>, redis?: Redis)
         providerId: providerRow.id.startsWith('worker-') ? message.providerId : providerRow.id,
       },
     });
+    if (message.kind === 'TEST' && providerDbId) {
+      await db.emailProviderConfig.update({
+        where: { id: providerDbId },
+        data: { lastTestAt: new Date(), lastTestOk: true },
+      });
+    }
     return;
   }
 
@@ -164,5 +174,11 @@ export async function processEmailOutboundJob(job: Job<EmailJob>, redis?: Redis)
       errorMessage: sent.message,
     },
   });
+  if (message.kind === 'TEST' && providerDbId && !sent.retriable) {
+    await db.emailProviderConfig.update({
+      where: { id: providerDbId },
+      data: { lastTestAt: new Date(), lastTestOk: false },
+    });
+  }
   if (sent.retriable) throw new Error(sent.message);
 }

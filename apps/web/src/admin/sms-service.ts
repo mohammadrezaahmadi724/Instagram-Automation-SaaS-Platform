@@ -1,4 +1,4 @@
-import { encryptSecret } from '@directora/core';
+import { decryptSecret, encryptSecret, normalizeSmsParamName } from '@directora/core';
 import { getPrisma } from '@directora/db';
 import { adapterCatalog, maskPhoneE164, smsAdapterImplemented } from '@directora/messaging';
 import { writeAudit } from './audit';
@@ -16,6 +16,51 @@ function encryption() {
   const keyId = process.env.ENCRYPTION_KEY_ID;
   if (!key || !keyId) return null;
   return { key, keyId };
+}
+
+function decryptStoredCredentials(row: {
+  credentialsEnc: string;
+  credentialsKeyId: string;
+}): Record<string, string> {
+  const keys = encryption();
+  if (!keys || !row.credentialsEnc) return {};
+  try {
+    const plain = decryptSecret(
+      { keyId: row.credentialsKeyId, ciphertext: row.credentialsEnc },
+      keys.key,
+    );
+    const parsed = JSON.parse(plain) as Record<string, string>;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+const ADAPTERS_NEEDING_API_KEY = new Set(['ippanel', 'smsir', 'kavenegar']);
+
+function apiKeyFromCreds(creds: Record<string, string>) {
+  return (creds.apiKey ?? creds.token ?? '').trim();
+}
+
+function validateLines(serviceLine: string | null | undefined, adsLine: string | null | undefined) {
+  const service = serviceLine?.trim() || '';
+  const ads = adsLine?.trim() || '';
+  if (service && ads && service === ads) {
+    return 'خط تبلیغاتی نباید با خط خدماتی یکسان باشد';
+  }
+  return null;
+}
+
+function mergeOtpParamInSettings(
+  adapter: string,
+  base: Record<string, unknown>,
+  otpParamName?: string,
+): { settings: Record<string, unknown> } | { error: string } {
+  if (otpParamName === undefined) return { settings: base };
+  if (adapter !== 'ippanel' && adapter !== 'smsir') return { settings: base };
+  const norm = normalizeSmsParamName(otpParamName);
+  if (!norm.ok) return { error: norm.error };
+  return { settings: { ...base, otpParamName: norm.name } };
 }
 
 export function listSmsProviderCatalog() {
@@ -69,10 +114,30 @@ export async function createSmsProvider(actorUserId: string, body: ProviderInput
   if (!smsAdapterImplemented(body.adapter)) {
     return { ok: false as const, status: 400, error: 'این سرویس‌دهنده هنوز قابل استفاده نیست' };
   }
+  const lineError = validateLines(body.serviceLine, body.adsLine);
+  if (lineError) return { ok: false as const, status: 400, error: lineError };
   const keys = encryption();
   const client = db();
   if (!keys || !client) return { ok: false as const, status: 503, error: 'ذخیره ممکن نشد' };
   const creds = body.credentials ?? {};
+  if (ADAPTERS_NEEDING_API_KEY.has(body.adapter) && !apiKeyFromCreds(creds)) {
+    return {
+      ok: false as const,
+      status: 400,
+      error:
+        body.adapter === 'ippanel'
+          ? 'توکن IPPanel تنظیم نشده است'
+          : 'کلید API یا توکن خالی است',
+    };
+  }
+  const rawSettings =
+    body.settingsJson && typeof body.settingsJson === 'object'
+      ? (body.settingsJson as Record<string, unknown>)
+      : {};
+  const otpParamRaw =
+    typeof rawSettings.otpParamName === 'string' ? rawSettings.otpParamName : undefined;
+  const settingsMerge = mergeOtpParamInSettings(body.adapter, rawSettings, otpParamRaw);
+  if ('error' in settingsMerge) return { ok: false as const, status: 400, error: settingsMerge.error };
   const encrypted = encryptSecret(JSON.stringify(creds), keys.key, keys.keyId);
   const row = await client.smsProviderConfig.create({
     data: {
@@ -86,7 +151,7 @@ export async function createSmsProvider(actorUserId: string, body: ProviderInput
       otpTemplate: body.otpTemplate?.trim() || null,
       adsAutoAppendsOptOut: body.adsAutoAppendsOptOut ?? true,
       pricePerPartRial: body.pricePerPartRial ?? null,
-      settingsJson: (body.settingsJson ?? {}) as object,
+      settingsJson: settingsMerge.settings as object,
       credentialsEnc: encrypted.ciphertext,
       credentialsKeyId: encrypted.keyId,
       verifiedAt: body.markVerified ? new Date() : null,
@@ -107,14 +172,56 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
   if (!client) return { ok: false as const, status: 503, error: 'ذخیره ممکن نشد' };
   const existing = await client.smsProviderConfig.findUnique({ where: { id } });
   if (!existing) return { ok: false as const, status: 404, error: 'درگاه پیدا نشد' };
+  const adapter = existing.adapter;
+  const nextServiceLine =
+    body.serviceLine !== undefined ? body.serviceLine?.trim() || null : existing.serviceLine;
+  const nextAdsLine = body.adsLine !== undefined ? body.adsLine?.trim() || null : existing.adsLine;
+  const lineError = validateLines(nextServiceLine, nextAdsLine);
+  if (lineError) return { ok: false as const, status: 400, error: lineError };
   const keys = encryption();
   let credentialsEnc = existing.credentialsEnc;
   let credentialsKeyId = existing.credentialsKeyId;
   if (body.credentials && keys) {
-    const encrypted = encryptSecret(JSON.stringify(body.credentials), keys.key, keys.keyId);
+    const prev = decryptStoredCredentials(existing);
+    const next: Record<string, string> = { ...prev };
+    const incomingKey = apiKeyFromCreds(body.credentials);
+    if (incomingKey) {
+      if (body.credentials.apiKey !== undefined) next.apiKey = incomingKey;
+      else if (body.credentials.token !== undefined) next.token = incomingKey;
+    }
+    if (ADAPTERS_NEEDING_API_KEY.has(adapter) && !apiKeyFromCreds(next)) {
+      return {
+        ok: false as const,
+        status: 400,
+        error: adapter === 'ippanel' ? 'توکن IPPanel تنظیم نشده است' : 'کلید API یا توکن خالی است',
+      };
+    }
+    const encrypted = encryptSecret(JSON.stringify(next), keys.key, keys.keyId);
     credentialsEnc = encrypted.ciphertext;
     credentialsKeyId = encrypted.keyId;
+  } else if (ADAPTERS_NEEDING_API_KEY.has(adapter) && !existing.credentialsEnc) {
+    return {
+      ok: false as const,
+      status: 400,
+      error: adapter === 'ippanel' ? 'توکن IPPanel تنظیم نشده است' : 'کلید API یا توکن خالی است',
+    };
   }
+  const existingSettings =
+    existing.settingsJson && typeof existing.settingsJson === 'object'
+      ? (existing.settingsJson as Record<string, unknown>)
+      : {};
+  const incomingSettings =
+    body.settingsJson && typeof body.settingsJson === 'object'
+      ? (body.settingsJson as Record<string, unknown>)
+      : {};
+  const otpParamRaw =
+    typeof incomingSettings.otpParamName === 'string'
+      ? incomingSettings.otpParamName
+      : typeof existingSettings.otpParamName === 'string'
+        ? existingSettings.otpParamName
+        : undefined;
+  const settingsMerge = mergeOtpParamInSettings(adapter, { ...existingSettings, ...incomingSettings }, otpParamRaw);
+  if ('error' in settingsMerge) return { ok: false as const, status: 400, error: settingsMerge.error };
   const row = await client.smsProviderConfig.update({
     where: { id },
     data: {
@@ -122,12 +229,12 @@ export async function updateSmsProvider(actorUserId: string, id: string, body: P
       isActive: body.isActive ?? existing.isActive,
       priority: body.priority ?? existing.priority,
       useAsFallback: body.useAsFallback ?? existing.useAsFallback,
-      serviceLine: body.serviceLine !== undefined ? body.serviceLine?.trim() || null : existing.serviceLine,
-      adsLine: body.adsLine !== undefined ? body.adsLine?.trim() || null : existing.adsLine,
+      serviceLine: nextServiceLine,
+      adsLine: nextAdsLine,
       otpTemplate: body.otpTemplate !== undefined ? body.otpTemplate?.trim() || null : existing.otpTemplate,
       adsAutoAppendsOptOut: body.adsAutoAppendsOptOut ?? existing.adsAutoAppendsOptOut,
       pricePerPartRial: body.pricePerPartRial ?? existing.pricePerPartRial,
-      settingsJson: (body.settingsJson ?? existing.settingsJson ?? {}) as object,
+      settingsJson: settingsMerge.settings as object,
       credentialsEnc,
       credentialsKeyId,
       verifiedAt: body.markVerified ? new Date() : existing.verifiedAt,

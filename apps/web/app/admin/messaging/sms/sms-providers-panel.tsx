@@ -3,7 +3,7 @@
 import { Button, FormField, Input, Switch } from '@directora/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { fetchCsrfToken } from '../../../../src/auth/client-auth';
 
 type Provider = {
@@ -13,6 +13,7 @@ type Provider = {
   isActive: boolean;
   priority: number;
   serviceLine: string | null;
+  adsLine: string | null;
   otpTemplate: string | null;
   settingsJson: unknown;
   lastTestAt: string | null;
@@ -23,11 +24,13 @@ type Provider = {
 };
 
 const kavenegarOtpHint =
-  'دایرکتورا؛ کد ورود شما: %code%؛ اعتبار ۲ دقیقه؛ این کد را به کسی ندهید.';
+  'نام الگوی تأییدشده در پنل کاوه‌نگار؛ متغیر OTP را همان‌طور که در پنل کاوه‌نگار تعریف کرده‌اید نگاشت کنید.';
 const ippanelOtpHint = 'کد پترن تأییدشده در IPPanel (فیلد code پترن از نوع عدد). متن پترن در پنل فراز تنظیم می‌شود.';
 const smsIrOtpHint =
   'شناسه عددی قالب Verify در پنل SMS.ir (بخش ارسال سریع). پارامتر پیش‌فرض نام Code است — در قالب پنل همین نام را بگذارید.';
-const smsIrLineHint = 'برای پیامک متنی آزمایشی: شماره خط از پنل (مثلاً 30004505000017). OTP Verify به خط جدا نیاز ندارد.';
+const smsIrLineHint = 'برای پیامک متنی آزمایشی شماره خط را از پنل SMS.ir بگیرید. OTP Verify به خط جدا نیاز ندارد.';
+const otpParamHint =
+  'فقط نام متغیر خام (مثلاً code یا Code) بدون درصد، آکولاد یا #. برای IPPanel پیش‌فرض code و برای SMS.ir پیش‌فرض Code است.';
 
 export function SmsProvidersPanel({
   initial,
@@ -43,6 +46,7 @@ export function SmsProvidersPanel({
   const [label, setLabel] = useState('کاوه‌نگار');
   const [apiKey, setApiKey] = useState('');
   const [serviceLine, setServiceLine] = useState('');
+  const [adsLine, setAdsLine] = useState('');
   const [otpTemplate, setOtpTemplate] = useState('');
   const [otpParamName, setOtpParamName] = useState('Code');
   const [testPhone, setTestPhone] = useState('');
@@ -59,8 +63,9 @@ export function SmsProvidersPanel({
       body: JSON.stringify({
         adapter,
         label,
-        isActive: true,
+        isActive: false,
         serviceLine: serviceLine || null,
+        adsLine: adapter === 'ippanel' ? adsLine || null : null,
         otpTemplate: otpTemplate || null,
         credentials:
           adapter === 'kavenegar' || adapter === 'ippanel' || adapter === 'smsir'
@@ -99,8 +104,10 @@ export function SmsProvidersPanel({
     patch: {
       label: string;
       serviceLine: string;
+      adsLine: string;
       otpTemplate: string;
       otpParamName: string;
+      apiKey: string;
     },
   ) {
     setPending(true);
@@ -112,6 +119,10 @@ export function SmsProvidersPanel({
         ? { otpParamName: patch.otpParamName.trim() || (item.adapter === 'ippanel' ? 'code' : 'Code') }
         : {}),
     };
+    const credPayload =
+      patch.apiKey.trim() && (item.adapter === 'kavenegar' || item.adapter === 'ippanel' || item.adapter === 'smsir')
+        ? { credentials: { apiKey: patch.apiKey.trim() } }
+        : {};
     const response = await fetch(`/api/admin/sms/providers/${item.id}`, {
       method: 'PATCH',
       credentials: 'same-origin',
@@ -119,8 +130,10 @@ export function SmsProvidersPanel({
       body: JSON.stringify({
         label: patch.label,
         serviceLine: patch.serviceLine || null,
+        adsLine: item.adapter === 'ippanel' ? patch.adsLine || null : undefined,
         otpTemplate: patch.otpTemplate || null,
         settingsJson,
+        ...credPayload,
       }),
     });
     setPending(false);
@@ -151,8 +164,23 @@ export function SmsProvidersPanel({
     router.refresh();
   }
 
+  const duplicateActiveAdapters = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of providers) {
+      if (!row.isActive) continue;
+      counts.set(row.adapter, (counts.get(row.adapter) ?? 0) + 1);
+    }
+    return [...counts.entries()].filter(([, n]) => n > 1).map(([adapter]) => adapter);
+  }, [providers]);
+
   return (
     <div className="flex flex-col gap-6">
+      {duplicateActiveAdapters.length > 0 ? (
+        <p className="rounded-lg border border-warning bg-surface p-3 text-sm text-warning">
+          بیش از یک درگاه فعال برای {duplicateActiveAdapters.join('، ')} دارید؛ ورکر بر اساس اولویت یکی را
+          برمی‌دارد.
+        </p>
+      ) : null}
       <div className="rounded-lg border border-border bg-surface p-6">
         <h2 className="text-lg font-semibold">افزودن درگاه</h2>
         <p className="mt-1 text-sm text-muted">کلید API بعد از ذخیره فقط به‌صورت •••• نمایش داده می‌شود.</p>
@@ -199,12 +227,15 @@ export function SmsProvidersPanel({
           >
             {(field) => <Input {...field} value={serviceLine} onChange={(e) => setServiceLine(e.target.value)} />}
           </FormField>
+          {adapter === 'ippanel' ? (
+            <FormField id="adsLine" label="خط تبلیغاتی (فراز)" description="اختیاری؛ نباید با خط خدماتی یکی باشد.">
+              {(field) => (
+                <Input {...field} value={adsLine} onChange={(e) => setAdsLine(e.target.value)} dir="ltr" />
+              )}
+            </FormField>
+          ) : null}
           {adapter === 'ippanel' || adapter === 'smsir' ? (
-            <FormField
-              id="otpParamName"
-              label="نام پارامتر OTP در قالب"
-              description={adapter === 'smsir' ? 'پیش‌فرض Code برای SMS.ir' : 'پیش‌فرض code برای IPPanel'}
-            >
+            <FormField id="otpParamName" label="نام پارامتر OTP در قالب" description={otpParamHint}>
               {(field) => (
                 <Input
                   {...field}
@@ -281,7 +312,14 @@ function ProviderList({
   onTest: (id: string) => void;
   onSaveEdit: (
     item: Provider,
-    patch: { label: string; serviceLine: string; otpTemplate: string; otpParamName: string },
+    patch: {
+      label: string;
+      serviceLine: string;
+      adsLine: string;
+      otpTemplate: string;
+      otpParamName: string;
+      apiKey: string;
+    },
   ) => Promise<void>;
   testPhone: string;
   setTestPhone: (value: string) => void;
@@ -292,8 +330,10 @@ function ProviderList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLabel, setEditLabel] = useState('');
   const [editServiceLine, setEditServiceLine] = useState('');
+  const [editAdsLine, setEditAdsLine] = useState('');
   const [editOtpTemplate, setEditOtpTemplate] = useState('');
   const [editOtpParamName, setEditOtpParamName] = useState('Code');
+  const [editApiKey, setEditApiKey] = useState('');
   if (providers.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted">
@@ -350,8 +390,10 @@ function ProviderList({
                     setEditingId(item.id);
                     setEditLabel(item.label);
                     setEditServiceLine(item.serviceLine ?? '');
+                    setEditAdsLine(item.adsLine ?? '');
                     setEditOtpTemplate(item.otpTemplate ?? '');
                     setEditOtpParamName(paramFromDb);
+                    setEditApiKey('');
                     setError('');
                   }}
                 >
@@ -367,6 +409,21 @@ function ProviderList({
                 <FormField id={`edit-label-${item.id}`} label="نام نمایشی">
                   {(field) => (
                     <Input {...field} value={editLabel} onChange={(e) => setEditLabel(e.target.value)} />
+                  )}
+                </FormField>
+                <FormField
+                  id={`edit-key-${item.id}`}
+                  label="کلید API / توکن"
+                  description="خالی = بدون تغییر کلید فعلی"
+                >
+                  {(field) => (
+                    <Input
+                      {...field}
+                      type="password"
+                      autoComplete="off"
+                      value={editApiKey}
+                      onChange={(e) => setEditApiKey(e.target.value)}
+                    />
                   )}
                 </FormField>
                 <FormField id={`edit-line-${item.id}`} label="خط / شماره خدماتی">
@@ -387,8 +444,20 @@ function ProviderList({
                     />
                   )}
                 </FormField>
+                {item.adapter === 'ippanel' ? (
+                  <FormField id={`edit-ads-${item.id}`} label="خط تبلیغاتی">
+                    {(field) => (
+                      <Input
+                        {...field}
+                        value={editAdsLine}
+                        onChange={(e) => setEditAdsLine(e.target.value)}
+                        dir="ltr"
+                      />
+                    )}
+                  </FormField>
+                ) : null}
                 {item.adapter === 'smsir' || item.adapter === 'ippanel' ? (
-                  <FormField id={`edit-param-${item.id}`} label="نام پارامتر OTP">
+                  <FormField id={`edit-param-${item.id}`} label="نام پارامتر OTP" description={otpParamHint}>
                     {(field) => (
                       <Input
                         {...field}
@@ -407,8 +476,10 @@ function ProviderList({
                       void onSaveEdit(item, {
                         label: editLabel,
                         serviceLine: editServiceLine,
+                        adsLine: editAdsLine,
                         otpTemplate: editOtpTemplate,
                         otpParamName: editOtpParamName,
+                        apiKey: editApiKey,
                       }).then(() => setEditingId(null))
                     }
                   >
