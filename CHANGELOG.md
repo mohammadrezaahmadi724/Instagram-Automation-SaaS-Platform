@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `@directora/core`: کپی `common-passwords.txt` به `dist/data` در build؛ تست مسیر blocklist؛ ثبت‌نام/بازیابی رمز با پیام شفاف اگر فایل روی سرور نباشد.
+
 ### Added
 
 - فاز 08: سند `docs/24-phase-08-plan.md`؛ آداپتور SMS **IPPanel** (Edge API، پترن OTP با `code` عددی)؛ آداپتور **SMS.ir** (`/v1/send/verify`، پارامتر قالب مثل `Code`)؛ env SMTP Gmail؛ دکمه‌های تست ادمین.

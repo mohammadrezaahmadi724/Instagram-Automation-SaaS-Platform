@@ -7,10 +7,36 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 
 let blocklist: Set<string> | null = null;
 
+/** Path resolved like production (`dist/password-policy.js` → `dist/data/...`). */
+export function commonPasswordsBlocklistPath(): string {
+  return path.join(root, 'data', 'common-passwords.txt');
+}
+
+export class PasswordBlocklistUnavailableError extends Error {
+  readonly path: string;
+
+  constructor(filePath: string, cause?: unknown) {
+    super(`common-passwords blocklist missing: ${filePath}`);
+    this.name = 'PasswordBlocklistUnavailableError';
+    this.path = filePath;
+    if (cause instanceof Error) this.cause = cause;
+  }
+}
+
 function loadBlocklist() {
   if (blocklist) return blocklist;
-  const file = path.join(root, 'data', 'common-passwords.txt');
-  const lines = readFileSync(file, 'utf8')
+  const file = commonPasswordsBlocklistPath();
+  let raw: string;
+  try {
+    raw = readFileSync(file, 'utf8');
+  } catch (error) {
+    const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+    if (code === 'ENOENT') {
+      throw new PasswordBlocklistUnavailableError(file, error);
+    }
+    throw error;
+  }
+  const lines = raw
     .split(/\r?\n/)
     .map((line) => line.trim().toLowerCase())
     .filter(Boolean);

@@ -1,5 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { dummyPasswordDigest, passwordPolicyError } from '@directora/core/password-policy';
+import {
+  dummyPasswordDigest,
+  PasswordBlocklistUnavailableError,
+  passwordPolicyError,
+} from '@directora/core/password-policy';
 import { getPrisma } from '@directora/db';
 import { normalizeEmail } from './email-normalize';
 import { emailAuthReady, readAuthMethods } from './auth-methods';
@@ -26,6 +30,24 @@ function pepper(): string | null {
 
 function hashToken(token: string) {
   return createHash('sha256').update(token).digest('hex');
+}
+
+const passwordPolicyUnavailableMessage =
+  'بررسی امنیت رمز عبور روی سرور پیکربندی نشده است؛ لطفاً با پشتیبانی تماس بگیرید.';
+
+function validatePasswordPolicy(
+  password: string,
+  context?: { email?: string; phoneE164?: string },
+): string | null | AuthResult<never> {
+  try {
+    return passwordPolicyError(password, context);
+  } catch (error) {
+    if (error instanceof PasswordBlocklistUnavailableError) {
+      console.error('[auth] password blocklist missing', { path: error.path });
+      return fail(503, passwordPolicyUnavailableMessage);
+    }
+    throw error;
+  }
 }
 
 function ttlDays() {
@@ -139,7 +161,8 @@ export async function signupWithEmail(input: {
 }): Promise<AuthResult<{ pendingVerification: boolean }>> {
   const email = normalizeEmail(input.email);
   if (!email) return fail(400, 'ایمیل معتبر نیست');
-  const policy = passwordPolicyError(input.password, { email });
+  const policy = validatePasswordPolicy(input.password, { email });
+  if (policy && typeof policy === 'object') return policy;
   if (policy) return fail(400, policy);
   const methods = await readAuthMethods();
   if (!methods.emailPassword.enabled || !methods.emailPassword.signupEnabled) {
@@ -251,7 +274,8 @@ export async function resetPasswordWithToken(token: string, password: string) {
   const { consumeAuthToken } = await import('./auth-tokens');
   const consumed = await consumeAuthToken('PASSWORD_RESET', token);
   if (!consumed.ok) return fail(400, consumed.error);
-  const policy = passwordPolicyError(password, { email: consumed.email });
+  const policy = validatePasswordPolicy(password, { email: consumed.email });
+  if (policy && typeof policy === 'object') return policy;
   if (policy) return fail(400, policy);
   const db = prisma();
   if (!db) return fail(500, 'تغییر رمز ممکن نشد');
